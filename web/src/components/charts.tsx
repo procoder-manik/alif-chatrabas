@@ -4,10 +4,10 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
-const NAVY = "#172554";
-const EMERALD = "#10b981";
+const NAVY = "#2563eb";
+const EMERALD = "#06b6d4";
 const RED = "#dc2626";
-const GRID = "#e2e8f0";
+const GRID = "#e6ebf3";
 const AXIS = { fontSize: 11, fill: "#64748b" };
 
 const taka = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`;

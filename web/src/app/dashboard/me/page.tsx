@@ -60,8 +60,8 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
 
       <StatGrid>
         <Stat label="এ মাসে মিল" value={qty(me.ownMeals)} icon={UtensilsCrossed} hint={me.ownMeals < me.billableMeals ? `বিল হবে ${qty(me.billableMeals)} মিলের` : undefined} />
-        <Stat label="মিল রেট" value={taka(sheet.mealRate)} icon={Scale} />
-        <Stat label="মোট জমা" value={taka(me.deposits)} icon={Coins} tone="credit" />
+        <Stat label="মিল রেট" value={taka(sheet.mealRate)} icon={Scale} tone="strong" />
+        <Stat label="মোট জমা" value={taka(me.deposits)} icon={Coins} tone="green" />
         <Stat label="মোট খরচ" value={taka(me.totalCost)} icon={Receipt} />
       </StatGrid>
 

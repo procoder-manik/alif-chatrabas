@@ -1,0 +1,129 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Droplet, IdCard, Link2, UserCheck, Users } from "lucide-react";
+import { Loading } from "@/components/loading";
+import { Avatar, Badge, Card, Empty, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
+import { getViewer, isManager } from "@/lib/data/viewer";
+import { createClient } from "@/lib/supabase/server";
+import { publicUrl } from "@/lib/media";
+import { LinkDecision } from "./link-buttons";
+
+export const metadata: Metadata = { title: "সদস্য" };
+
+const TYPE_BN: Record<string, string> = { boarder: "বোর্ডার", cook: "রাঁধুনি", staff: "কর্মী" };
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+
+async function MembersContent() {
+  const viewer = await getViewer();
+  const admin = viewer.roles.includes("admin");
+  if (!isManager(viewer)) return <Notice>এই পাতা শুধু ম্যানেজারদের জন্য।</Notice>;
+  const supabase = await createClient();
+  if (!supabase || viewer.demo) return <div className="space-y-6"><PageHeader title="সদস্য" /><Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে সদস্য তালিকা দেখাবে।</Notice></div>;
+
+  const [{ data: members }, { data: requests }, priv] = await Promise.all([
+    supabase
+      .from("members")
+      .select("id, full_name, member_type, status, photo_path, institution, education, phone, blood_group, home_address, user_id, display_order")
+      .order("display_order"),
+    supabase
+      .from("member_link_requests")
+      .select("id, email, note, created_at, members!member_link_requests_member_id_fkey(full_name)")
+      .eq("status", "pending")
+      .order("created_at"),
+    admin ? supabase.from("member_private").select("member_id, nid_photo_path") : Promise.resolve({ data: [] as { member_id: string; nid_photo_path: string | null }[] }),
+  ]);
+  const nidPaths = (priv.data ?? []).filter((p) => p.nid_photo_path);
+  const signed = nidPaths.length ? (await supabase.storage.from("nid").createSignedUrls(nidPaths.map((p) => p.nid_photo_path!), 600)).data ?? [] : [];
+  const nidBy = new Map(nidPaths.map((p, i) => [p.member_id, signed[i]?.signedUrl ?? null]));
+
+  const list = members ?? [];
+  const active = list.filter((m) => m.status === "active");
+  const withLogin = active.filter((m) => m.user_id).length;
+  const withPhoto = active.filter((m) => m.photo_path).length;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="সদস্য" subtitle="সদস্য তালিকা, লগইন যুক্ত করার অনুরোধ ও প্রোফাইলের অবস্থা">
+        <Link href="/members" className="btn-outline"><Users className="size-4" /> ওয়েবসাইটের সদস্য পাতা</Link>
+      </PageHeader>
+
+      <StatGrid>
+        <Stat label="সক্রিয় সদস্য" value={`${active.length} জন`} icon={Users} />
+        <Stat label="লগইন যুক্ত" value={`${withLogin} / ${active.length}`} icon={Link2} hint="নিজের প্রোফাইল চালু আছে" />
+        <Stat label="ছবি দিয়েছেন" value={`${withPhoto} জন`} icon={UserCheck} />
+        <Stat label="অনুরোধ অপেক্ষায়" value={`${requests?.length ?? 0}টি`} icon={UserCheck} tone={requests?.length ? "due" : undefined} />
+      </StatGrid>
+
+      <Card title="লগইন যুক্ত করার অনুরোধ" description="নতুন অ্যাকাউন্ট খুলে কেউ নিজের নাম বেছে নিলে এখানে আসে" flush>
+        {requests?.length ? (
+          <ul className="divide-y divide-line">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-navy">{(r.members as unknown as { full_name: string } | null)?.full_name}</p>
+                  <p className="text-sm text-muted">{r.email} · {fmt(r.created_at)}</p>
+                  {r.note && <p className="mt-1 text-sm text-slate">“{r.note}”</p>}
+                </div>
+                {admin ? <LinkDecision id={r.id} /> : <Badge tone="warn">অ্যাডমিনের অনুমোদন লাগবে</Badge>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="p-5"><Empty icon={UserCheck} title="কোনো অনুরোধ নেই">সদস্যরা ওয়েবসাইটে ‘অ্যাকাউন্ট খুলুন’ থেকে নিবন্ধন করে নিজের নাম বেছে নিলে এখানে দেখাবে।</Empty></div>
+        )}
+      </Card>
+
+      <Card title="সব সদস্য" flush>
+        <div className="scroll-x">
+          <table className="stack data-table min-w-[48rem]">
+            <thead>
+              <tr>
+                <th>সদস্য</th><th>পড়াশোনা</th><th>মোবাইল</th><th>রক্ত</th><th>বাড়ি</th><th>লগইন</th>{admin && <th>NID</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((m) => (
+                <tr key={m.id} className={m.status === "active" ? undefined : "opacity-60"}>
+                  <th scope="row" className="text-left">
+                    <span className="flex items-center gap-3">
+                      <Avatar name={m.full_name} src={publicUrl("avatars", m.photo_path)} size="sm" />
+                      <span>
+                        <span className="block font-semibold text-navy">{m.full_name}</span>
+                        <span className="block text-xs font-normal text-muted">{TYPE_BN[m.member_type] ?? m.member_type}{m.status !== "active" && " · প্রাক্তন"}</span>
+                      </span>
+                    </span>
+                  </th>
+                  <td data-label="পড়াশোনা" className="text-sm">{m.institution ?? <span className="text-muted">—</span>}{m.education && <span className="block text-xs text-muted">{m.education}</span>}</td>
+                  <td data-label="মোবাইল" className="tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted">—</span>}</td>
+                  <td data-label="রক্ত">{m.blood_group ? <span className="inline-flex items-center gap-1 font-semibold text-danger"><Droplet className="size-3.5" />{m.blood_group}</span> : <span className="text-muted">—</span>}</td>
+                  <td data-label="বাড়ি" className="text-sm">{m.home_address ?? <span className="text-muted">—</span>}</td>
+                  <td data-label="লগইন">{m.user_id ? <Badge tone="ok">যুক্ত</Badge> : <Badge tone="muted">যুক্ত নয়</Badge>}</td>
+                  {admin && (
+                    <td data-label="NID">
+                      {nidBy.get(m.id) ? (
+                        <a href={nidBy.get(m.id)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
+                          <IdCard className="size-4" /> দেখুন
+                        </a>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+export default function MembersAdminPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <MembersContent />
+    </Suspense>
+  );
+}

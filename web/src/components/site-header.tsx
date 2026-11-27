@@ -3,6 +3,7 @@ import Link from "next/link";
 const NAV = [
   { href: "/", bn: "হোম" },
   { href: "/members", bn: "সদস্য" },
+  { href: "/gallery", bn: "গ্যালারি" },
   { href: "/rules", bn: "নিয়মাবলী" },
   { href: "/contact", bn: "যোগাযোগ" },
 ];
@@ -22,9 +23,9 @@ export function SiteHeader() {
           ))}
           <Link
             href="/login"
-            className="rounded-full bg-ink px-4 py-1.5 font-medium text-white hover:bg-ink/90"
+            className="rounded-full bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] px-5 py-2 font-semibold text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6)] hover:brightness-110"
           >
-            লগইন <span className="text-[0.72em] text-white/70">Login</span>
+            লগইন
           </Link>
         </nav>
       </div>
@@ -39,6 +40,7 @@ export function SiteFooter() {
         <p>আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর</p>
         <nav aria-label="ফুটার" className="flex gap-4">
           <Link href="/members" className="hover:text-ink">সদস্য</Link>
+          <Link href="/gallery" className="hover:text-ink">গ্যালারি</Link>
           <Link href="/rules" className="hover:text-ink">নিয়মাবলী</Link>
           <Link href="/contact" className="hover:text-ink">যোগাযোগ</Link>
           <Link href="/login" className="hover:text-ink">লগইন</Link>

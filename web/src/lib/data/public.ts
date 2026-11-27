@@ -1,4 +1,5 @@
 import "server-only";
+import { readSocials, type Socials } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { todayBD } from "@/lib/format";
 
@@ -26,6 +27,14 @@ export type MemberCard = {
   education: string | null;
   roles: string[];
   isMealManager: boolean;
+  bio: string | null;
+  socials: Socials;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  bloodGroup: string | null;
+  homeAddress: string | null;
+  joinedOn: string | null;
 };
 
 export type HomeData = {
@@ -117,23 +126,40 @@ export async function getHomeData(): Promise<HomeData> {
   };
 }
 
-export async function getMemberCards(): Promise<{ demo: boolean; members: MemberCard[] }> {
+/**
+ * Member cards for the public site. Signed-in members of the mess get the full directory
+ * (contact, blood group, home); visitors get contact details only where the member allowed it.
+ */
+export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boolean; members: MemberCard[] }> {
   const supabase = await createClient();
   if (!supabase) {
     return {
       demo: true,
+      signedIn: false,
       members: MEMBERS.map((name, i) => ({
         id: String(i), name, type: "boarder", status: "active", photo: null, institution: null, education: null,
-        roles: [], isMealManager: name === "Ariful",
+        roles: [], isMealManager: name === "Ariful", bio: null, socials: {}, phone: null, whatsapp: null, email: null,
+        bloodGroup: null, homeAddress: null, joinedOn: null,
       })),
     };
   }
+  const { data: claims } = await supabase.auth.getClaims();
+  if (claims?.claims) {
+    const { data } = await supabase.rpc("member_directory");
+    if (data?.length) return { demo: false, signedIn: true, members: data.map(toCard) };
+  }
   const { data } = await supabase.rpc("public_member_cards");
-  return {
-    demo: false,
-    members: (data ?? []).map((m) => ({
-      id: m.id, name: m.full_name, type: m.member_type, status: m.status, photo: m.photo_path,
-      institution: m.institution, education: m.education, roles: m.current_roles ?? [], isMealManager: m.is_current_meal_manager,
-    })),
-  };
+  return { demo: false, signedIn: false, members: (data ?? []).map(toCard) };
 }
+
+type CardRow = {
+  id: string; full_name: string; member_type: string; status: string; photo_path: string | null; institution: string | null;
+  education: string | null; current_roles: string[] | null; is_current_meal_manager: boolean; bio: string | null; socials: unknown;
+  phone: string | null; whatsapp: string | null; email: string | null; blood_group: string | null; home_address: string | null; joined_on: string | null;
+};
+const toCard = (m: CardRow): MemberCard => ({
+  id: m.id, name: m.full_name, type: m.member_type, status: m.status as MemberCard["status"], photo: m.photo_path,
+  institution: m.institution, education: m.education, roles: m.current_roles ?? [], isMealManager: m.is_current_meal_manager,
+  bio: m.bio, socials: readSocials(m.socials), phone: m.phone, whatsapp: m.whatsapp, email: m.email,
+  bloodGroup: m.blood_group, homeAddress: m.home_address, joinedOn: m.joined_on,
+});

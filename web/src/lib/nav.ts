@@ -5,7 +5,7 @@ import type { Role } from "@/lib/data/viewer";
  * Unbuilt modules still have a route (/dashboard/[module]) that explains what is coming.
  */
 export type NavIcon =
-  | "overview" | "wallet" | "meals" | "market" | "grocery" | "cleaning" | "rice"
+  | "overview" | "profile" | "wallet" | "meals" | "market" | "grocery" | "cleaning" | "rice"
   | "deposits" | "statement" | "cashbook" | "bills" | "expenses" | "fines" | "fund" | "invoices" | "reports"
   | "members" | "managers" | "rooms" | "feasts" | "gallery" | "notices" | "rules" | "activity" | "settings";
 
@@ -30,6 +30,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "সারসংক্ষেপ", icon: "overview", roles: [...MANAGERS, "dev_manager"], built: true, description: "মেসের পুরো মাসের এক নজরে অবস্থা" },
       { href: "/dashboard/me", label: "আমার হিসাব", icon: "wallet", built: true, description: "নিজের ব্যালেন্স, মিল, চাল ও দায়িত্ব" },
+      { href: "/dashboard/profile", label: "আমার প্রোফাইল", icon: "profile", built: true, description: "ছবি, যোগাযোগ, রক্তের গ্রুপ, সোশ্যাল লিংক ও NID" },
     ],
   },
   {
@@ -59,11 +60,11 @@ export const NAV: NavGroup[] = [
   {
     label: "মেস",
     items: [
-      { href: "/dashboard/members", label: "সদস্য", icon: "members", roles: MANAGERS, built: false, description: "সক্রিয় ও প্রাক্তন সদস্য, যোগদান ও প্রস্থান" },
-      { href: "/dashboard/managers", label: "ম্যানেজার", icon: "managers", roles: ADMIN, built: false, description: "দায়িত্ব বণ্টন ও আগের ম্যানেজারদের মেয়াদ" },
+      { href: "/dashboard/members", label: "সদস্য", icon: "members", roles: MANAGERS, built: true, description: "সদস্য তালিকা, লগইন যুক্ত করার অনুরোধ ও অনুমোদন" },
+      { href: "/dashboard/managers", label: "ম্যানেজার", icon: "managers", roles: ADMIN, built: true, description: "প্রতি মাসের মিল ম্যানেজার, অন্যান্য দায়িত্ব ও নতুন মাস খোলা" },
       { href: "/dashboard/rooms", label: "রুম", icon: "rooms", roles: MANAGERS, built: false, description: "রুম, ভাড়া, ধারণক্ষমতা ও বরাদ্দ" },
       { href: "/dashboard/feasts", label: "ফিস্ট", icon: "feasts", built: false, description: "মাসিক ফিস্ট, মেনু, বাজেট ও অংশগ্রহণকারী" },
-      { href: "/dashboard/gallery", label: "গ্যালারি", icon: "gallery", roles: ADMIN, built: false, description: "অনুষ্ঠানের অ্যালবাম, ছবি ও ভিডিও" },
+      { href: "/dashboard/gallery", label: "গ্যালারি", icon: "gallery", roles: ADMIN, built: true, description: "অনুষ্ঠানের অ্যালবাম, ছবি ও ভিডিও" },
       { href: "/dashboard/notices", label: "নোটিশ", icon: "notices", roles: MANAGERS, built: true, description: "নোটিশ ও হোমপেজের চলমান ঘোষণা" },
       { href: "/dashboard/rules", label: "নিয়মাবলী", icon: "rules", roles: ADMIN, built: true, description: "মেসের নিয়ম যোগ ও সম্পাদনা" },
     ],

@@ -1341,6 +1341,57 @@ export type Database = {
           },
         ]
       }
+      member_link_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string | null
+          id: string
+          member_id: string
+          note: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          id?: string
+          member_id: string
+          note?: string | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          id?: string
+          member_id?: string
+          note?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_private: {
         Row: {
           guardian_name: string | null
@@ -1488,12 +1539,14 @@ export type Database = {
       members: {
         Row: {
           bio: string | null
+          blood_group: string | null
           created_at: string
           display_order: number
           education: string | null
           email: string | null
           full_name: string
           full_name_bn: string | null
+          home_address: string | null
           id: string
           institution: string | null
           joined_on: string
@@ -1510,12 +1563,14 @@ export type Database = {
         }
         Insert: {
           bio?: string | null
+          blood_group?: string | null
           created_at?: string
           display_order?: number
           education?: string | null
           email?: string | null
           full_name: string
           full_name_bn?: string | null
+          home_address?: string | null
           id?: string
           institution?: string | null
           joined_on?: string
@@ -1532,12 +1587,14 @@ export type Database = {
         }
         Update: {
           bio?: string | null
+          blood_group?: string | null
           created_at?: string
           display_order?: number
           education?: string | null
           email?: string | null
           full_name?: string
           full_name_bn?: string | null
+          home_address?: string | null
           id?: string
           institution?: string | null
           joined_on?: string
@@ -2283,6 +2340,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_role: {
+        Args: {
+          p_from?: string
+          p_member: string
+          p_note?: string
+          p_role: string
+        }
+        Returns: undefined
+      }
       can_edit_period: { Args: { p_period: string }; Returns: boolean }
       close_period: {
         Args: { p_period: string; p_reason?: string }
@@ -2325,6 +2391,10 @@ export type Database = {
         }[]
       }
       current_member_id: { Args: never; Returns: string }
+      decide_member_link: {
+        Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
       generate_cleaning_schedule: {
         Args: { p_first_date: string; p_weeks?: number }
         Returns: number
@@ -2371,6 +2441,31 @@ export type Database = {
           member_id: string
         }[]
       }
+      member_directory: {
+        Args: never
+        Returns: {
+          bio: string
+          blood_group: string
+          current_roles: string[]
+          display_order: number
+          education: string
+          email: string
+          full_name: string
+          home_address: string
+          id: string
+          institution: string
+          is_admin: boolean
+          is_current_meal_manager: boolean
+          joined_on: string
+          left_on: string
+          member_type: Database["public"]["Enums"]["member_type"]
+          phone: string
+          photo_path: string
+          socials: Json
+          status: Database["public"]["Enums"]["member_status"]
+          whatsapp: string
+        }[]
+      }
       min_stay_warning: {
         Args: { p_leave_on: string; p_member: string }
         Returns: string
@@ -2405,6 +2500,18 @@ export type Database = {
           expense_date: string
           paid_on: string
           status: Database["public"]["Enums"]["bill_status"]
+        }[]
+      }
+      public_gallery_albums: {
+        Args: never
+        Returns: {
+          category: string
+          cover_path: string
+          description: string
+          event_date: string
+          id: string
+          media_count: number
+          title: string
         }[]
       }
       public_home_stats: {
@@ -2443,12 +2550,14 @@ export type Database = {
         Args: never
         Returns: {
           bio: string
+          blood_group: string
           current_roles: string[]
           display_order: number
           education: string
           email: string
           full_name: string
           full_name_bn: string
+          home_address: string
           id: string
           institution: string
           is_current_meal_manager: boolean
@@ -2484,6 +2593,10 @@ export type Database = {
         Args: { p_period: string; p_reason: string }
         Returns: undefined
       }
+      request_member_link: {
+        Args: { p_member: string; p_note?: string }
+        Returns: undefined
+      }
       restore_market_day: { Args: { p_day: string }; Returns: undefined }
       rule_fine_candidates: {
         Args: { p_period: string }
@@ -2497,15 +2610,28 @@ export type Database = {
         }[]
       }
       save_meal_day: { Args: { p_date: string; p_rows: Json }; Returns: number }
+      set_meal_manager: {
+        Args: { p_member: string; p_period: string }
+        Returns: undefined
+      }
+      set_my_photo: { Args: { p_path: string }; Returns: undefined }
       trash_market_day: { Args: { p_day: string }; Returns: undefined }
+      unlinked_members: {
+        Args: never
+        Returns: {
+          full_name: string
+          id: string
+        }[]
+      }
       update_my_profile: {
         Args: {
           p_bio: string
+          p_blood_group: string
           p_education: string
           p_email: string
+          p_home_address: string
           p_institution: string
           p_phone: string
-          p_photo_path: string
           p_show_contact_public: boolean
           p_socials: Json
           p_whatsapp: string

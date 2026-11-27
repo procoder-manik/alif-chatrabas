@@ -10,6 +10,8 @@ export type Viewer = {
   demo: boolean;
   memberId: string;
   name: string;
+  /** avatars/<path> or null */
+  photo: string | null;
   roles: Role[];
 };
 
@@ -18,7 +20,7 @@ export type Period = { id: string; year: number; month: number; status: string; 
 export const MANAGER_ROLES: Role[] = ["admin", "monitor", "meal_manager", "online_manager"];
 export const isManager = (v: Viewer) => v.roles.some((r) => MANAGER_ROLES.includes(r));
 
-const DEMO_VIEWER: Viewer = { demo: true, memberId: "demo-ariful", name: "Ariful", roles: ["meal_manager", "member"] };
+const DEMO_VIEWER: Viewer = { demo: true, memberId: "demo-ariful", name: "Ariful", photo: null, roles: ["meal_manager", "member"] };
 
 /**
  * The signed-in member. Redirects to /login when signed out and to /pending when the login
@@ -35,10 +37,10 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   if (!memberId) redirect("/pending");
 
   const [{ data: member }, { data: roles }] = await Promise.all([
-    supabase.from("members").select("full_name").eq("id", memberId).single(),
+    supabase.from("members").select("full_name, photo_path").eq("id", memberId).single(),
     supabase.rpc("my_roles"),
   ]);
-  return { demo: false, memberId, name: member?.full_name ?? "", roles: (roles ?? []) as Role[] };
+  return { demo: false, memberId, name: member?.full_name ?? "", photo: member?.photo_path ?? null, roles: (roles ?? []) as Role[] };
 });
 
 export const getCurrentPeriod = cache(async (day?: string): Promise<Period | null> => {

@@ -41,7 +41,7 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
       {header}
 
       <StatGrid>
-        <Stat label="মোট বাজার" value={taka(sheet.totalMarket)} icon={Coins} />
+        <Stat label="মোট বাজার" value={taka(sheet.totalMarket)} icon={Coins} tone="indigo" />
         <Stat label="মোট মিল" value={qty(sheet.totalMeals)} icon={UtensilsCrossed} hint="ন্যূনতম ১৪ ও গেস্ট সহ" />
         <Stat label="মিল রেট" value={taka(sheet.mealRate)} icon={Scale} tone="strong" hint="মোট বাজার ÷ মোট মিল" />
         <Stat label="জনপ্রতি অতিরিক্ত" value={taka(sheet.extraPerMember)} icon={Users} hint={`${due.length} জনের টাকা বাকি`} />

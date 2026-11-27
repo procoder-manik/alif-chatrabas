@@ -6,6 +6,7 @@ import { getMyDuties } from "@/lib/data/dashboard";
 import { getViewer } from "@/lib/data/viewer";
 import { dateBn, todayBD } from "@/lib/format";
 import { ROLE_LABEL, visibleNav } from "@/lib/nav";
+import { publicUrl } from "@/lib/media";
 
 async function DashboardChrome({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
@@ -26,7 +27,7 @@ async function DashboardChrome({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       nav={visibleNav(viewer.roles)}
-      user={{ name: viewer.name, roleLabel: ROLE_LABEL[mainRole], demo: viewer.demo }}
+      user={{ name: viewer.name, roleLabel: ROLE_LABEL[mainRole], demo: viewer.demo, photo: publicUrl("avatars", viewer.photo) }}
       notifications={notifications}
       initialCollapsed={collapsed}
     >

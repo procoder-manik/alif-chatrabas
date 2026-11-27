@@ -53,8 +53,8 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<{ m?: s
         <Stat label="সক্রিয় সদস্য" value={`${o.activeMembers} জন`} icon={Users} hint={`প্রাক্তন ${o.pastMembers} জন`} />
         <Stat label="এ মাসের মোট মিল" value={qty(sheet.totalMeals)} icon={UtensilsCrossed} hint="ন্যূনতম ১৪ ও গেস্ট সহ" />
         <Stat label="চলতি মিল রেট" value={taka(sheet.mealRate)} icon={Scale} tone="strong" hint={period.status === "open" ? "মাস চলছে, চূড়ান্ত নয়" : "চূড়ান্ত"} />
-        <Stat label="বাজার খরচ" value={taka(sheet.totalMarket)} icon={ShoppingBasket} />
-        <Stat label="মোট জমা" value={taka(o.totalDeposits)} icon={Coins} tone="credit" />
+        <Stat label="বাজার খরচ" value={taka(sheet.totalMarket)} icon={ShoppingBasket} tone="indigo" />
+        <Stat label="মোট জমা" value={taka(o.totalDeposits)} icon={Coins} tone="green" />
         <Stat label="মোট বকেয়া" value={taka(o.outstanding)} icon={TrendingDown} tone={o.outstanding > 0 ? "due" : "plain"} hint={`${o.outstandingCount} জনের কাছে`} />
         <Stat label="অতিরিক্ত খরচ" value={taka(sheet.totalExtra)} icon={HandCoins} hint={`জনপ্রতি ${taka(sheet.extraPerMember)}`} />
         <Stat label="হাতে নগদ" value={taka(o.cashInHand)} icon={Wallet} tone={o.cashInHand < 0 ? "due" : "plain"} hint="জমা − বাজার − পরিশোধিত খরচ" />

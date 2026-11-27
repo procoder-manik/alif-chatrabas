@@ -252,3 +252,18 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `save_meal_day(date, rows)`: একদিনের সবার দুপুর/রাত ও গেস্ট এক Transaction-এ সংরক্ষণ; RLS-এর অধীনে চলে।
 - `public_home_stats()`: আজকের দুপুর/রাত "জন" হিসেবে (গেস্টসহ), মাসের মোট মিল নতুন এককে।
 - লোকালে পরীক্ষিত: রূপান্তর, শুধু-দুপুর = ½, গেস্ট ½ মিল ও রেট+৳৫, আবার সংরক্ষণে গেস্ট প্রতিস্থাপিত হয় (দ্বিগুণ হয় না)।
+
+## 14. Migration 0006 — profiles, storage, registration, gallery (`20261128040000_profiles_storage_gallery.sql`)
+
+- `members.blood_group`, `members.home_address`; `update_my_profile(…10 args)` and `set_my_photo(path)` (path must be inside the caller's own folder).
+- `member_private`: a member reads/writes only their own row (NID number, NID file, guardian); admin reads all.
+- `public_member_cards()` shows phone/WhatsApp/email/blood group/home only when `show_contact_public`; `member_directory()` (signed-in members only) shows everything.
+- Registration: `member_link_requests` + `unlinked_members()`, `request_member_link(member, note)`, `decide_member_link(request, approve)` (admin only).
+- Storage buckets: `avatars` (public, 5 MB), `nid` (private, 5 MB, image/PDF), `gallery` (public, 15 MB, image/MP4). Files live under `<member_id>/…` (avatars, nid) or `<album_id>/…` (gallery); gallery writes are admin/monitor only.
+- `public_gallery_albums()` lists published albums with cover and count.
+
+## 15. Migration 0007 — manager assignment (`20261128050000_manager_assignment.sql`)
+
+- `assign_role(role, member, from, note)` (admin only): monitor / online_manager / dev_manager. The previous holder's term ends the day before `from`; planned future terms are replaced; `member = null` leaves the role empty.
+- `set_meal_manager(period, member)` (admin only): change a month's meal manager at any time.
+- The `/dashboard/managers` page also opens the next month via `open_period` with a suggested meal manager.

@@ -21,7 +21,8 @@ export function StatGrid({ children, cols = 4 }: { children: React.ReactNode; co
   return <dl className={`grid grid-cols-2 gap-3 sm:gap-4 ${c}`}>{children}</dl>;
 }
 
-type Tone = "plain" | "strong" | "due" | "credit" | "warn";
+type Tone = "plain" | "strong" | "indigo" | "green" | "cyan" | "due" | "credit" | "warn";
+const TEXTURE: Partial<Record<Tone, string>> = { strong: "tex-blue", indigo: "tex-indigo", green: "tex-green", cyan: "tex-cyan" };
 
 export function Stat({
   label,
@@ -36,29 +37,29 @@ export function Stat({
   icon?: LucideIcon;
   hint?: React.ReactNode;
 }) {
-  const strong = tone === "strong";
+  const strong = tone in TEXTURE;
   const valueColor = tone === "due" ? "text-danger" : tone === "credit" ? "text-emerald-600" : strong ? "text-white" : "text-navy";
   const iconBox = strong
-    ? "bg-white/10 text-emerald"
+    ? "bg-white/20 text-white ring-1 ring-white/30"
     : tone === "due"
       ? "bg-danger/10 text-danger"
       : tone === "credit"
         ? "bg-emerald/10 text-emerald-600"
         : tone === "warn"
           ? "bg-amber/15 text-amber"
-          : "bg-navy/5 text-navy";
+          : "bg-navy text-white";
   return (
-    <div className={`rounded-[var(--radius-card)] border p-4 ${strong ? "border-navy bg-navy" : "border-line bg-surface shadow-[var(--shadow-soft)]"}`}>
+    <div className={`rounded-[var(--radius-card)] p-4 sm:p-5 ${strong ? `tex ${TEXTURE[tone]}` : "border border-white bg-surface shadow-[var(--shadow-soft)]"}`}>
       <div className="flex items-start justify-between gap-2">
-        <dt className={`text-sm ${strong ? "text-white/70" : "text-muted"}`}>{label}</dt>
+        <dt className={`text-sm font-medium ${strong ? "text-white/90" : "text-slate"}`}>{label}</dt>
         {Icon && (
-          <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${iconBox}`}>
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${iconBox}`}>
             <Icon className="size-4" aria-hidden />
           </span>
         )}
       </div>
       <dd className={`display mt-2 text-2xl font-bold tabular-nums sm:text-[1.7rem] ${valueColor}`}>{value}</dd>
-      {hint && <p className={`mt-1 text-xs ${strong ? "text-white/60" : "text-muted"}`}>{hint}</p>}
+      {hint && <p className={`mt-1 text-xs ${strong ? "text-white/80" : "text-muted"}`}>{hint}</p>}
     </div>
   );
 }
@@ -68,7 +69,7 @@ export function MonthNav({ year, month, basePath }: { year: number; month: numbe
   const prev = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
   const next = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
   return (
-    <nav aria-label="মাস" className="flex items-center rounded-xl border border-line bg-surface p-1">
+    <nav aria-label="মাস" className="flex items-center rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-soft)]">
       <Link href={`${basePath}?m=${prev}`} className="btn-ghost h-8 px-2" aria-label="আগের মাস">
         <ChevronLeft className="size-4" />
       </Link>
@@ -98,7 +99,7 @@ export function Card({
   return (
     <section className="panel overflow-hidden">
       {title && (
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-line/70 px-5 py-4">
           <div>
             <h2 className="display text-base font-bold text-navy">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
@@ -117,7 +118,7 @@ export function Badge({ tone, children }: { tone: "ok" | "warn" | "due" | "muted
     warn: "bg-amber/10 text-amber-700 ring-amber/25",
     due: "bg-danger/10 text-danger ring-danger/20",
     muted: "bg-canvas text-muted ring-line",
-    ink: "bg-navy/5 text-navy ring-navy/10",
+    ink: "bg-brand-50 text-brand-600 ring-brand/15",
   }[tone];
   return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${c}`}>{children}</span>;
 }
@@ -147,8 +148,12 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
-  const s = size === "sm" ? "size-8 text-xs" : size === "lg" ? "size-14 text-lg" : "size-10 text-sm";
+export function Avatar({ name, src, size = "md" }: { name: string; src?: string | null; size?: "sm" | "md" | "lg" | "xl" }) {
+  const s = size === "sm" ? "size-8 text-xs" : size === "lg" ? "size-14 text-lg" : size === "xl" ? "size-28 text-4xl" : "size-10 text-sm";
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL, already resized on upload
+    return <img src={src} alt="" className={`shrink-0 rounded-full object-cover ring-1 ring-navy/10 ${s}`} />;
+  }
   return (
     <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full bg-navy/5 font-bold text-navy ring-1 ring-navy/10 ${s}`}>
       {name.slice(0, 1).toUpperCase()}

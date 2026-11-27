@@ -14,14 +14,14 @@ import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
-  overview: LayoutDashboard, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
+  overview: LayoutDashboard, profile: UserRound, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
   cleaning: Sparkles, rice: Wheat, deposits: Coins, statement: ScrollText, cashbook: Banknote, bills: Zap,
   expenses: Receipt, fines: Gavel, fund: PiggyBank, invoices: FileText, reports: BookOpenCheck, members: Users,
   managers: BadgeCheck, rooms: Building2, feasts: PartyPopper, gallery: Images, notices: Megaphone,
   rules: ScrollText, activity: Activity, settings: Settings,
 };
 
-export type ShellUser = { name: string; roleLabel: string; demo: boolean };
+export type ShellUser = { name: string; roleLabel: string; demo: boolean; photo?: string | null };
 export type ShellNotification = { title: string; detail: string; href: string };
 
 export function AppShell({
@@ -113,9 +113,9 @@ function Sidebar({
   const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
   return (
-    <div className="flex h-full flex-col bg-navy text-white">
+    <div className="flex h-full flex-col bg-navy-900 bg-[radial-gradient(120%_60%_at_0%_0%,rgb(37_99_235/0.25),transparent_60%)] text-white">
       <Link href="/" title="আলিফ ছাত্রাবাস" className={`flex items-center gap-3 border-b border-white/10 py-5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald font-heading text-lg font-extrabold text-navy">আ</span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] font-heading text-lg font-extrabold text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.8)]">আ</span>
         {!collapsed && (
           <span className="leading-tight">
             <span className="block font-bold">আলিফ ছাত্রাবাস</span>
@@ -156,11 +156,11 @@ function Sidebar({
                           aria-label={collapsed ? item.label : undefined}
                           title={collapsed ? `${item.label}${item.built ? "" : " (শীঘ্রই)"}` : undefined}
                           className={`group relative flex items-center rounded-lg py-2.5 text-sm transition-colors ${collapsed ? "justify-center px-0" : "gap-3 px-3"} ${
-                            active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
+                            active ? "bg-[linear-gradient(135deg,#2563eb,#0ea5e9)] font-semibold text-white shadow-[0_8px_20px_-10px_rgb(37_99_235/0.9)]" : "text-white/70 hover:bg-white/5 hover:text-white"
                           }`}
                         >
-                          {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-emerald" aria-hidden />}
-                          <Icon className={`size-[1.1rem] shrink-0 ${active ? "text-emerald" : "text-white/55 group-hover:text-white/85"} ${!item.built && collapsed ? "opacity-50" : ""}`} aria-hidden />
+                          
+                          <Icon className={`size-[1.1rem] shrink-0 ${active ? "text-white" : "text-white/55 group-hover:text-white/85"} ${!item.built && collapsed ? "opacity-50" : ""}`} aria-hidden />
                           {!collapsed && (
                             <>
                               <span className="flex-1">{item.label}</span>
@@ -378,7 +378,12 @@ function ProfileMenu({ user }: { user: ShellUser }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-canvas" aria-expanded={open} aria-label="প্রোফাইল মেনু">
-        <span className="flex size-8 items-center justify-center rounded-full bg-navy text-sm font-bold text-white">{user.name.slice(0, 1)}</span>
+        {user.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
+          <img src={user.photo} alt="" className="size-8 rounded-full object-cover" />
+        ) : (
+          <span className="flex size-8 items-center justify-center rounded-full bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-sm font-bold text-white">{user.name.slice(0, 1)}</span>
+        )}
         <ChevronDown className="hidden size-4 text-muted sm:block" />
       </button>
       {open && (
@@ -388,7 +393,10 @@ function ProfileMenu({ user }: { user: ShellUser }) {
             <p className="text-xs text-muted">{user.roleLabel}</p>
           </div>
           <Link href="/dashboard/me" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-canvas">
-            <UserRound className="size-4 text-muted" /> আমার হিসাব
+            <Wallet className="size-4 text-muted" /> আমার হিসাব
+          </Link>
+          <Link href="/dashboard/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-canvas">
+            <UserRound className="size-4 text-muted" /> আমার প্রোফাইল
           </Link>
           <Link href="/" className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-canvas">
             <Building2 className="size-4 text-muted" /> ওয়েবসাইট দেখুন
