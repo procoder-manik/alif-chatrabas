@@ -125,11 +125,88 @@ body {
   outline-offset: 2px;
 }
 
+/* ---------- Scrollbars: thin, themed, modern ---------- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(23 37 84 / 0.28) transparent;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(23 37 84 / 0.28) transparent;
+}
+/* engines without scrollbar-color (older Safari) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgb(23 37 84 / 0.25);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgb(16 185 129 / 0.75); }
+/* on the navy sidebar */
+.scroll-dark { scrollbar-color: rgb(255 255 255 / 0.22) transparent; }
+.scroll-dark::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.2); }
+
+/* Horizontal scroll areas (wide tables): smooth, contained, with a soft edge hint */
+.scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* ---------- Mobile: tables become stacked cards (add class "stack", data-label on cells) ---------- */
+@media (max-width: 767px) {
+  table.stack { min-width: 0 !important; }
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tfoot, table.stack tr { display: block; width: 100%; }
+  table.stack tbody tr {
+    margin: 0.75rem;
+    width: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+    padding: 0.5rem 0.875rem;
+    box-shadow: var(--shadow-soft);
+  }
+  table.stack tbody tr:last-child { border-bottom: 1px solid var(--color-line); }
+  table.stack td, table.stack th {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0 !important;
+    border: 0;
+    text-align: right;
+    position: static !important;
+    background: transparent !important;
+  }
+  table.stack tbody tr > :first-child { font-size: 1rem; padding-top: 0.6rem !important; }
+  table.stack td[data-label]::before, table.stack th[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-muted);
+    text-align: left;
+  }
+  table.stack .stack-hide { display: none; }
+  table.stack td:empty { display: none; }
+  table.stack tfoot tr { padding: 0.75rem 1rem; }
+  table.stack tfoot th, table.stack tfoot td { padding: 0.25rem 0 !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
 }
 
 @keyframes ticker {

@@ -1,0 +1,41 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { ActionResult } from "@/components/forms";
+import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/data/viewer";
+
+const msg = (m: string) =>
+  m.includes("not allowed") ? "এই মাস Close করার অনুমতি আপনার নেই (শুধু ওই মাসের মিল ম্যানেজার বা Admin)।"
+  : m.includes("already closed") ? "মাসটি আগেই Close হয়েছে।"
+  : m.includes("reason") ? "সংশোধিত মাস Close করতে কারণ লিখুন।"
+  : m.includes("only admin") ? "শুধু Admin মাস আবার খুলতে পারেন।"
+  : m;
+
+/** Freeze the month: snapshot, every member's statement and invoice (new version each time). */
+export async function closeMonth(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const id = z.uuid().safeParse(form.get("period_id"));
+  if (!id.success) return { error: "মাস পাওয়া যায়নি।" };
+  const reason = String(form.get("reason") ?? "").trim() || undefined;
+  const supabase = (await createClient())!;
+  const { data, error } = await supabase.rpc("close_period", { p_period: id.data, p_reason: reason });
+  if (error) return { error: msg(error.message) };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: `মাস Close হয়েছে — ইনভয়েস সংস্করণ ${data}` };
+}
+
+export async function reopenMonth(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const id = z.uuid().safeParse(form.get("period_id"));
+  const reason = z.string().trim().min(5).safeParse(form.get("reason"));
+  if (!id.success || !reason.success) return { error: "কেন আবার খুলছেন লিখুন (কমপক্ষে ৫ অক্ষর)।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("reopen_period", { p_period: id.data, p_reason: reason.data });
+  if (error) return { error: msg(error.message) };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "মাস আবার খোলা হয়েছে। সংশোধনের পর আবার Close করুন।" };
+}

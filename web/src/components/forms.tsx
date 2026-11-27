@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Modal } from "@/components/modal";
 import { useFormStatus } from "react-dom";
 
 export type ActionResult = { ok?: boolean; error?: string; message?: string };
@@ -24,17 +25,22 @@ export function ActionForm({
   children,
   className,
   keep = false,
+  onSuccess,
 }: {
   action: Action;
   children: React.ReactNode;
   className?: string;
   keep?: boolean;
+  /** e.g. close the modal the form lives in */
+  onSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState<ActionResult, FormData>(action, {});
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok && !keep) ref.current?.reset();
-  }, [state, keep]);
+    if (!state.ok) return;
+    if (!keep) ref.current?.reset();
+    onSuccess?.();
+  }, [state, keep, onSuccess]);
   return (
     <form ref={ref} action={formAction} className={className}>
       {children}
@@ -47,23 +53,27 @@ export function ActionForm({
   );
 }
 
-/** Small inline "void with reason" control used on money rows. */
-export function VoidButton({ action, id }: { action: Action; id: string }) {
+/** "Cancel with reason" for money rows — opens a centered modal. */
+export function VoidButton({ action, id, label = "বাতিল" }: { action: Action; id: string; label?: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <details className="group relative">
-      <summary className="cursor-pointer list-none text-sm text-due underline underline-offset-4">বাতিল</summary>
-      <div className="absolute right-0 z-20 mt-2 w-64 rounded-card border border-rule bg-sheet p-3 shadow-lg">
-        <ActionForm action={action} className="space-y-2">
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="text-sm text-danger underline underline-offset-4">
+        {label}
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="বাতিল করুন" description="রেকর্ড মুছে যায় না; কারণসহ বাতিল হিসেবে থাকে এবং হিসাব থেকে বাদ যায়।" width="max-w-md">
+        <ActionForm action={action} onSuccess={() => setOpen(false)} className="space-y-4">
           <input type="hidden" name="id" value={id} />
-          <label className="block text-sm">
+          <label className="block text-sm font-medium text-slate">
             কেন বাতিল করছেন?
-            <input name="reason" required minLength={3} className="field mt-1" placeholder="যেমন: ভুল এন্ট্রি" />
+            <input name="reason" required minLength={3} autoFocus className="field mt-1.5" placeholder="যেমন: ভুল এন্ট্রি" />
           </label>
-          <Submit className="btn-primary w-full bg-due px-3 py-1.5 text-sm hover:bg-due/90" pendingText="বাতিল হচ্ছে…">
-            বাতিল নিশ্চিত করুন
-          </Submit>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setOpen(false)} className="btn-outline">ফিরে যান</button>
+            <Submit className="btn-primary bg-danger hover:bg-danger/90" pendingText="বাতিল হচ্ছে…">বাতিল নিশ্চিত করুন</Submit>
+          </div>
         </ActionForm>
-      </div>
-    </details>
+      </Modal>
+    </>
   );
 }

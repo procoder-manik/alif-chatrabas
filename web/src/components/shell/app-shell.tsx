@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity, BadgeCheck, Banknote, Bell, BookOpenCheck, Building2, CalendarDays, ChevronDown, ChevronRight,
-  ClipboardList, Coins, FileText, Gavel, Images, LayoutDashboard, LogOut, Megaphone, Menu, PartyPopper,
+  ClipboardList, Coins, FileText, Gavel, Images, LayoutDashboard, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, PartyPopper,
   PiggyBank, Receipt, ScrollText, Search, Settings, ShoppingBasket, Sparkles, UserRound, Users, UtensilsCrossed,
   Wallet, Wheat, X, Zap, type LucideIcon,
 } from "lucide-react";
@@ -28,19 +28,28 @@ export function AppShell({
   nav,
   user,
   notifications,
+  initialCollapsed = false,
   children,
 }: {
   nav: NavGroup[];
   user: ShellUser;
   notifications: ShellNotification[];
+  /** desktop sidebar state, read from the "sidebar" cookie on the server (no flash) */
+  initialCollapsed?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const toggle = () => {
+    const next = !collapsed;
+    document.cookie = `sidebar=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+    setCollapsed(next);
+  };
 
   return (
-    <div className="min-h-dvh lg:pl-[17rem]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[17rem] lg:block">
-        <Sidebar nav={nav} user={user} />
+    <div className={`min-h-dvh transition-[padding] duration-200 ${collapsed ? "lg:pl-[4.75rem]" : "lg:pl-[17rem]"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block ${collapsed ? "w-[4.75rem]" : "w-[17rem]"}`}>
+        <Sidebar nav={nav} user={user} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       <AnimatePresence>
@@ -54,7 +63,7 @@ export function AppShell({
               onClick={() => setOpen(false)}
             />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 w-[17rem] lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-[min(17rem,85vw)] lg:hidden"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -64,57 +73,75 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+                className="absolute right-3 top-5 z-10 rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
                 aria-label="মেনু বন্ধ করুন"
               >
                 <X className="size-5" />
               </button>
-              <Sidebar nav={nav} user={user} onNavigate={() => setOpen(false)} />
+              <Sidebar nav={nav} user={user} collapsed={false} onNavigate={() => setOpen(false)} />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
-      <Topbar nav={nav} user={user} notifications={notifications} onMenu={() => setOpen(true)} />
+      <Topbar nav={nav} user={user} notifications={notifications} onMenu={() => setOpen(true)} collapsed={collapsed} onToggle={toggle} />
       {user.demo && (
         <p className="border-b border-amber/30 bg-amber/10 px-4 py-2 text-center text-sm text-amber-800">
           ডেমো ডেটা দেখানো হচ্ছে — ডাটাবেস যুক্ত নেই, কিছু সংরক্ষণ হবে না।
         </p>
       )}
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</main>
     </div>
   );
 }
 
-function Sidebar({ nav, user, onNavigate }: { nav: NavGroup[]; user: ShellUser; onNavigate?: () => void }) {
+function Sidebar({
+  nav,
+  user,
+  collapsed,
+  onToggle,
+  onNavigate,
+}: {
+  nav: NavGroup[];
+  user: ShellUser;
+  collapsed: boolean;
+  onToggle?: () => void;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
   return (
     <div className="flex h-full flex-col bg-navy text-white">
-      <Link href="/" className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-emerald font-heading text-lg font-extrabold text-navy">আ</span>
-        <span className="leading-tight">
-          <span className="block font-bold">আলিফ ছাত্রাবাস</span>
-          <span className="block text-xs text-white/55">মেস ম্যানেজমেন্ট</span>
-        </span>
+      <Link href="/" title="আলিফ ছাত্রাবাস" className={`flex items-center gap-3 border-b border-white/10 py-5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald font-heading text-lg font-extrabold text-navy">আ</span>
+        {!collapsed && (
+          <span className="leading-tight">
+            <span className="block font-bold">আলিফ ছাত্রাবাস</span>
+            <span className="block text-xs text-white/55">মেস ম্যানেজমেন্ট</span>
+          </span>
+        )}
       </Link>
 
-      <nav aria-label="ড্যাশবোর্ড মেনু" className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
+      <nav aria-label="ড্যাশবোর্ড মেনু" className={`scroll-dark flex-1 overflow-y-auto overflow-x-hidden py-4 ${collapsed ? "space-y-2 px-2" : "space-y-4 px-3"}`}>
         {nav.map((g) => {
-          const isClosed = closed[g.label];
+          const isClosed = !collapsed && closed[g.label];
           return (
             <div key={g.label}>
-              <button
-                type="button"
-                onClick={() => setClosed((c) => ({ ...c, [g.label]: !c[g.label] }))}
-                className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-semibold text-white/45 hover:text-white/70"
-                aria-expanded={!isClosed}
-              >
-                {g.label}
-                <ChevronDown className={`size-3.5 transition-transform ${isClosed ? "-rotate-90" : ""}`} />
-              </button>
+              {collapsed ? (
+                <div className="mx-auto mb-2 h-px w-8 bg-white/10" aria-hidden />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setClosed((c) => ({ ...c, [g.label]: !c[g.label] }))}
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-semibold text-white/45 hover:text-white/70"
+                  aria-expanded={!isClosed}
+                >
+                  {g.label}
+                  <ChevronDown className={`size-3.5 transition-transform ${isClosed ? "-rotate-90" : ""}`} />
+                </button>
+              )}
               {!isClosed && (
                 <ul className="mt-1 space-y-0.5">
                   {g.items.map((item) => {
@@ -126,14 +153,20 @@ function Sidebar({ nav, user, onNavigate }: { nav: NavGroup[]; user: ShellUser; 
                           href={item.href}
                           onClick={onNavigate}
                           aria-current={active ? "page" : undefined}
-                          className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                          aria-label={collapsed ? item.label : undefined}
+                          title={collapsed ? `${item.label}${item.built ? "" : " (শীঘ্রই)"}` : undefined}
+                          className={`group relative flex items-center rounded-lg py-2.5 text-sm transition-colors ${collapsed ? "justify-center px-0" : "gap-3 px-3"} ${
                             active ? "bg-white/10 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
                           }`}
                         >
                           {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-emerald" aria-hidden />}
-                          <Icon className={`size-[1.05rem] ${active ? "text-emerald" : "text-white/50 group-hover:text-white/80"}`} aria-hidden />
-                          <span className="flex-1">{item.label}</span>
-                          {!item.built && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-white/50">শীঘ্রই</span>}
+                          <Icon className={`size-[1.1rem] shrink-0 ${active ? "text-emerald" : "text-white/55 group-hover:text-white/85"} ${!item.built && collapsed ? "opacity-50" : ""}`} aria-hidden />
+                          {!collapsed && (
+                            <>
+                              <span className="flex-1">{item.label}</span>
+                              {!item.built && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[0.65rem] text-white/50">শীঘ্রই</span>}
+                            </>
+                          )}
                         </Link>
                       </li>
                     );
@@ -146,13 +179,26 @@ function Sidebar({ nav, user, onNavigate }: { nav: NavGroup[]; user: ShellUser; 
       </nav>
 
       <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <span className="flex size-9 items-center justify-center rounded-full bg-white/10 font-bold">{user.name.slice(0, 1)}</span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-sm font-semibold">{user.name}</span>
-            <span className="block truncate text-xs text-white/55">{user.roleLabel}</span>
-          </span>
+        <div className={`flex items-center rounded-lg py-2 ${collapsed ? "justify-center" : "gap-3 px-2"}`} title={collapsed ? `${user.name} — ${user.roleLabel}` : undefined}>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 font-bold">{user.name.slice(0, 1)}</span>
+          {!collapsed && (
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs text-white/55">{user.roleLabel}</span>
+            </span>
+          )}
         </div>
+        {onToggle && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className={`mt-1 flex w-full items-center rounded-lg py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white ${collapsed ? "justify-center" : "gap-3 px-3"}`}
+            aria-label={collapsed ? "মেনু বড় করুন" : "মেনু ছোট করুন"}
+            title={collapsed ? "মেনু বড় করুন" : "মেনু ছোট করুন"}
+          >
+            {collapsed ? <PanelLeftOpen className="size-[1.1rem]" /> : <><PanelLeftClose className="size-[1.1rem]" /> মেনু ছোট করুন</>}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -163,11 +209,15 @@ function Topbar({
   user,
   notifications,
   onMenu,
+  collapsed,
+  onToggle,
 }: {
   nav: NavGroup[];
   user: ShellUser;
   notifications: ShellNotification[];
   onMenu: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
   const pathname = usePathname();
   const search = useSearchParams();
@@ -179,9 +229,18 @@ function Topbar({
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
         <button type="button" onClick={onMenu} className="btn-ghost -ml-2 px-2 lg:hidden" aria-label="মেনু খুলুন">
           <Menu className="size-5" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          className="btn-ghost -ml-2 hidden px-2 lg:inline-flex"
+          aria-label={collapsed ? "মেনু বড় করুন" : "মেনু ছোট করুন"}
+          title={collapsed ? "মেনু বড় করুন" : "মেনু ছোট করুন"}
+        >
+          {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
         </button>
 
         <nav aria-label="অবস্থান" className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex">

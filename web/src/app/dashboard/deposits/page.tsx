@@ -106,8 +106,8 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
         {rows.length === 0 ? (
           <Empty>এই মাসে এখনো কোনো জমা লেখা হয়নি।</Empty>
         ) : (
-          <div className="-m-4 overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-left">
+          <div className="-m-4 scroll-x">
+            <table className="stack w-full min-w-[44rem] text-left">
               <thead className="border-b border-rule bg-paper text-sm text-muted">
                 <tr>
                   {["তারিখ", "সদস্য", "টাকা", "চাল", "মাধ্যম", "গ্রহণকারী", ""].map((h) => (
@@ -118,12 +118,12 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className={`border-b border-rule last:border-0 ${r.voided ? "text-muted line-through" : ""}`}>
-                    <td className="whitespace-nowrap px-4 py-3">{dateBn(r.date)}</td>
-                    <th scope="row" className="px-4 py-3 font-semibold">{r.member}</th>
-                    <td className="px-4 py-3 font-semibold tabular-nums">{r.amount ? taka(r.amount) : "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{r.rice ? `${qty(r.rice)} পট` : "—"}</td>
-                    <td className="px-4 py-3"><Badge tone="ink">{METHODS[r.method]}</Badge></td>
-                    <td className="px-4 py-3 text-sm text-muted">{r.receiver ?? "—"}</td>
+                    <td data-label="তারিখ" className="whitespace-nowrap px-4 py-3">{dateBn(r.date)}</td>
+                    <th data-label="সদস্য" scope="row" className="px-4 py-3 font-semibold">{r.member}</th>
+                    <td data-label="টাকা" className="px-4 py-3 font-semibold tabular-nums">{r.amount ? taka(r.amount) : "—"}</td>
+                    <td data-label="চাল" className="px-4 py-3 tabular-nums">{r.rice ? `${qty(r.rice)} পট` : "—"}</td>
+                    <td data-label="মাধ্যম" className="px-4 py-3"><Badge tone="ink">{METHODS[r.method]}</Badge></td>
+                    <td data-label="গ্রহণকারী" className="px-4 py-3 text-sm text-muted">{r.receiver ?? "—"}</td>
                     <td className="px-4 py-3 text-right no-underline">
                       {r.voided ? (
                         <span className="text-xs" title={r.voidReason ?? ""}>বাতিল: {r.voidReason}</span>

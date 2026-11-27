@@ -125,20 +125,107 @@ export async function approveMarketDay(dayId: string): Promise<ActionResult> {
   return { ok: true, message: "অনুমোদিত" };
 }
 
-export async function cancelMarketDay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+const Schedule = z.object({
+  period_id: z.uuid(),
+  from: z.iso.date("শুরুর তারিখ দিন"),
+  every: z.coerce.number().int().min(1).max(7),
+  per_day: z.coerce.number().int().min(1).max(3),
+});
+
+/** Fill the month with market days in a fair rotation (existing days are kept). */
+export async function generateSchedule(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await getViewer();
-  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার বাতিল করতে পারেন।" };
-  const id = z.uuid().safeParse(form.get("id"));
-  const reason = z.string().trim().min(3).safeParse(form.get("reason"));
-  if (!id.success || !reason.success) return { error: "কারণ লিখুন (কমপক্ষে ৩ অক্ষর)।" };
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার তালিকা তৈরি করতে পারেন।" };
+  const parsed = Schedule.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
   const supabase = (await createClient())!;
-  const { error } = await supabase
-    .from("market_days")
-    .update({ status: "cancelled", note: `বাতিল: ${reason.data}` })
-    .eq("id", id.data)
-    .eq("status", "planned");
+  const { data, error } = await supabase.rpc("generate_market_schedule", {
+    p_period: d.period_id, p_from: d.from, p_every: d.every, p_per_day: d.per_day,
+  });
   if (error) return { error: denied(error.code, error.message) };
-  await supabase.from("market_shoppers").update({ status: "cancelled" }).eq("market_day_id", id.data).eq("status", "assigned");
   revalidatePath("/dashboard", "layout");
-  return { ok: true, message: "বাতিল হয়েছে" };
+  revalidatePath("/");
+  return { ok: true, message: data ? `${data} দিনের বাজার তালিকা তৈরি হয়েছে` : "নতুন কোনো দিন যোগ হয়নি (সব দিনে আগেই বাজার আছে)" };
+}
+
+const Edit = z.object({
+  id: z.uuid(),
+  market_date: z.iso.date("তারিখ দিন"),
+  lunch_meals: num,
+  night_meals: num,
+  advance_amount: num,
+  note: z.string().trim().optional(),
+});
+
+/** Change date, meals, advance money and shoppers of a day that is not finished yet. */
+export async function updateMarketDay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার বদলাতে পারেন।" };
+  const parsed = Edit.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const shoppers = z.array(z.uuid()).min(1).safeParse(form.getAll("shoppers"));
+  if (!shoppers.success) return { error: "অন্তত একজন বাজারকারী বাছাই করুন" };
+  const d = parsed.data;
+
+  const supabase = (await createClient())!;
+  const { data: day } = await supabase.from("market_days").select("period_id, status").eq("id", d.id).single();
+  if (!day) return { error: "বাজার পাওয়া যায়নি।" };
+  const period = await getCurrentPeriod(d.market_date);
+  if (!period || period.id !== day.period_id) return { error: "তারিখ একই মাসের মধ্যে থাকতে হবে।" };
+
+  const up = await supabase
+    .from("market_days")
+    .update({
+      market_date: d.market_date, lunch_meals: d.lunch_meals ?? null, night_meals: d.night_meals ?? null,
+      advance_amount: d.advance_amount ?? null, note: d.note || null, paid_by: d.advance_amount ? viewer.memberId : null,
+    })
+    .eq("id", d.id)
+    .neq("status", "approved");
+  if (up.error) return { error: denied(up.error.code, up.error.message) };
+
+  // Shoppers: keep the ones still chosen, mark removed ones as reassigned (history stays), add new ones.
+  const { data: current } = await supabase
+    .from("market_shoppers").select("id, member_id").eq("market_day_id", d.id).in("status", ["assigned", "done", "missed"]);
+  const keep = new Set(shoppers.data);
+  const removed = (current ?? []).filter((c) => !keep.has(c.member_id)).map((c) => c.id);
+  const existing = new Set((current ?? []).map((c) => c.member_id));
+  const added = shoppers.data.filter((id) => !existing.has(id));
+  if (removed.length) {
+    const r = await supabase.from("market_shoppers").update({ status: "reassigned" }).in("id", removed);
+    if (r.error) return { error: denied(r.error.code, r.error.message) };
+  }
+  if (added.length) {
+    const a = await supabase.from("market_shoppers").insert(added.map((member_id) => ({ market_day_id: d.id, member_id })));
+    if (a.error) return { error: denied(a.error.code, a.error.message) };
+  }
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/");
+  return { ok: true, message: "বদল সংরক্ষিত হয়েছে" };
+}
+
+async function managerRpc(fn: "trash_market_day" | "restore_market_day", id: string, ok: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc(fn, { p_day: id });
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/");
+  return { ok: true, message: ok };
+}
+
+export const trashMarketDay = async (id: string) => managerRpc("trash_market_day", id, "ট্র্যাশে সরানো হয়েছে");
+export const restoreMarketDay = async (id: string) => managerRpc("restore_market_day", id, "ফেরত আনা হয়েছে");
+
+/** Delete a trashed day for good (only days that never counted towards the accounts). */
+export async function purgeMarketDay(id: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { error, count } = await supabase.from("market_days").delete({ count: "exact" }).eq("id", id).not("deleted_at", "is", null);
+  if (error) return { error: denied(error.code, error.message) };
+  if (!count) return { error: "মুছে ফেলা যায়নি।" };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "স্থায়ীভাবে মুছে ফেলা হয়েছে" };
 }

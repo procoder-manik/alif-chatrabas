@@ -81,7 +81,7 @@ export function MarketSheet({
     });
   }
 
-  const cell = "h-9 w-full rounded-lg border border-transparent bg-transparent px-2 text-right tabular-nums outline-none hover:border-line focus:border-navy/40 focus:bg-surface disabled:hover:border-transparent";
+  const cell = "h-10 w-40 max-w-[60vw] rounded-lg border border-line bg-canvas px-2 text-right tabular-nums outline-none focus:border-navy/40 focus:bg-surface md:h-9 md:w-full md:border-transparent md:bg-transparent md:hover:border-line disabled:hover:border-transparent";
 
   return (
     <div className="space-y-4">
@@ -102,8 +102,8 @@ export function MarketSheet({
         </div>
       </div>
 
-      <div className="panel overflow-x-auto">
-        <table className="data-table min-w-[40rem]">
+      <div className="panel scroll-x">
+        <table className="stack data-table min-w-[40rem]">
           <thead>
             <tr>
               <th className="w-10">#</th>
@@ -118,8 +118,8 @@ export function MarketSheet({
           <tbody>
             {shown.map((r, i) => (
               <tr key={r.key} className={(toNum(r.amount) ?? 0) > 0 ? "bg-emerald/5" : undefined}>
-                <td className="text-muted tabular-nums">{i + 1}</td>
-                <td className="font-medium text-navy">
+                <td className="stack-hide text-muted tabular-nums">{i + 1}</td>
+                <td data-label="দ্রব্য" className="font-medium text-navy">
                   {r.groceryItemId ? (
                     r.name
                   ) : (
@@ -133,10 +133,10 @@ export function MarketSheet({
                     />
                   )}
                 </td>
-                <td><input inputMode="decimal" value={r.qty} disabled={!editable} onChange={(e) => edit(r.key, "qty", e.target.value)} aria-label={`${r.name} পরিমাণ`} className={cell} /></td>
-                <td><input value={r.unit} disabled={!editable} onChange={(e) => edit(r.key, "unit", e.target.value)} placeholder="কেজি" aria-label={`${r.name} একক`} className={`${cell} text-left`} /></td>
-                <td><input inputMode="decimal" value={r.rate} disabled={!editable} onChange={(e) => edit(r.key, "rate", e.target.value)} aria-label={`${r.name} দর`} className={cell} /></td>
-                <td><input inputMode="decimal" value={r.amount} disabled={!editable} onChange={(e) => edit(r.key, "amount", e.target.value)} aria-label={`${r.name} মূল্য`} className={`${cell} font-semibold text-navy`} /></td>
+                <td data-label="পরিমাণ"><input inputMode="decimal" value={r.qty} disabled={!editable} onChange={(e) => edit(r.key, "qty", e.target.value)} aria-label={`${r.name} পরিমাণ`} className={cell} /></td>
+                <td data-label="একক"><input value={r.unit} disabled={!editable} onChange={(e) => edit(r.key, "unit", e.target.value)} placeholder="কেজি" aria-label={`${r.name} একক`} className={`${cell} text-left`} /></td>
+                <td data-label="দর (৳)"><input inputMode="decimal" value={r.rate} disabled={!editable} onChange={(e) => edit(r.key, "rate", e.target.value)} aria-label={`${r.name} দর`} className={cell} /></td>
+                <td data-label="মূল্য (৳)"><input inputMode="decimal" value={r.amount} disabled={!editable} onChange={(e) => edit(r.key, "amount", e.target.value)} aria-label={`${r.name} মূল্য`} className={`${cell} font-semibold text-navy`} /></td>
                 {editable && (
                   <td>
                     {(r.qty || r.amount || !r.groceryItemId) && (

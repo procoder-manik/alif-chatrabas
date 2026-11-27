@@ -1022,6 +1022,8 @@ export type Database = {
           completed_at: string | null
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           is_feast: boolean
           lunch_meals: number | null
@@ -1042,6 +1044,8 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           is_feast?: boolean
           lunch_meals?: number | null
@@ -1062,6 +1066,8 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           is_feast?: boolean
           lunch_meals?: number | null
@@ -1085,6 +1091,13 @@ export type Database = {
           {
             foreignKeyName: "market_days_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_days_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "members"
             referencedColumns: ["id"]
@@ -2316,6 +2329,15 @@ export type Database = {
         Args: { p_first_date: string; p_weeks?: number }
         Returns: number
       }
+      generate_market_schedule: {
+        Args: {
+          p_every?: number
+          p_from: string
+          p_per_day?: number
+          p_period: string
+        }
+        Returns: number
+      }
       has_role: { Args: { p_role: string }; Returns: boolean }
       impose_rule_fine: {
         Args: {
@@ -2409,6 +2431,14 @@ export type Database = {
           starts_on: string
         }[]
       }
+      public_market_schedule: {
+        Args: never
+        Returns: {
+          market_date: string
+          shoppers: string[]
+          status: Database["public"]["Enums"]["market_status"]
+        }[]
+      }
       public_member_cards: {
         Args: never
         Returns: {
@@ -2454,6 +2484,7 @@ export type Database = {
         Args: { p_period: string; p_reason: string }
         Returns: undefined
       }
+      restore_market_day: { Args: { p_day: string }; Returns: undefined }
       rule_fine_candidates: {
         Args: { p_period: string }
         Returns: {
@@ -2466,6 +2497,7 @@ export type Database = {
         }[]
       }
       save_meal_day: { Args: { p_date: string; p_rows: Json }; Returns: number }
+      trash_market_day: { Args: { p_day: string }; Returns: undefined }
       update_my_profile: {
         Args: {
           p_bio: string

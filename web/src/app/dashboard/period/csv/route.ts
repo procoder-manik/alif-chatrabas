@@ -1,12 +1,12 @@
 import { balanceStatus } from "@/lib/calc/period";
 import { getPeriodSheet } from "@/lib/data/dashboard";
-import { getCurrentPeriod, getViewer } from "@/lib/data/viewer";
+import { getViewer, resolveMonth } from "@/lib/data/viewer";
 import { monthBn } from "@/lib/format";
 
 /** CSV of the month's statement. UTF-8 BOM so Excel shows Bangla correctly (ARCHITECTURE §7.3). */
-export async function GET() {
+export async function GET(request: Request) {
   await getViewer(); // signed-in members only
-  const period = await getCurrentPeriod();
+  const { period } = await resolveMonth(new URL(request.url).searchParams.get("m") ?? undefined);
   if (!period) return new Response("No open month", { status: 404 });
   const sheet = await getPeriodSheet(period);
 

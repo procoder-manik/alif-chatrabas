@@ -95,7 +95,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
             </StatGrid>
           </Card>
 
-          <Card title="আমার দায়িত্ব" flush>
+          <Card title="আমার দায়িত্ব" description={`এ মাসে আপনার বাজার ${duties.filter((d) => d.kind === "market").length} টি, সম্পন্ন ${duties.filter((d) => d.kind === "market" && d.status === "done").length} টি`} flush>
             {duties.length ? (
               <ul className="divide-y divide-line">
                 {duties.map((d) => (
@@ -110,6 +110,11 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                     <span className="text-right">
                       <span className="block font-medium text-navy">{dateBn(d.date, true)}</span>
                       {d.status === "missed" ? <Badge tone="due">মিস</Badge> : d.status === "done" ? <Badge tone="ok">সম্পন্ন</Badge> : null}
+                      {d.kind === "market" && d.id && d.status === "assigned" && (
+                        <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">
+                          বাজার শিট লিখে সম্পন্ন করুন
+                        </Link>
+                      )}
                     </span>
                   </li>
                 ))}

@@ -58,9 +58,38 @@ function toDay(r: Row): MarketDay {
 export async function getMarketDays(period: Period): Promise<MarketDay[]> {
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("market_days").select(SELECT).eq("period_id", period.id).order("market_date");
+  const { data, error } = await supabase
+    .from("market_days")
+    .select(SELECT)
+    .eq("period_id", period.id)
+    .is("deleted_at", null)
+    .order("market_date");
   if (error) throw error;
   return ((data ?? []) as unknown as Row[]).map(toDay);
+}
+
+export type TrashedDay = { id: string; date: string; status: MarketStatus; deletedAt: string; deletedBy: string | null; shoppers: string[] };
+
+/** Days moved to the trash this month: can be restored or deleted for good. */
+export async function getTrashedDays(period: Period): Promise<TrashedDay[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("market_days")
+    .select("id, market_date, status, deleted_at, deleter:members!market_days_deleted_by_fkey(full_name), market_shoppers(note, members!market_shoppers_member_id_fkey(full_name))")
+    .eq("period_id", period.id)
+    .not("deleted_at", "is", null)
+    .order("deleted_at", { ascending: false });
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    date: d.market_date,
+    status: d.status,
+    deletedAt: d.deleted_at!,
+    deletedBy: (d.deleter as unknown as { full_name: string } | null)?.full_name ?? null,
+    shoppers: ((d.market_shoppers ?? []) as unknown as { note: string | null; members: { full_name: string } | null }[])
+      .filter((s) => s.note === "trash")
+      .map((s) => s.members?.full_name ?? ""),
+  }));
 }
 
 export async function getMarketDay(id: string): Promise<{ day: MarketDay; lines: SheetLine[]; periodId: string } | null> {

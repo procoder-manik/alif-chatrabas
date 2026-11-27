@@ -75,32 +75,46 @@ export async function getPeriodSheet(period: Period): Promise<PeriodResult> {
   };
 }
 
-export type MyDuty = { kind: "cleaning" | "market"; date: string; detail: string; status: string };
+export type MyDuty = {
+  kind: "cleaning" | "market";
+  date: string;
+  detail: string;
+  /** assigned | done | missed (for market: the day's progress) */
+  status: string;
+  /** market day id, to open its sheet */
+  id?: string;
+};
 
+/** Upcoming toilet duties, and every market day of this month for the member (done ones included). */
 export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
   const supabase = await createClient();
-  const from = todayBD();
+  const today = todayBD();
   if (!supabase) {
     return [
-      { kind: "market", date: from, detail: "Adil-এর সঙ্গে", status: "assigned" },
+      { kind: "market", date: today, detail: "Adil-এর সঙ্গে", status: "assigned" },
       { kind: "cleaning", date: "2026-12-03", detail: "টয়লেট ২", status: "assigned" },
     ];
   }
+  const monthStart = `${today.slice(0, 7)}-01`;
   const [cleaning, market] = await Promise.all([
     supabase
       .from("cleaning_duties")
       .select("duty_date, status, toilets(code)")
       .eq("member_id", memberId)
-      .gte("duty_date", from)
+      .gte("duty_date", today)
+      .neq("status", "reassigned")
+      .neq("status", "cancelled")
       .order("duty_date")
       .limit(5),
     supabase
       .from("market_shoppers")
-      .select("status, market_days!inner(market_date)")
+      .select("status, market_days!inner(id, market_date, status, deleted_at, market_shoppers(member_id, status, members!market_shoppers_member_id_fkey(full_name)))")
       .eq("member_id", memberId)
-      .gte("market_days.market_date", from)
-      .limit(5),
+      .in("status", ["assigned", "done", "missed"])
+      .gte("market_days.market_date", monthStart)
+      .is("market_days.deleted_at", null),
   ]);
+  type Day = { id: string; market_date: string; status: string; market_shoppers: { member_id: string; status: string; members: { full_name: string } | null }[] };
   const duties: MyDuty[] = [
     ...(cleaning.data ?? []).map((c) => ({
       kind: "cleaning" as const,
@@ -108,12 +122,15 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
       detail: `টয়লেট ${String((c.toilets as unknown as { code: string } | null)?.code ?? "").slice(2)}`,
       status: c.status as string,
     })),
-    ...(market.data ?? []).map((m) => ({
-      kind: "market" as const,
-      date: (m.market_days as unknown as { market_date: string }).market_date,
-      detail: "",
-      status: m.status as string,
-    })),
+    ...(market.data ?? []).map((m) => {
+      const day = m.market_days as unknown as Day;
+      const others = day.market_shoppers
+        .filter((s) => s.member_id !== memberId && ["assigned", "done"].includes(s.status))
+        .map((s) => s.members?.full_name)
+        .filter(Boolean);
+      const status = day.status === "done" || day.status === "approved" ? "done" : m.status === "missed" ? "missed" : "assigned";
+      return { kind: "market" as const, id: day.id, date: day.market_date, detail: others.length ? `${others.join(", ")}-এর সঙ্গে` : "", status };
+    }),
   ];
   return duties.sort((a, b) => a.date.localeCompare(b.date));
 }

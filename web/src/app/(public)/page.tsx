@@ -45,6 +45,40 @@ async function HomePageContent() {
         />
       </section>
 
+      <section aria-labelledby="market-list" className="mx-auto mt-20 max-w-6xl px-4">
+        <h2 id="market-list" className="display text-4xl font-bold text-ink">বাজারের তালিকা</h2>
+        <p className="mt-2 text-muted">কার কোন দিন বাজার — আজকেরটা হাইলাইট করা।</p>
+        {data.marketSchedule.length ? (
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.marketSchedule.map((d) => {
+              const isToday = d.date === today;
+              const isNext = !isToday && d.date === data.marketSchedule.find((x) => x.date > today)?.date;
+              const done = d.status === "done" || d.status === "approved";
+              return (
+                <li
+                  key={d.date}
+                  className={`rounded-card border px-4 py-3 ${isToday ? "border-ink bg-ink text-white" : isNext ? "border-margin/50 bg-margin/5" : "border-rule bg-sheet"} ${d.date < today && !isToday ? "opacity-70" : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{dateBn(d.date, true)}</span>
+                    {isToday ? (
+                      <span className="rounded bg-white/15 px-1.5 py-0.5 text-xs">আজ</span>
+                    ) : isNext ? (
+                      <span className="rounded bg-margin px-1.5 py-0.5 text-xs text-white">পরের বাজার</span>
+                    ) : done ? (
+                      <span className="text-sm text-credit">✓ সম্পন্ন</span>
+                    ) : null}
+                  </div>
+                  <p className={`mt-1 text-lg font-bold ${isToday ? "text-white" : "text-ink"}`}>{d.shoppers.join(", ") || "—"}</p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-6 text-muted">এ মাসের বাজারের তালিকা এখনো তৈরি হয়নি।</p>
+        )}
+      </section>
+
       <section aria-labelledby="toilet" className="mx-auto mt-20 max-w-6xl px-4">
         <h2 id="toilet" className="display text-4xl font-bold text-ink">
           টয়লেট পরিষ্কার

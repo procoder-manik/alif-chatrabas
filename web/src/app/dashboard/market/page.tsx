@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ClipboardList, Coins, ShoppingBasket, Store } from "lucide-react";
-import { ActionForm, Submit, VoidButton } from "@/components/forms";
+import { CalendarClock, CalendarRange, ClipboardList, Coins, ShoppingBasket, Store, Trash2 } from "lucide-react";
+import { ActionForm, Submit } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { Avatar, Badge, Card, Empty, Field, MonthNav, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
-import { getActiveMembers, getMarketDays, MARKET_STATUS } from "@/lib/data/market";
+import { getActiveMembers, getMarketDays, getTrashedDays, MARKET_STATUS } from "@/lib/data/market";
 import { canWrite, getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
-import { cancelMarketDay, createMarketDay } from "./actions";
-import { ApproveButton } from "./market-buttons";
+import { createMarketDay, generateSchedule } from "./actions";
+import { ApproveButton, EditDayButton, TrashActions, TrashButton } from "./market-buttons";
 
 export const metadata: Metadata = { title: "বাজার" };
 
@@ -23,7 +23,12 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
   );
   if (!period) return <div className="space-y-6">{header}<Notice>এই মাস এখনো খোলা হয়নি।</Notice></div>;
 
-  const [days, members] = await Promise.all([getMarketDays(period), getActiveMembers()]);
+  const [days, members, trashed] = await Promise.all([getMarketDays(period), getActiveMembers(), getTrashedDays(period)]);
+  // How many market days each person has this month (done / total)
+  const perPerson = members.map((mem) => {
+    const mine = days.filter((d) => d.status !== "cancelled" && d.shoppers.some((s) => s.memberId === mem.id));
+    return { ...mem, total: mine.length, done: mine.filter((d) => d.status === "done" || d.status === "approved").length };
+  });
   const today = todayBD();
   const counted = days.filter((d) => d.status === "done" || d.status === "approved");
   const total = counted.reduce((s, d) => s + (d.actual ?? 0), 0);
@@ -42,6 +47,52 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
         <Stat label="বাকি বাজার" value={`${pending.length} দিন`} icon={CalendarClock} tone={pending.some((d) => d.date < today) ? "warn" : "plain"} />
         <Stat label="অনুমোদন বাকি" value={`${toApprove.length} টি`} icon={ClipboardList} tone={toApprove.length ? "warn" : "plain"} />
       </StatGrid>
+
+      <Card title="কে কয়টা বাজার করছেন" description="এ মাসে প্রত্যেকের বাজারের সংখ্যা (সম্পন্ন / মোট)">
+        <ul className="flex flex-wrap gap-2">
+          {perPerson.map((p) => {
+            const tone =
+              p.total === 0 ? "border-amber/40 bg-amber/10 text-amber-800"
+              : p.total === 1 ? "border-navy/15 bg-navy/5 text-navy"
+              : p.total === 2 ? "border-emerald/30 bg-emerald/10 text-emerald-700"
+              : "border-navy bg-navy text-white";
+            return (
+              <li key={p.id} className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${tone} ${p.id === viewer.memberId ? "ring-2 ring-emerald" : ""}`}>
+                <span className="font-semibold">{p.name}</span>
+                <span className="rounded-md bg-white/60 px-1.5 text-xs font-bold tabular-nums text-navy">{p.done}/{p.total}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+          <span><span className="mr-1 inline-block size-2 rounded-full bg-amber" />কোনো বাজার নেই</span>
+          <span><span className="mr-1 inline-block size-2 rounded-full bg-navy/30" />১টি</span>
+          <span><span className="mr-1 inline-block size-2 rounded-full bg-emerald" />২টি</span>
+          <span><span className="mr-1 inline-block size-2 rounded-full bg-navy" />৩টি বা বেশি</span>
+        </p>
+      </Card>
+
+      {writable && manager && (
+        <Card title="পুরো মাসের বাজার তালিকা" description="মাসের শুরুতে একবারে তৈরি করুন — যাঁর বাজার কম তিনি আগে (আগের মাসের সংখ্যাও ধরা হয়)। যেসব দিনে আগেই বাজার আছে সেগুলো বাদ যাবে; পরে প্রতিটি দিন বদলানো যাবে।">
+          <ActionForm action={generateSchedule} className="grid gap-4 sm:grid-cols-4">
+            <input type="hidden" name="period_id" value={period.id} />
+            <Field label="শুরুর তারিখ">
+              <input type="date" name="from" required defaultValue={period.startsOn} min={period.startsOn} max={period.endsOn} className="field" />
+            </Field>
+            <Field label="কত দিন পরপর">
+              <select name="every" defaultValue="2" className="field">
+                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 1 ? "প্রতিদিন" : `${n} দিন পরপর`}</option>)}
+              </select>
+            </Field>
+            <Field label="প্রতি বাজারে কয়জন">
+              <select name="per_day" defaultValue="1" className="field">
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n} জন</option>)}
+              </select>
+            </Field>
+            <div className="flex items-end"><Submit><CalendarRange className="size-4" /> তালিকা তৈরি করুন</Submit></div>
+          </ActionForm>
+        </Card>
+      )}
 
       {writable && (
         <Card title="নতুন বাজারের দায়িত্ব" description="তারিখ ও বাজারকারী বাছাই করুন; তালিকা ও খরচ পরে বাজার শিটে লিখবেন">
@@ -85,8 +136,8 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
             <Empty icon={Store} title="এই মাসে এখনো কোনো বাজার নেই">{writable ? "উপরের ফর্ম থেকে প্রথম বাজারের দায়িত্ব দিন।" : "ম্যানেজার দায়িত্ব দিলে এখানে দেখাবে।"}</Empty>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table min-w-[52rem]">
+          <div className="scroll-x">
+            <table className="stack data-table min-w-[52rem]">
               <thead>
                 <tr>
                   <th>তারিখ</th><th>বাজারকারী</th><th className="text-center">মিল (দুপুর/রাত)</th>
@@ -99,11 +150,11 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                   const late = d.status === "planned" && d.date < today;
                   return (
                     <tr key={d.id} className={mine ? "bg-emerald/5" : undefined}>
-                      <td className="whitespace-nowrap">
+                      <td data-label="তারিখ" className="whitespace-nowrap">
                         <span className="font-semibold text-navy">{dateBn(d.date, true)}</span>
                         {d.date === today && <Badge tone="ink">আজ</Badge>}
                       </td>
-                      <td>
+                      <td data-label="বাজারকারী">
                         <div className="flex flex-wrap items-center gap-2">
                           {d.shoppers.map((s) => (
                             <span key={s.id} className="inline-flex items-center gap-1.5">
@@ -112,9 +163,9 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                           ))}
                         </div>
                       </td>
-                      <td className="text-center tabular-nums text-slate">{d.lunchMeals ?? "—"} / {d.nightMeals ?? "—"}</td>
-                      <td className="text-right tabular-nums text-slate">{d.advance == null ? "—" : taka(d.advance)}</td>
-                      <td className="text-right font-semibold tabular-nums text-navy">
+                      <td data-label="মিল (দুপুর/রাত)" className="text-center tabular-nums text-slate">{d.lunchMeals ?? "—"} / {d.nightMeals ?? "—"}</td>
+                      <td data-label="অগ্রিম" className="text-right tabular-nums text-slate">{d.advance == null ? "—" : taka(d.advance)}</td>
+                      <td data-label="খরচ" className="text-right font-semibold tabular-nums text-navy">
                         {d.actual == null ? "—" : taka(d.actual)}
                         {d.advance != null && d.actual != null && d.advance !== d.actual && (
                           <span className={`block text-xs font-normal ${d.advance - d.actual >= 0 ? "text-emerald-600" : "text-danger"}`}>
@@ -122,7 +173,7 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                           </span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="অবস্থা">
                         <Badge tone={late ? "due" : MARKET_STATUS[d.status].tone}>{late ? "দেরি হয়েছে" : MARKET_STATUS[d.status].label}</Badge>
                         {d.approvedBy && <span className="block text-xs text-muted">{d.approvedBy}</span>}
                       </td>
@@ -134,7 +185,15 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                             </Link>
                           )}
                           {manager && d.status === "done" && <ApproveButton dayId={d.id} />}
-                          {manager && writable && d.status === "planned" && <VoidButton action={cancelMarketDay} id={d.id} />}
+                          {manager && writable && d.status !== "approved" && (
+                            <EditDayButton
+                              day={{ id: d.id, date: d.date, lunchMeals: d.lunchMeals, nightMeals: d.nightMeals, advance: d.advance, note: d.note, shopperIds: d.shoppers.map((s) => s.memberId) }}
+                              members={members}
+                              min={period.startsOn}
+                              max={period.endsOn}
+                            />
+                          )}
+                          {manager && writable && (d.status === "planned" || d.status === "cancelled" || d.status === "missed") && <TrashButton id={d.id} />}
                         </div>
                       </td>
                     </tr>
@@ -145,6 +204,24 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
           </div>
         )}
       </Card>
+
+      {manager && trashed.length > 0 && (
+        <Card title={`ট্র্যাশ (${trashed.length})`} description="মুছে ফেলা বাজার এখানে থাকে — ফেরত আনুন অথবা স্থায়ীভাবে মুছে দিন" flush>
+          <ul className="divide-y divide-line">
+            {trashed.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                <Trash2 className="size-4 text-muted" aria-hidden />
+                <span className="flex-1">
+                  <span className="font-semibold text-navy">{dateBn(t.date, true)}</span>
+                  <span className="text-muted"> — {t.shoppers.join(", ") || "বাজারকারী নেই"}</span>
+                  <span className="block text-xs text-muted">মুছেছেন {t.deletedBy ?? "—"}</span>
+                </span>
+                {writable && <TrashActions id={t.id} />}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

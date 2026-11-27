@@ -13,6 +13,7 @@ export type HomeStats = {
 };
 export type Duty = { date: string; toilet: string; name: string; status: string };
 export type TodayMarket = { date: string; status: string; amount: number | null; shoppers: string[] };
+export type MarketSlot = { date: string; status: string; shoppers: string[] };
 export type Bill = { amount: number; dueDate: string | null; status: "paid" | "unpaid"; paidOn: string | null };
 export type Notice = { titleBn: string; titleEn: string | null; priority: string };
 export type MemberCard = {
@@ -32,6 +33,7 @@ export type HomeData = {
   stats: HomeStats;
   duties: Duty[];
   market: TodayMarket[];
+  marketSchedule: MarketSlot[];
   bill: Bill | null;
   notices: Notice[];
 };
@@ -60,6 +62,11 @@ function demoHome(): HomeData {
     stats: { activeMembers: 18, totalRooms: 6, monthMeals: 812.5, todayLunch: 16, todayNight: 17.5, monthMarket: 36_480, mealRate: 44.93 },
     duties,
     market: [{ date: today, status: "planned", amount: null, shoppers: ["Mahir", "Adil"] }],
+    marketSchedule: [-2, 0, 2, 4, 6, 8].map((o, i) => ({
+      date: addDays(today, o),
+      status: o < 0 ? "approved" : "planned",
+      shoppers: [MEMBERS[(i * 3) % MEMBERS.length]],
+    })),
     bill: { amount: 3718, dueDate: "2026-12-05", status: "unpaid", paidOn: null },
     notices: [
       { titleBn: "১৪ ডিসেম্বর মাসিক ফিস্ট — মেনু ঠিক করতে মিল ম্যানেজারকে জানান", titleEn: "Monthly feast on 14 December", priority: "normal" },
@@ -78,12 +85,13 @@ export async function getHomeData(): Promise<HomeData> {
   const supabase = await createClient();
   if (!supabase) return demoHome();
 
-  const [stats, duties, market, bill, notices] = await Promise.all([
+  const [stats, duties, market, bill, notices, schedule] = await Promise.all([
     supabase.rpc("public_home_stats").single(),
     supabase.rpc("public_cleaning_schedule").limit(18),
     supabase.rpc("public_today_market"),
     supabase.rpc("public_electricity_bill").maybeSingle(),
     supabase.rpc("public_ticker"),
+    supabase.rpc("public_market_schedule"),
   ]);
   const s = stats.data;
   return {
@@ -101,6 +109,7 @@ export async function getHomeData(): Promise<HomeData> {
     market: (market.data ?? []).map((m) => ({
       date: m.market_date, status: m.status, amount: m.actual_amount == null ? null : Number(m.actual_amount), shoppers: m.shoppers ?? [],
     })),
+    marketSchedule: (schedule.data ?? []).map((x) => ({ date: x.market_date, status: x.status, shoppers: x.shoppers ?? [] })),
     bill: bill.data
       ? { amount: Number(bill.data.amount), dueDate: bill.data.due_date, status: bill.data.status, paidOn: bill.data.paid_on }
       : null,
