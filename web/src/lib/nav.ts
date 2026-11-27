@@ -1,0 +1,99 @@
+import type { Role } from "@/lib/data/viewer";
+
+/**
+ * Dashboard navigation — one place for every module, who sees it, and whether it is built.
+ * Unbuilt modules still have a route (/dashboard/[module]) that explains what is coming.
+ */
+export type NavIcon =
+  | "overview" | "wallet" | "meals" | "market" | "grocery" | "cleaning" | "rice"
+  | "deposits" | "statement" | "cashbook" | "bills" | "expenses" | "fines" | "fund" | "invoices" | "reports"
+  | "members" | "managers" | "rooms" | "feasts" | "gallery" | "notices" | "rules" | "activity" | "settings";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIcon;
+  /** Who sees it; omitted = every signed-in member. */
+  roles?: Role[];
+  built: boolean;
+  description: string;
+};
+
+export type NavGroup = { label: string; items: NavItem[] };
+
+const MANAGERS: Role[] = ["admin", "monitor", "meal_manager", "online_manager"];
+const ADMIN: Role[] = ["admin", "monitor"];
+
+export const NAV: NavGroup[] = [
+  {
+    label: "শুরু",
+    items: [
+      { href: "/dashboard", label: "সারসংক্ষেপ", icon: "overview", roles: [...MANAGERS, "dev_manager"], built: true, description: "মেসের পুরো মাসের এক নজরে অবস্থা" },
+      { href: "/dashboard/me", label: "আমার হিসাব", icon: "wallet", built: true, description: "নিজের ব্যালেন্স, মিল, চাল ও দায়িত্ব" },
+    ],
+  },
+  {
+    label: "দৈনিক কাজ",
+    items: [
+      { href: "/dashboard/meals", label: "মিল এন্ট্রি", icon: "meals", built: true, description: "প্রতিদিনের দুপুর, রাত ও গেস্ট মিল" },
+      { href: "/dashboard/market", label: "বাজার", icon: "market", built: true, description: "বাজারের দায়িত্ব, দৈনিক বাজার তালিকা, খরচ ও অনুমোদন" },
+      { href: "/dashboard/grocery", label: "গ্রোসারি ও মেনু", icon: "grocery", roles: MANAGERS, built: false, description: "বাজারের ৪২টি আইটেম, দাম ও সাপ্তাহিক মেনু" },
+      { href: "/dashboard/cleaning", label: "টয়লেট পরিষ্কার", icon: "cleaning", built: false, description: "সাপ্তাহিক পালা, সম্পন্ন, মিস ও বদলি" },
+      { href: "/dashboard/rice", label: "চাল", icon: "rice", built: false, description: "চালের মজুত, জমা ও সদস্যভিত্তিক খরচ" },
+    ],
+  },
+  {
+    label: "হিসাব",
+    items: [
+      { href: "/dashboard/deposits", label: "জমা", icon: "deposits", built: true, description: "সদস্যদের টাকা ও চাল জমা" },
+      { href: "/dashboard/period", label: "মাসিক হিসাব", icon: "statement", built: true, description: "সবার মাসিক হিসাব, মিল রেট ও ব্যালেন্স" },
+      { href: "/dashboard/cashbook", label: "অনলাইন হিসাব", icon: "cashbook", roles: MANAGERS, built: false, description: "ম্যানেজারের ক্যাশবুক, সংগ্রহ, খরচ ও হস্তান্তর" },
+      { href: "/dashboard/bills", label: "বিদ্যুৎ ও বিল", icon: "bills", roles: MANAGERS, built: false, description: "বিদ্যুৎ, গ্যাস, পানি, ইন্টারনেট বিল ও পরিশোধ" },
+      { href: "/dashboard/expenses", label: "অন্যান্য খরচ", icon: "expenses", roles: MANAGERS, built: false, description: "খালা, খড়ি, সাবানসহ ভাগাভাগির খরচ" },
+      { href: "/dashboard/fines", label: "জরিমানা", icon: "fines", built: false, description: "নিয়ম অনুযায়ী প্রস্তাবিত ও দেওয়া জরিমানা" },
+      { href: "/dashboard/fund", label: "উন্নয়ন ফান্ড", icon: "fund", built: false, description: "উন্নয়ন ফি, অনুদান, মেরামত ও কেনাকাটা" },
+      { href: "/dashboard/invoices", label: "ইনভয়েস", icon: "invoices", built: false, description: "মাসিক ইনভয়েস, PDF ও সংস্করণের ইতিহাস" },
+      { href: "/dashboard/reports", label: "রিপোর্ট", icon: "reports", roles: MANAGERS, built: false, description: "দৈনিক, মাসিক, আর্থিক ও বাজারের রিপোর্ট" },
+    ],
+  },
+  {
+    label: "মেস",
+    items: [
+      { href: "/dashboard/members", label: "সদস্য", icon: "members", roles: MANAGERS, built: false, description: "সক্রিয় ও প্রাক্তন সদস্য, যোগদান ও প্রস্থান" },
+      { href: "/dashboard/managers", label: "ম্যানেজার", icon: "managers", roles: ADMIN, built: false, description: "দায়িত্ব বণ্টন ও আগের ম্যানেজারদের মেয়াদ" },
+      { href: "/dashboard/rooms", label: "রুম", icon: "rooms", roles: MANAGERS, built: false, description: "রুম, ভাড়া, ধারণক্ষমতা ও বরাদ্দ" },
+      { href: "/dashboard/feasts", label: "ফিস্ট", icon: "feasts", built: false, description: "মাসিক ফিস্ট, মেনু, বাজেট ও অংশগ্রহণকারী" },
+      { href: "/dashboard/gallery", label: "গ্যালারি", icon: "gallery", roles: ADMIN, built: false, description: "অনুষ্ঠানের অ্যালবাম, ছবি ও ভিডিও" },
+      { href: "/dashboard/notices", label: "নোটিশ", icon: "notices", roles: MANAGERS, built: false, description: "নোটিশ ও হোমপেজের চলমান ঘোষণা" },
+      { href: "/dashboard/rules", label: "নিয়মাবলী", icon: "rules", roles: ADMIN, built: true, description: "মেসের নিয়ম যোগ ও সম্পাদনা" },
+    ],
+  },
+  {
+    label: "সিস্টেম",
+    items: [
+      { href: "/dashboard/activity", label: "কার্যক্রম লগ", icon: "activity", roles: ADMIN, built: false, description: "কে কখন কী বদলেছে" },
+      { href: "/dashboard/settings", label: "সেটিংস", icon: "settings", roles: ["admin"], built: false, description: "মিলের নিয়ম, জরিমানা, ফি ও অন্যান্য সেটিংস" },
+    ],
+  },
+];
+
+export function visibleNav(roles: Role[]): NavGroup[] {
+  return NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r))),
+  })).filter((g) => g.items.length > 0);
+}
+
+export function findNavItem(path: string): NavItem | undefined {
+  const all = NAV.flatMap((g) => g.items);
+  return all.find((i) => i.href === path) ?? all.filter((i) => i.href !== "/dashboard" && path.startsWith(i.href)).sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: "অ্যাডমিন",
+  monitor: "মেস মনিটর",
+  meal_manager: "মিল ম্যানেজার",
+  online_manager: "অনলাইন ম্যানেজার",
+  dev_manager: "ডেভেলপমেন্ট ম্যানেজার",
+  member: "সদস্য",
+};

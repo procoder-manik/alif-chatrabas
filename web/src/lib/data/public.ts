@@ -1,0 +1,130 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { todayBD } from "@/lib/format";
+
+export type HomeStats = {
+  activeMembers: number;
+  totalRooms: number;
+  monthMeals: number;
+  todayLunch: number;
+  todayNight: number;
+  monthMarket: number;
+  mealRate: number | null;
+};
+export type Duty = { date: string; toilet: string; name: string; status: string };
+export type TodayMarket = { date: string; status: string; amount: number | null; shoppers: string[] };
+export type Bill = { amount: number; dueDate: string | null; status: "paid" | "unpaid"; paidOn: string | null };
+export type Notice = { titleBn: string; titleEn: string | null; priority: string };
+export type MemberCard = {
+  id: string;
+  name: string;
+  type: string;
+  status: "active" | "past";
+  photo: string | null;
+  institution: string | null;
+  education: string | null;
+  roles: string[];
+  isMealManager: boolean;
+};
+
+export type HomeData = {
+  demo: boolean;
+  stats: HomeStats;
+  duties: Duty[];
+  market: TodayMarket[];
+  bill: Bill | null;
+  notices: Notice[];
+};
+
+const MEMBERS = [
+  "Fahim", "Ariful", "Younus", "Sagor", "Nisan", "Nurujjaman", "Hasinur", "Tonmoy", "Sourov",
+  "Sabbir", "Jahid", "Safi", "Manik", "Mahir", "Mujahid", "Jomir", "Adil", "Sohag",
+];
+const SCHEDULE: [string, string, string, string][] = [
+  ["2026-11-05", "Fahim", "Ariful", "Younus"],
+  ["2026-11-12", "Sagor", "Nisan", "Nurujjaman"],
+  ["2026-11-19", "Hasinur", "Tonmoy", "Sourov"],
+  ["2026-11-26", "Sabbir", "Jahid", "Safi"],
+  ["2026-12-03", "Manik", "Mahir", "Mujahid"],
+  ["2026-12-10", "Jomir", "Adil", "Sohag"],
+];
+
+/** Shown only while no Supabase project is connected; the UI marks it as demo data. */
+function demoHome(): HomeData {
+  const today = todayBD();
+  const duties = SCHEDULE.flatMap(([date, a, b, c]) =>
+    [a, b, c].map((name, i) => ({ date, toilet: `T-${i + 1}`, name, status: date < today ? "done" : "assigned" })),
+  ).filter((d) => d.date >= addDays(today, -7));
+  return {
+    demo: true,
+    stats: { activeMembers: 18, totalRooms: 6, monthMeals: 812.5, todayLunch: 16, todayNight: 17.5, monthMarket: 36_480, mealRate: 44.93 },
+    duties,
+    market: [{ date: today, status: "planned", amount: null, shoppers: ["Mahir", "Adil"] }],
+    bill: { amount: 3718, dueDate: "2026-12-05", status: "unpaid", paidOn: null },
+    notices: [
+      { titleBn: "১৪ ডিসেম্বর মাসিক ফিস্ট — মেনু ঠিক করতে মিল ম্যানেজারকে জানান", titleEn: "Monthly feast on 14 December", priority: "normal" },
+      { titleBn: "বিদ্যুৎ বিল ৫ ডিসেম্বরের মধ্যে জমা দিতে হবে", titleEn: "Electricity bill due 5 December", priority: "high" },
+    ],
+  };
+}
+
+function addDays(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function getHomeData(): Promise<HomeData> {
+  const supabase = await createClient();
+  if (!supabase) return demoHome();
+
+  const [stats, duties, market, bill, notices] = await Promise.all([
+    supabase.rpc("public_home_stats").single(),
+    supabase.rpc("public_cleaning_schedule").limit(18),
+    supabase.rpc("public_today_market"),
+    supabase.rpc("public_electricity_bill").maybeSingle(),
+    supabase.rpc("public_ticker"),
+  ]);
+  const s = stats.data;
+  return {
+    demo: false,
+    stats: {
+      activeMembers: s?.active_members ?? 0,
+      totalRooms: s?.total_rooms ?? 0,
+      monthMeals: Number(s?.month_meals ?? 0),
+      todayLunch: Number(s?.today_lunch ?? 0),
+      todayNight: Number(s?.today_night ?? 0),
+      monthMarket: Number(s?.month_market ?? 0),
+      mealRate: s?.current_meal_rate == null ? null : Number(s.current_meal_rate),
+    },
+    duties: (duties.data ?? []).map((d) => ({ date: d.duty_date, toilet: d.toilet, name: d.full_name, status: d.status })),
+    market: (market.data ?? []).map((m) => ({
+      date: m.market_date, status: m.status, amount: m.actual_amount == null ? null : Number(m.actual_amount), shoppers: m.shoppers ?? [],
+    })),
+    bill: bill.data
+      ? { amount: Number(bill.data.amount), dueDate: bill.data.due_date, status: bill.data.status, paidOn: bill.data.paid_on }
+      : null,
+    notices: (notices.data ?? []).map((n) => ({ titleBn: n.title_bn, titleEn: n.title_en, priority: n.priority })),
+  };
+}
+
+export async function getMemberCards(): Promise<{ demo: boolean; members: MemberCard[] }> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return {
+      demo: true,
+      members: MEMBERS.map((name, i) => ({
+        id: String(i), name, type: "boarder", status: "active", photo: null, institution: null, education: null,
+        roles: [], isMealManager: name === "Ariful",
+      })),
+    };
+  }
+  const { data } = await supabase.rpc("public_member_cards");
+  return {
+    demo: false,
+    members: (data ?? []).map((m) => ({
+      id: m.id, name: m.full_name, type: m.member_type, status: m.status, photo: m.photo_path,
+      institution: m.institution, education: m.education, roles: m.current_roles ?? [], isMealManager: m.is_current_meal_manager,
+    })),
+  };
+}

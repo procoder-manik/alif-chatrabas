@@ -1,0 +1,22 @@
+# dependencies & builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# local tool settings
+.claude/settings.local.json
+
+# private: real handwritten ledger pages (members' money & meals) — repo is public
+docs/ledger-photos/
+
+# OS / editor
+.DS_Store
+Thumbs.db

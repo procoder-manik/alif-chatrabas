@@ -1,0 +1,254 @@
+# Database Design — Smart Mess Management System
+
+| | |
+|---|---|
+| **Version** | 1.0, 27 Nov 2026 |
+| **Engine** | PostgreSQL 15+ on Supabase |
+| **Schema file** | [`database/schema.sql`](../database/schema.sql): 40টি টেবিল, Function, RLS, Public View, Seed |
+| **যাচাই** | লোকাল PostgreSQL 18-এ পুরো Schema চালানো হয়েছে; Golden Test ও RLS টেস্ট পাস (§9) |
+
+---
+
+## 1. নকশার নীতি
+
+| নীতি | কীভাবে |
+|---|---|
+| ব্যালেন্স কখনো হাতে লেখা হয় না | `compute_period()` সব লেনদেন থেকে হিসাব করে; Closing-এ Snapshot |
+| Hard Delete নেই (টাকার টেবিলে) | `voided_at` + `void_reason`; RLS-এ DELETE Policy নেই |
+| মাসভিত্তিক Lock | প্রতিটি লেনদেনে `period_id`; `can_edit_period()` Edit Window চাপায় |
+| Versioned ইতিহাস | `period_snapshots` → `member_statements` → `invoices` (v1, v2…), পুরোনো কখনো বদলায় না |
+| মেয়াদভিত্তিক Role | `role_assignments(starts_on, ends_on)`: Current ও Previous Manager; একই Role-এ সময় ওভারল্যাপ নিষেধ (Exclusion Constraint) |
+| সবকিছুর Audit | Trigger → `audit_log` (আগের ও পরের JSON); কেউ Edit করতে পারে না |
+| গোপন তথ্য আলাদা | `member_private` (NID, ঠিকানা) শুধু Admin |
+| Public-এর জন্য View | `anon` কোনো Base Table পড়ে না; শুধু `public_*` View |
+
+## 2. ER Diagram (মূল অংশ)
+
+```mermaid
+erDiagram
+  members ||--o| member_private : "sensitive"
+  members ||--o{ role_assignments : "holds roles"
+  members ||--o{ room_assignments : "lives in"
+  rooms   ||--o{ room_assignments : ""
+  rooms   ||--o{ room_rent_rates : "rent history"
+
+  billing_periods }o--|| members : "meal_manager"
+  billing_periods ||--o{ meal_entries : ""
+  billing_periods ||--o{ guest_meals : ""
+  billing_periods ||--o{ rice_entries : ""
+  billing_periods ||--o{ market_days : ""
+  billing_periods ||--o{ deposits : ""
+  billing_periods ||--o{ shared_expenses : ""
+  billing_periods ||--o{ fines : ""
+  billing_periods ||--o{ member_charges : ""
+  billing_periods ||--o{ balance_adjustments : ""
+  billing_periods ||--o{ opening_balances : "first month"
+  billing_periods ||--o{ period_snapshots : "v1, v2…"
+
+  market_days ||--o{ market_shoppers : "who shops"
+  market_days ||--o{ market_items : "42-item list"
+  grocery_items ||--o{ market_items : ""
+  expense_categories ||--o{ shared_expenses : ""
+
+  period_snapshots ||--o{ member_statements : ""
+  member_statements ||--|| invoices : ""
+  invoices |o--o| invoices : "supersedes"
+
+  members ||--o{ meal_entries : ""
+  members ||--o{ deposits : ""
+  members ||--o{ cleaning_duties : ""
+  toilets ||--o{ cleaning_duties : ""
+  cleaning_duties |o--o| cleaning_duties : "replaced_by"
+```
+
+## 3. টেবিল তালিকা
+
+### 3.1 মানুষ ও Role
+| টেবিল | কাজ | গুরুত্বপূর্ণ কলাম / নিয়ম |
+|---|---|---|
+| `mess_settings` | একটিই সারি: সব নিয়ম | `min_billable_meals`=14, `guest_meal_surcharge`=5, `manager_edit_window_months`=1, `feast_day_of_month`=14, `room_rent_enabled`, `receipt_required` |
+| `members` | প্রত্যেক ব্যক্তি (বোর্ডার, মালিক, রাঁধুনি, স্টাফ) | `user_id`→auth, `status` active/past, `joined_on`/`left_on`, `show_contact_public` |
+| `member_private` | NID, ঠিকানা, অভিভাবক | শুধু Admin (RLS) |
+| `role_assignments` | Admin, Monitor, Online Manager, Dev Manager-এর মেয়াদ | Admin ছাড়া প্রতিটি Role-এ একসঙ্গে একজনই (`exclude using gist`) |
+
+### 3.2 রুম
+| টেবিল | কাজ |
+|---|---|
+| `rooms` | রুম নম্বর, ধারণক্ষমতা |
+| `room_rent_rates` | ভাড়া + কার্যকর মাস (`effective_from` সবসময় মাসের ১ তারিখ); পুরোনো মাস বদলায় না |
+| `room_assignments` | কে কবে থেকে কবে কোন রুমে; একজন একসঙ্গে এক রুমে |
+
+### 3.3 মাস ও রেজিস্টার
+| টেবিল | কাজ | নিয়ম |
+|---|---|---|
+| `billing_periods` | প্রতিটি মাস | `starts_on`/`ends_on` নিজে থেকে হিসাব হয়; `status` open/closed/reopened; `meal_manager_id`; `rice_used_pots` (ঐচ্ছিক); `needs_reclose` |
+| `opening_balances` | খাতা থেকে আসার প্রথম মাসের প্রারম্ভিক টাকা ও চাল | |
+| `meal_entries` | সদস্য × দিন | `lunch`, `night` ∈ {0, 0.5, 1}; PK (member, date) |
+| `guest_meals` | গেস্ট মিল | কার গেস্ট, বেলা, সংখ্যা, নাম |
+| `rice_entries` | চাল রেজিস্টার | দিনে ০–৩ |
+
+### 3.4 বাজার
+| টেবিল | কাজ |
+|---|---|
+| `grocery_items` | কাগজের ফর্মের ৪২টি আইটেম (Seed) |
+| `market_days` | তারিখ, অবস্থা (planned/done/approved/missed), দুপুর ও রাতের মিল, অগ্রিম, প্রকৃত খরচ, ফেরত (Generated), রসিদ |
+| `market_shoppers` | বাজারকারী (একাধিক হতে পারে), বদলির ইতিহাস `replaced_by_id` |
+| `market_items` | সেদিনের আইটেম, পরিমাণ, মূল্য |
+
+### 3.5 টাকা
+| টেবিল | চিহ্ন | কাজ |
+|---|---|---|
+| `deposits` | জমা (+) | টাকা ও/বা চাল (পট), মাধ্যম, Transaction ID, প্রমাণ, `received_by` (Cashbook-এর জন্য) |
+| `expense_categories` | | খালা, ওয়াইফাই, বিদ্যুৎ, গ্যাস, খড়ি, পরিষ্কার, পানি, মেরামত, পরিবহন, চাল, বিবিধ |
+| `shared_expenses` | খরচ (সমান ভাগ) | Paid/Unpaid, শেষ তারিখ, বিলের ছবি → হোমপেজের বিদ্যুৎ বিল |
+| `fines` | খরচ (ব্যক্তিগত) | কারণ সহ |
+| `member_charges` | খরচ (ব্যক্তিগত) | রুম ভাড়া, Development Fee, অন্যান্য (যেমন গেস্টের বিলের ভাগ, PRD A5) |
+| `balance_adjustments` | ± | ভুল সংশোধন: কারণ বাধ্যতামূলক |
+| `cash_handovers` | | Manager → Manager; সিস্টেমের হিসাব বনাম আসলে দেওয়া টাকা, পার্থক্য, যাচাইকারী |
+| `dev_fund_txns` | | Development Fund-এর আয় ও ব্যয় |
+
+### 3.6 Closing-এর ফলাফল (শুধু Function লেখে)
+| টেবিল | কাজ |
+|---|---|
+| `period_snapshots` | প্রতি Version-এ মাসের মোট বাজার, মোট মিল, মিল রেট, অতিরিক্ত, সদস্য সংখ্যা, সেই সময়ের নিয়ম (`rules` JSON) |
+| `member_statements` | প্রতি Version-এ প্রত্যেক সদস্যের পুরো হিসাব (PRD §5-এর প্রতিটি সংখ্যা) |
+| `invoices` | `AC-2026-11-0007-v2`, PDF path, `supersedes_id`, সংশোধনের কারণ |
+
+### 3.7 দায়িত্ব, Feast, Public
+| টেবিল | কাজ |
+|---|---|
+| `toilets`, `cleaning_duties` | T-1/T-2/T-3; অবস্থা assigned/done/missed/reassigned/cancelled; একই দিনে একটি টয়লেটে একজনই সক্রিয় |
+| `feasts`, `feast_participants` | Feast ও খরচের নীতি (`meal_pool`/`equal_share`/`participants`) |
+| `site_pages`, `notices`, `events` | About পেজ, নোটিশ ও Ticker, অনুষ্ঠান |
+| `gallery_albums`, `gallery_media` | গ্যালারি |
+| `contact_messages`, `membership_applications` | Public ফর্ম (anon শুধু Insert করতে পারে) |
+| `notifications` | In-App বার্তা; নিজেরটাই দেখা যায় |
+| `audit_log` | Append-only |
+
+## 4. হিসাব Function: `compute_period(period_id)`
+
+PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধাপগুলো:
+
+1. **roster**: মাসের কোনো অংশে উপস্থিত বোর্ডার; `full_month` = পুরো মাস ছিল কি না।
+2. **opening**: `opening_balances` থাকলে সেটা, নইলে আগের মাসের `is_current` Statement-এর সমাপনী।
+3. **base**: নিজের মিল (দুপুর + রাত), বিলযোগ্য মিল (`full_month` হলে ন্যূনতম ১৪), গেস্ট, চাল-মিল।
+4. **tot/rates**:
+   - মোট বাজার = done/approved বাজারের প্রকৃত খরচ
+   - মিল রেট = ROUND(বাজার ÷ মোট মিল, 2)
+   - জনপ্রতি অতিরিক্ত = ROUND(অতিরিক্ত ÷ সদস্য সংখ্যা)
+   - প্রতি চাল-মিলে চাল
+5. **calc**: প্রত্যেকের খরচ ও সমাপনী ব্যালেন্স।
+
+প্রতিটি সারিতে মাসের মোটগুলোও থাকে, তাই ড্যাশবোর্ড একবার ডাকলেই সব পায়।
+
+সংশ্লিষ্ট Function:
+
+| Function | কে ডাকতে পারে | কাজ |
+|---|---|---|
+| `period_close_checklist(period)` | লগইন করা | Close-এর আগে সতর্কবার্তা |
+| `close_period(period, reason)` | Admin / সেই মাসের Meal Manager | Snapshot + Statement + Invoice (নতুন Version), Lock, Audit |
+| `reopen_period(period, reason)` | শুধু Admin | কারণ বাধ্যতামূলক |
+| `complete_market_day(day, amount, receipts)` | নির্ধারিত বাজারকারী বা Manager | বাজার সম্পন্ন |
+| `mark_cleaning_done(duty)` | নিজের দায়িত্ব, বা Staff | টয়লেট সম্পন্ন |
+| `update_my_profile(...)` | সদস্য নিজে | শুধু অনুমোদিত কলাম |
+| `link_member_by_email()` | প্রথম লগইন | Email মিলিয়ে Profile যুক্ত |
+| `my_roles()` | লগইন করা | ড্যাশবোর্ডের মেনু ঠিক করতে |
+| `public_current_meal_rate()` | যে কেউ | শুধু চলতি মিল রেট (পুরো `compute_period` anon-এর জন্য বন্ধ) |
+
+## 5. Row Level Security সারাংশ
+
+| টেবিল গ্রুপ | পড়া | লেখা |
+|---|---|---|
+| মিল, গেস্ট, চাল, বাজার, জমা, অতিরিক্ত, জরিমানা, চার্জ, সমন্বয় | লিঙ্ক করা সব সদস্য (স্বচ্ছতা) | `can_edit_period(period_id)`; টাকার টেবিলে DELETE নেই |
+| Snapshot, Statement, Invoice, মাস, Role, রুম | সব সদস্য | Admin (বা Function) |
+| `member_private`, `audit_log` (পড়া) | Admin (Audit: Monitor-ও) | কেউ না (Audit শুধু Trigger) |
+| `cleaning_duties` | সব সদস্য | Staff; সদস্য RPC দিয়ে নিজেরটা |
+| Notices, Events, Gallery, Pages | Public (প্রকাশিতগুলো) | Admin/Monitor/Staff |
+| Contact, Application | Admin/Monitor | anon শুধু Insert |
+
+`can_edit_period(p)` = Admin, **অথবা** (মাস `open` + মাসটি চলতি বা আগের মাস + ব্যবহারকারী ওই মাসের Meal Manager, Monitor বা Online Manager)।
+
+## 6. Public View (anon)
+`public_member_cards` (ফোন/ইমেইল শুধু সদস্য অনুমতি দিলে), `public_manager_history` (Current আগে, Previous পরে), `public_cleaning_schedule`, `public_home_stats`, `public_today_market`, `public_electricity_bill`, `public_ticker`।
+
+## 7. Seed (প্রথম Migration-এ)
+- ১৮ জন সদস্য (`docs/toilet-cleaning.md`-এর ক্রমে), যোগদান ১ নভেম্বর ২০২৬ (আসল তারিখ পরে বসানো হবে)
+- নভেম্বর ২০২৬ মাস
+- ৩টি টয়লেট + ৫ নভেম্বর থেকে ১০ ডিসেম্বরের তালিকা (ছবির সঙ্গে হুবহু)
+- বাজার ফর্মের ৪২টি আইটেম, ১১টি খরচের খাত
+
+## 8. পরে বদলালে কোথায় হাত দিতে হবে
+| সিদ্ধান্ত (PRD §9) | পরিবর্তন |
+|---|---|
+| A3/A4: ন্যূনতম মিল বা অতিরিক্ত ভাগের নিয়ম বদলালে | শুধু `compute_period`-এর `roster`/`base` CTE |
+| A6: রুম ভাড়া চালু | মাস খোলার সময় `room_rent_rates` থেকে `member_charges(kind='room_rent')` তৈরি |
+| A8: Feast-এর খরচ | `feasts.cost_policy` অনুযায়ী `market_days.is_feast` বাজার থেকে বাদ বা যোগ, অথবা `member_charges` |
+| একাধিক মেস (P2) | প্রতিটি টেবিলে `mess_id` + RLS-এ শর্ত (একটি Migration) |
+
+## 9. যাচাই (২৭ নভেম্বর ২০২৬)
+
+লোকাল PostgreSQL 18-এ Supabase-এর `auth.uid()`, `anon` ও `authenticated` Role-এর সরল Stub (`database/tests/supabase_stub.sql`) দিয়ে:
+
+| টেস্ট | ফলাফল |
+|---|---|
+| পুরো `schema.sql` লোড | ✅ কোনো Error নেই |
+| **Golden Test**: Excel নমুনার সব ইনপুট DB-তে → `compute_period` বনাম Excel (৮ সদস্য × ১৫টি সংখ্যা + মিল রেট ৪৬.২৪, মোট মিল, অতিরিক্ত) | ✅ ০ অমিল |
+| ন্যূনতম ১৪ মিল পূর্ণ-মাসের সদস্যে | ✅ |
+| Meal Manager Close → Closed মাসে আর লিখতে পারে না | ✅ RLS আটকায় |
+| Admin Reopen → Edit → Close: v2 তৈরি, v1 অপরিবর্তিত, Invoice `supersedes` | ✅ |
+| সাধারণ সদস্য: জমা লিখতে পারে না, নিজের টয়লেট দায়িত্ব সম্পন্ন করতে পারে, অন্যেরটা পারে না | ✅ |
+| প্রথম লগইনে Email মিলিয়ে Profile Link | ✅ |
+| anon: `members` টেবিলে ০ সারি, `compute_period` নিষেধ, Public View কাজ করে | ✅ |
+
+চালানোর নিয়ম: `database/tests/`-এর `supabase_stub.sql` ও তারপর `schema.sql` লোড করুন, তারপর `golden_test.py` চালান। Excel-এর মান পড়তে Windows-এ Excel ও `dump_final.ps1` লাগে।
+
+> আসল Supabase প্রজেক্টে এখনো চালানো হয়নি। সেখানে `auth` Schema ও Role আগে থেকেই থাকে, তাই Stub বাদ দিয়ে শুধু `schema.sql` চালাতে হবে।
+
+## 10. Migration 0002 — মেসের নিয়মাবলী (28 Nov 2026)
+
+ফাইল: `web/supabase/migrations/20261128000000_mess_rules.sql`। এখন থেকে **`web/supabase/migrations/` ফোল্ডারই আসল সূত্র**; `database/schema.sql` হলো প্রথম Migration-এর কপি।
+
+| যোগ হয়েছে | কাজ |
+|---|---|
+| `mess_settings`-এ নতুন কলাম | উন্নয়ন ফি ১,০০০; ন্যূনতম থাকা ৩ মাস; জরিমানা: বাজার ১০০, মিটিং ১০০, দেরিতে জমা ৫০, টয়লেট ৫০; জমার শেষ তারিখ ১০ (৳১,০০০) ও ২০ (আরও ৳২,২০০) |
+| `mess_rules` | `/rules` পেজের নিয়মগুলো; ক্রম, লুকানো/দেখানো, Audit |
+| `fines.rule_code`, `ref_date` | কোন নিয়মে জরিমানা; একই নিয়মে একই তারিখে দুবার জরিমানা হয় না |
+| `rule_fine_candidates(period)` | নিয়ম ৫, ৯, ১১ অনুযায়ী প্রস্তাবিত জরিমানা (এখনো বসানো হয়নি এমন) |
+| `impose_rule_fine(...)` | ম্যানেজার একটি প্রস্তাব নিশ্চিত করেন; RLS-এর Edit Window মানে |
+| `charge_development_fee` Trigger + `open_period()` | নিয়ম ১: যোগদানের মাসে ৳১,০০০ চার্জ |
+| `meal_manager_suggestions(year, month)` | নিয়ম ৩: আগের মাসে যোগ দেওয়া সদস্য আগে |
+| `meal_stop_list(period)` | নিয়ম ১০: ব্যালেন্স ঋণাত্মক এমন সদস্য |
+| `min_stay_warning(member, date)` | নিয়ম ২: ৩ মাসের আগে ছাড়লে সতর্কবার্তা |
+| `mark_missed_duties()` | প্রতিদিনের Cron: তারিখ পার হওয়া দায়িত্ব "মিস" |
+| `generate_cleaning_schedule(from, weeks)` | ন্যায্য টয়লেট Rotation: যে সবচেয়ে আগে করেছে সে আগে |
+
+যাচাই (লোকাল PostgreSQL 18): দুটি Migration একসঙ্গে লোড, এবং প্রতিটি নিয়মের আচরণ পরীক্ষা করা হয়েছে (নতুন সদস্যে ৳১,০০০ চার্জ; ১০ ও ২০ তারিখের হিসাবে সঠিক সদস্যরা; টয়লেট মিসে প্রস্তাব, নিশ্চিত করলে আর প্রস্তাব নেই, দুবার বসানো যায় না; Rotation ক্রম; মাস খোলা; ৩ মাসের সতর্কবার্তা)।
+
+## 11. Migration 0003 — নিরাপত্তা ও বাংলাদেশ সময় (28 Nov 2026)
+
+ফাইল: `web/supabase/migrations/20261128010000_security_hardening.sql`। Supabase-এর Security Advisor-এর পরামর্শ অনুযায়ী:
+
+- ডাটাবেসের সময় **Asia/Dhaka**: রাত ১২টা থেকে সকাল ৬টার মধ্যেও "আজ" ঠিক তারিখ দেখায়।
+- ৭টি Public View বদলে Function করা হয়েছে (`public_home_stats()`, `public_member_cards()`, `public_cleaning_schedule()`, `public_today_market()`, `public_electricity_bill()`, `public_ticker()`, `public_manager_history()`)। এগুলো শুধু নিরাপদ কলাম ফেরত দেয়।
+- লগইন ছাড়া কেউ শুধু ওই `public_*` Function আর RLS-এর তিনটি সহায়ক (`current_member_id`, `has_role`, `is_admin`) চালাতে পারে। বাকি সব Function শুধু লগইন করা ব্যবহারকারীর জন্য, এবং প্রতিটি নিজে অনুমতি যাচাই করে। Trigger Function সরাসরি কেউ চালাতে পারে না।
+
+## 12. Supabase প্রজেক্ট (Production)
+
+| | |
+|---|---|
+| প্রজেক্ট | `alif-chatrabas` (ref `akbtfpewucnncvoodpcq`), Region Singapore, ফ্রি প্ল্যান |
+| Migrations | 0001 init, 0002 mess_rules, 0003 security_hardening: তিনটিই চালানো হয়েছে |
+| Seed | ১৮ সদস্য, নভেম্বর ২০২৬ মাস, ১৩টি নিয়ম, ৪২টি বাজার আইটেম, ১৮টি টয়লেট দায়িত্ব |
+| RLS | public schema-র সব টেবিলে চালু (যাচাই করা হয়েছে) |
+| Security Advisor | ERROR ০; বাকি WARN ইচ্ছাকৃত (উপরে ব্যাখ্যা) |
+| TypeScript types | `web/src/lib/supabase/database.types.ts`; Schema বদলালে আবার তৈরি করতে হবে |
+
+## 13. Migration 0004 — দিনে সর্বোচ্চ ১ মিল (28 Nov 2026)
+
+ফাইল: `web/supabase/migrations/20261128020000_half_meal_slots.sql`।
+
+- `meal_entries.lunch` / `night` এখন শুধু 0 বা ½ (`mess_settings.slot_meal_value` = 0.5)। আগের ১৮টি এন্ট্রি রূপান্তরিত (খেয়ে থাকলে ½)।
+- `guest_meals.count` = সেই বেলায় গেস্টের সংখ্যা (পূর্ণ সংখ্যা, প্রতি সদস্য-দিন-বেলায় একটি সারি); মিলের মান = count × ½।
+- `save_meal_day(date, rows)`: একদিনের সবার দুপুর/রাত ও গেস্ট এক Transaction-এ সংরক্ষণ; RLS-এর অধীনে চলে।
+- `public_home_stats()`: আজকের দুপুর/রাত "জন" হিসেবে (গেস্টসহ), মাসের মোট মিল নতুন এককে।
+- লোকালে পরীক্ষিত: রূপান্তর, শুধু-দুপুর = ½, গেস্ট ½ মিল ও রেট+৳৫, আবার সংরক্ষণে গেস্ট প্রতিস্থাপিত হয় (দ্বিগুণ হয় না)।

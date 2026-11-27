@@ -1,0 +1,172 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { computePeriod, type MemberResult, type PeriodResult } from "@/lib/calc/period";
+import { todayBD } from "@/lib/format";
+import type { Period } from "./viewer";
+
+export const DEMO_MEMBERS = [
+  "Fahim", "Ariful", "Younus", "Sagor", "Nisan", "Nurujjaman", "Hasinur", "Tonmoy", "Sourov",
+  "Sabbir", "Jahid", "Safi", "Manik", "Mahir", "Mujahid", "Jomir", "Adil", "Sohag",
+].map((name) => ({ id: `demo-${name.toLowerCase()}`, name }));
+
+/** Deterministic demo numbers so the dashboard can be previewed before a database exists. */
+function rand(seed: number) {
+  const x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+function demoSheet(daysSoFar: number): PeriodResult {
+  return computePeriod({
+    rules: { minBillableMeals: 14, guestMealSurcharge: 5 },
+    marketTotal: Math.round(daysSoFar * 18 * 0.85 * 88),
+    extraTotal: 11_250,
+    riceUsedPots: null,
+    members: DEMO_MEMBERS.map((m, i) => {
+      const meals = Math.round(daysSoFar * (0.65 + rand(i + 1) * 0.33) * 2) / 2; // ≤ 1 per day
+      return {
+        id: m.id, name: m.name, fullMonth: true,
+        opening: [0, 150, -200, 320, -80][i % 5], riceOpening: [0, 2, -1.5, 3][i % 4],
+        meals, guestMeals: i % 6 === 0 ? 1 : 0, riceCount: meals * 2,
+        deposits: [2000, 2500, 3000, 1500][i % 4] + (i % 3 === 0 ? 1500 : 0),
+        riceDeposits: [20, 25, 30][i % 3], fines: i === 4 ? 50 : 0,
+        roomRent: 0, otherCharges: 0, adjustments: 0, riceAdjustments: 0,
+      };
+    }),
+  });
+}
+
+function rowToResult(r: Record<string, unknown>): MemberResult {
+  const n = (k: string) => Number(r[k] ?? 0);
+  return {
+    id: String(r.member_id), name: String(r.full_name),
+    opening: n("opening_balance"), deposits: n("deposits"), ownMeals: n("own_meals"),
+    billableMeals: n("billable_meals"), guestMeals: n("guest_meals"), mealCost: n("meal_cost"),
+    guestCost: n("guest_cost"), extraShare: n("extra_share"), fines: n("fines"), roomRent: n("room_rent"),
+    otherCharges: n("other_charges"), adjustments: n("adjustments"), totalCost: n("total_cost"),
+    closing: n("closing_balance"), riceOpening: n("rice_opening"), riceDeposit: n("rice_deposit"),
+    riceUsed: n("rice_used"), riceClosing: n("rice_closing"),
+  };
+}
+
+/** The month's statement for every member — the same rows the database closes with. */
+export async function getPeriodSheet(period: Period): Promise<PeriodResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    const today = todayBD();
+    const days = today >= period.endsOn ? Number(period.endsOn.slice(8)) : Number(today.slice(8));
+    return demoSheet(days);
+  }
+  const { data, error } = await supabase.rpc("compute_period", { p_period: period.id });
+  if (error) throw error;
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const first = rows[0] ?? {};
+  const members = rows.map(rowToResult);
+  const charged = members.reduce((s, m) => s + m.mealCost + m.guestCost, 0);
+  return {
+    totalMarket: Number(first.total_market ?? 0),
+    totalMeals: Number(first.total_meals ?? 0),
+    mealRate: Number(first.meal_rate ?? 0),
+    totalExtra: Number(first.total_extra ?? 0),
+    memberCount: Number(first.member_count ?? 0),
+    extraPerMember: Number(first.extra_per_member ?? 0),
+    ricePerCount: Number(first.rice_per_count ?? 1),
+    roundingDifference: charged - Number(first.total_market ?? 0),
+    members,
+  };
+}
+
+export type MyDuty = { kind: "cleaning" | "market"; date: string; detail: string; status: string };
+
+export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
+  const supabase = await createClient();
+  const from = todayBD();
+  if (!supabase) {
+    return [
+      { kind: "market", date: from, detail: "Adil-এর সঙ্গে", status: "assigned" },
+      { kind: "cleaning", date: "2026-12-03", detail: "টয়লেট ২", status: "assigned" },
+    ];
+  }
+  const [cleaning, market] = await Promise.all([
+    supabase
+      .from("cleaning_duties")
+      .select("duty_date, status, toilets(code)")
+      .eq("member_id", memberId)
+      .gte("duty_date", from)
+      .order("duty_date")
+      .limit(5),
+    supabase
+      .from("market_shoppers")
+      .select("status, market_days!inner(market_date)")
+      .eq("member_id", memberId)
+      .gte("market_days.market_date", from)
+      .limit(5),
+  ]);
+  const duties: MyDuty[] = [
+    ...(cleaning.data ?? []).map((c) => ({
+      kind: "cleaning" as const,
+      date: c.duty_date as string,
+      detail: `টয়লেট ${String((c.toilets as unknown as { code: string } | null)?.code ?? "").slice(2)}`,
+      status: c.status as string,
+    })),
+    ...(market.data ?? []).map((m) => ({
+      kind: "market" as const,
+      date: (m.market_days as unknown as { market_date: string }).market_date,
+      detail: "",
+      status: m.status as string,
+    })),
+  ];
+  return duties.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export type MealRow = {
+  memberId: string;
+  name: string;
+  lunch: boolean; // দুপুরে খেয়েছে (½ মিল)
+  night: boolean; // রাত + সকালে খেয়েছে (½ মিল)
+  guestLunch: number; // দুপুরে কয়জন গেস্ট
+  guestNight: number; // রাতে কয়জন গেস্ট
+};
+
+/** Every active boarder with their entry for one day (missing entry = didn't eat, no guests). */
+export async function getMealDay(date: string): Promise<{ rows: MealRow[]; demo: boolean }> {
+  const supabase = await createClient();
+  if (!supabase) {
+    const day = Number(date.slice(8));
+    return {
+      demo: true,
+      rows: DEMO_MEMBERS.map((m, i) => ({
+        memberId: m.id,
+        name: m.name,
+        lunch: rand(i + day) > 0.15,
+        night: rand(i * 7 + day) > 0.1,
+        guestLunch: 0,
+        guestNight: i === 3 ? 1 : 0,
+      })),
+    };
+  }
+  const [members, entries, guests] = await Promise.all([
+    supabase
+      .from("members")
+      .select("id, full_name")
+      .eq("member_type", "boarder")
+      .lte("joined_on", date)
+      .or(`left_on.is.null,left_on.gte.${date}`)
+      .order("display_order"),
+    supabase.from("meal_entries").select("member_id, lunch, night").eq("meal_date", date),
+    supabase.from("guest_meals").select("host_member_id, slot, count").eq("meal_date", date),
+  ]);
+  const byMember = new Map((entries.data ?? []).map((e) => [e.member_id, e]));
+  const guestCount = (id: string, slot: "lunch" | "night") =>
+    Number((guests.data ?? []).find((g) => g.host_member_id === id && g.slot === slot)?.count ?? 0);
+  return {
+    demo: false,
+    rows: (members.data ?? []).map((m) => ({
+      memberId: m.id,
+      name: m.full_name,
+      lunch: Number(byMember.get(m.id)?.lunch ?? 0) > 0,
+      night: Number(byMember.get(m.id)?.night ?? 0) > 0,
+      guestLunch: guestCount(m.id, "lunch"),
+      guestNight: guestCount(m.id, "night"),
+    })),
+  };
+}

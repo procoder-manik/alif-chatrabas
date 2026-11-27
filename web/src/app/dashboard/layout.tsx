@@ -1,0 +1,41 @@
+import { Suspense } from "react";
+import { Loading } from "@/components/loading";
+import { AppShell, type ShellNotification } from "@/components/shell/app-shell";
+import { getMyDuties } from "@/lib/data/dashboard";
+import { getViewer } from "@/lib/data/viewer";
+import { dateBn, todayBD } from "@/lib/format";
+import { ROLE_LABEL, visibleNav } from "@/lib/nav";
+
+async function DashboardChrome({ children }: { children: React.ReactNode }) {
+  const viewer = await getViewer();
+  const duties = await getMyDuties(viewer.memberId);
+  const today = todayBD();
+  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+
+  const notifications: ShellNotification[] = duties
+    .filter((d) => d.date <= soon && d.status === "assigned")
+    .map((d) => ({
+      title: d.kind === "market" ? "আপনার বাজারের দায়িত্ব" : "আপনার টয়লেট পরিষ্কারের দায়িত্ব",
+      detail: `${dateBn(d.date, true)}${d.detail ? ` — ${d.detail}` : ""}`,
+      href: "/dashboard/me",
+    }));
+
+  const mainRole = viewer.roles.find((r) => r !== "member") ?? "member";
+  return (
+    <AppShell
+      nav={visibleNav(viewer.roles)}
+      user={{ name: viewer.name, roleLabel: ROLE_LABEL[mainRole], demo: viewer.demo }}
+      notifications={notifications}
+    >
+      {children}
+    </AppShell>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <DashboardChrome>{children}</DashboardChrome>
+    </Suspense>
+  );
+}
