@@ -61,7 +61,7 @@ async function ProfileContent() {
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
         <div className="space-y-6">
           <Card title="প্রোফাইল ছবি">
-            <PhotoUploader memberId={viewer.memberId} name={me.full_name} src={publicUrl("avatars", me.photo_path)} demo={viewer.demo} />
+            <PhotoUploader memberId={viewer.memberId} name={me.full_name} src={publicUrl("avatars", me.photo_path, 320)} demo={viewer.demo} />
             <div className="mt-5 border-t border-line pt-4 text-center">
               <p className="display text-lg font-bold text-navy">{me.full_name}</p>
               <p className="mt-1 flex flex-wrap justify-center gap-1.5">

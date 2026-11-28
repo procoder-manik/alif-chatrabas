@@ -144,7 +144,7 @@ async function HomePageContent() {
         {albums.length ? (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {albums.slice(0, 3).map((a) => {
-              const cover = publicUrl("gallery", a.cover);
+              const cover = publicUrl("gallery", a.cover, 900);
               return (
                 <li key={a.id}>
                   <Link href={`/gallery/${a.id}`} className="group relative block aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-navy shadow-[var(--shadow-soft)]">

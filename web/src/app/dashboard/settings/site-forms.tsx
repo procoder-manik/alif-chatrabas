@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { ImageUp, Plus, Trash2 } from "lucide-react";
 import { ActionForm, Submit } from "@/components/forms";
 import { Field } from "@/components/ui";
-import { createClient } from "@/lib/supabase/client";
-import { extOf, shrinkImage } from "@/lib/image-resize";
+import { shrinkImage } from "@/lib/image-resize";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import type { ContactNumber } from "@/lib/data/public";
 import { saveSiteInfo, setLoaderNames, setLogo } from "./actions";
 
@@ -19,9 +19,12 @@ export function LogoUploader({ url }: { url: string | null }) {
     start(async () => {
       const file = await shrinkImage(raw, 512, 0.92);
       if (file.size > 2 * 1024 * 1024) return setMsg({ ok: false, text: "লোগো ২ MB-এর মধ্যে দিন।" });
-      const path = `site/logo-${Date.now()}.${extOf(file)}`;
-      const { error } = await createClient().storage.from("gallery").upload(path, file, { contentType: file.type });
-      if (error) return setMsg({ ok: false, text: `আপলোড হয়নি: ${error.message}` });
+      let path: string;
+      try {
+        path = await uploadToCloudinary(file, "logo");
+      } catch {
+        return setMsg({ ok: false, text: "আপলোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন" });
+      }
       const r = await setLogo(path);
       setMsg({ ok: !!r.ok, text: r.error ?? r.message ?? "" });
       router.refresh();

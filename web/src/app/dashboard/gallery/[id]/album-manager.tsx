@@ -4,8 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Play, Star, Trash2 } from "lucide-react";
 import { Modal } from "@/components/modal";
-import { createClient } from "@/lib/supabase/client";
-import { extOf, shrinkImage } from "@/lib/image-resize";
+import { shrinkImage } from "@/lib/image-resize";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import { publicUrl } from "@/lib/media";
 import type { GalleryItem } from "@/components/gallery-view";
 import { addMedia, deleteAlbum, deleteMedia, setCaption, setCover } from "../actions";
@@ -25,7 +25,6 @@ export function Uploader({ albumId, demo }: { albumId: string; demo: boolean }) 
     if (!files.length) return setMsg({ ok: false, text: "শুধু ছবি বা MP4 ভিডিও দেওয়া যাবে।" });
     setMsg(undefined);
     setProgress({ done: 0, total: files.length });
-    const supabase = createClient();
     const ok: { path: string; kind: "image" | "video" }[] = [];
     const failed: string[] = [];
     for (const [i, raw] of files.entries()) {
@@ -33,10 +32,12 @@ export function Uploader({ albumId, demo }: { albumId: string; demo: boolean }) 
       if (file.size > MAX) {
         failed.push(`${raw.name} (১৫ MB-এর বেশি)`);
       } else {
-        const path = `${albumId}/${Date.now()}-${i}.${extOf(file)}`;
-        const { error } = await supabase.storage.from("gallery").upload(path, file, { contentType: file.type });
-        if (error) failed.push(raw.name);
-        else ok.push({ path, kind: file.type === "video/mp4" ? "video" : "image" });
+        try {
+          const path = await uploadToCloudinary(file, `album-${albumId}`);
+          ok.push({ path, kind: file.type === "video/mp4" ? "video" : "image" });
+        } catch {
+          failed.push(raw.name);
+        }
       }
       setProgress({ done: i + 1, total: files.length });
     }
@@ -120,7 +121,7 @@ export function MediaGrid({ albumId, items, cover }: { albumId: string; items: G
                   <span className="flex size-full items-center justify-center bg-navy text-white"><Play className="size-8" /></span>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-                  <img src={publicUrl("gallery", m.path)!} alt={m.caption ?? ""} loading="lazy" className="size-full object-cover" />
+                  <img src={publicUrl("gallery", m.path, 600)!} alt={m.caption ?? ""} loading="lazy" className="size-full object-cover" />
                 )}
                 {isCover && <span className="absolute left-2 top-2 rounded-full bg-emerald px-2 py-0.5 text-xs font-semibold text-white">প্রচ্ছদ</span>}
               </div>

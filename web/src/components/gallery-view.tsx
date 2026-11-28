@@ -46,7 +46,7 @@ export function GalleryView({ items, title }: { items: GalleryItem[]; title: str
                 </span>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL, resized on upload
-                <img src={publicUrl("gallery", m.path)!} alt={m.caption ?? ""} loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" />
+                <img src={publicUrl("gallery", m.path, 800)!} alt={m.caption ?? ""} loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" />
               )}
               {m.caption && (
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-6 text-left text-xs text-white opacity-0 transition group-hover:opacity-100">
@@ -69,7 +69,7 @@ export function GalleryView({ items, title }: { items: GalleryItem[]; title: str
               <video key={current.id} src={publicUrl("gallery", current.path)!} controls autoPlay className="max-h-full max-w-full rounded-lg" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-              <img key={current.id} src={publicUrl("gallery", current.path)!} alt={current.caption ?? ""} className="max-h-full max-w-full rounded-lg object-contain" />
+              <img key={current.id} src={publicUrl("gallery", current.path, 1800)!} alt={current.caption ?? ""} className="max-h-full max-w-full rounded-lg object-contain" />
             )}
             {items.length > 1 && (
               <>

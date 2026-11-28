@@ -102,7 +102,7 @@ function MembersLocked({ signedIn }: { signedIn: boolean }) {
 }
 
 function LeaderCard({ label, tex, who }: { label: string; tex: string; who?: Leader }) {
-  const src = publicUrl("avatars", who?.photo);
+  const src = publicUrl("avatars", who?.photo, 320);
   return (
     <li className={`tex ${tex} rounded-[1.5rem] p-4 sm:rounded-[1.75rem] sm:p-5`}>
       <p className="flex items-start justify-between gap-1 text-xs font-medium text-white/90 sm:text-sm">{label} <Crown className="size-4 shrink-0 text-white/80" /></p>
@@ -125,7 +125,7 @@ function LeaderCard({ label, tex, who }: { label: string; tex: string; who?: Lea
 function ContactCard({ kind, contact, fallbackName }: { kind: MessContact["kind"]; contact?: MessContact; fallbackName?: string }) {
   const Icon = kind === "owner" ? Home : kind === "khala" ? ChefHat : UserRound;
   const heading = contact?.title ?? (kind === "owner" ? "মেস মালিক" : kind === "khala" ? "রাঁধুনি (খালা)" : "যোগাযোগ");
-  const src = publicUrl("gallery", contact?.photo);
+  const src = publicUrl("gallery", contact?.photo, 320);
   const name = contact?.name ?? fallbackName;
   return (
     <article className="flex gap-5 rounded-[1.75rem] border border-white bg-white p-5 shadow-[var(--shadow-soft)]">

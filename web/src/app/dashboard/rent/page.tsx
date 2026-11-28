@@ -75,7 +75,7 @@ async function RentContent() {
                 <tr key={r.memberId}>
                   <th scope="row" className="text-left">
                     <span className="flex items-center gap-3">
-                      <Avatar name={r.name} src={publicUrl("avatars", r.photo)} size="sm" />
+                      <Avatar name={r.name} src={publicUrl("avatars", r.photo, 320)} size="sm" />
                       <span className="font-semibold text-navy">{r.name}</span>
                     </span>
                   </th>

@@ -99,7 +99,7 @@ async function MembersContent() {
                 <tr key={m.id} className={m.status === "active" ? undefined : "opacity-60"}>
                   <th scope="row" className="text-left">
                     <span className="flex items-center gap-3">
-                      <Avatar name={m.full_name} src={publicUrl("avatars", m.photo_path)} size="sm" />
+                      <Avatar name={m.full_name} src={publicUrl("avatars", m.photo_path, 320)} size="sm" />
                       <span>
                         <span className="block font-semibold text-navy">{m.full_name}</span>
                         <span className="block text-xs font-normal text-muted">{TYPE_BN[m.member_type] ?? m.member_type}{m.status !== "active" && " · প্রাক্তন"}</span>

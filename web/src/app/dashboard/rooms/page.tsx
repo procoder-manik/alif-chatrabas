@@ -61,7 +61,7 @@ async function RoomsContent() {
                       const m = byMember.get(a.member_id);
                       return (
                         <li key={a.id} className="flex items-center gap-3">
-                          <Avatar name={m?.full_name ?? "?"} src={publicUrl("avatars", m?.photo_path)} size="sm" />
+                          <Avatar name={m?.full_name ?? "?"} src={publicUrl("avatars", m?.photo_path, 320)} size="sm" />
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold text-navy">{m?.full_name ?? "প্রাক্তন সদস্য"}</span>
                             <span className="block text-xs text-muted">{dateBn(a.from_date)} {a.from_date.slice(0, 4)} থেকে</span>

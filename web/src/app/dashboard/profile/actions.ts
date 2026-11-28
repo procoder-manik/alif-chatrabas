@@ -95,12 +95,12 @@ export async function savePrivate(_prev: ActionResult, form: FormData): Promise<
 export async function setPhoto(path: string | null): Promise<ActionResult> {
   const viewer = await getViewer();
   if (viewer.demo) return { error: "ডেমোতে সংরক্ষণ হয় না।" };
-  if (path && !path.startsWith(`${viewer.memberId}/`)) return { error: "ভুল ফাইল।" };
+  if (path && !path.startsWith(`${viewer.memberId}/`) && !/^cld:image\/[\w/-]{6,200}$/.test(path)) return { error: "ভুল ফাইল।" };
   const supabase = (await createClient())!;
   const { data: old } = await supabase.from("members").select("photo_path").eq("id", viewer.memberId).single();
   const { error } = await supabase.rpc("set_my_photo", { p_path: path } as never);
   if (error) return { error: error.message };
-  if (old?.photo_path && old.photo_path !== path) await supabase.storage.from("avatars").remove([old.photo_path]);
+  if (old?.photo_path && old.photo_path !== path && !old.photo_path.startsWith("cld:")) await supabase.storage.from("avatars").remove([old.photo_path]);
   revalidatePath("/dashboard", "layout");
   revalidatePath("/members");
   return { ok: true, message: path ? "ছবি বদলানো হয়েছে" : "ছবি সরানো হয়েছে" };

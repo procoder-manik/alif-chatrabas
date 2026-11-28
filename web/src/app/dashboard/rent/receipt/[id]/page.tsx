@@ -46,7 +46,7 @@ async function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
       <article id="rent-receipt" className="mx-auto max-w-xl overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[var(--shadow-soft)] print:max-w-none print:rounded-none print:border-0 print:shadow-none">
         <div className="tex tex-blue flex items-center justify-between gap-4 px-7 py-6">
           <div className="flex items-center gap-3">
-            <LogoMark src={publicUrl("gallery", site.logo)} className="size-12 rounded-2xl ring-2 ring-white/40" />
+            <LogoMark src={publicUrl("gallery", site.logo, 256)} className="size-12 rounded-2xl ring-2 ring-white/40" />
             <div>
               <p className="display text-xl font-bold">{site.name}</p>
               <p className="text-xs text-white/80">{site.address}</p>

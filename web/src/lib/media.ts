@@ -1,7 +1,9 @@
 import { SUPABASE_URL } from "@/lib/supabase/config";
+import { cloudinaryUrl, isCloudinaryPath } from "@/lib/cloudinary";
 
-/** Public file URL in a public bucket (avatars, gallery). */
-export function publicUrl(bucket: "avatars" | "gallery" | "bills", path: string | null | undefined) {
+/** Public file URL: Cloudinary ("cld:…", resized to `width`) or a public Supabase bucket (older files). */
+export function publicUrl(bucket: "avatars" | "gallery" | "bills", path: string | null | undefined, width?: number) {
+  if (path && isCloudinaryPath(path)) return cloudinaryUrl(path, width);
   if (!path || !SUPABASE_URL) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }

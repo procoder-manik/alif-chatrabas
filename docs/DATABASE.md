@@ -329,3 +329,9 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - Admin/monitor set the Resend key, sender and site address from Dashboard → ওয়েবসাইট ও যোগাযোগ: `set_email_config()` writes them to Vault through `vault_put()` (not callable over the API). The key is never read back — `email_status()` returns only its last 4 characters.
 - `email_log(p_limit)` lists recent e-mails with their state (queued / sending / sent / retry / failed); `send_test_email(p_to)` queues a test e-mail and sends it at once.
 - Setup steps for Resend, Supabase SMTP, Google and Facebook: `docs/SETUP-EMAIL-LOGIN.md`.
+
+## 25. Migration 0017 — Cloudinary image paths (`20261128150000_cloudinary_paths.sql`)
+
+- Profile photos, gallery photos/videos and the logo upload straight from the browser to Cloudinary (cloud `x5dkvr1z`, unsigned preset `alif_upload`, folder `alif`; see `web/src/lib/cloudinary.ts`). The stored path is `cld:<image|video>/<public id>`; `publicUrl()` turns it into an `f_auto,q_auto,c_limit,w_…` delivery URL. Older paths still point at Supabase Storage.
+- `set_my_photo()` and `set_site_logo()` accept `cld:image/…` paths. NID and bill photos stay private in Supabase.
+- Without the API secret the site cannot delete files on Cloudinary; removed photos stay there (free plan has room for years). Clean up from the Cloudinary Media Library if needed.

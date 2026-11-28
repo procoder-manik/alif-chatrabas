@@ -30,7 +30,7 @@ async function DashboardChrome({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       nav={visibleNav(viewer.roles)}
-      user={{ name: viewer.name, roleLabel: ROLE_LABEL[mainRole], demo: viewer.demo, photo: publicUrl("avatars", viewer.photo), logo: publicUrl("gallery", site.logo) }}
+      user={{ name: viewer.name, roleLabel: ROLE_LABEL[mainRole], demo: viewer.demo, photo: publicUrl("avatars", viewer.photo, 320), logo: publicUrl("gallery", site.logo, 256) }}
       notifications={notifications}
       initialCollapsed={collapsed}
     >

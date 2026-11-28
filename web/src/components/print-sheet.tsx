@@ -22,7 +22,7 @@ export async function PrintSheet({
   className?: string;
 }) {
   const site = await getSiteInfo();
-  const logo = publicUrl("gallery", site.logo);
+  const logo = publicUrl("gallery", site.logo, 256);
   const phone = site.numbers[0];
   return (
     <div id={id} className={className}>

@@ -56,11 +56,11 @@ export async function saveSiteInfo(_prev: ActionResult, form: FormData): Promise
 export async function setLogo(path: string | null): Promise<ActionResult> {
   const supabase = await top();
   if (!supabase) return { error: "শুধু অ্যাডমিন বা মেস মনিটর।" };
-  if (path && !path.startsWith("site/")) return { error: "ভুল ফাইল।" };
+  if (path && !path.startsWith("site/") && !/^cld:image\/[\w/-]{6,200}$/.test(path)) return { error: "ভুল ফাইল।" };
   const { data: old } = await supabase.from("mess_settings").select("logo_path").eq("id", 1).single();
   const { error } = await supabase.rpc("set_site_logo", { p_path: path } as never);
   if (error) return { error: error.message };
-  if (old?.logo_path && old.logo_path !== path) await supabase.storage.from("gallery").remove([old.logo_path]);
+  if (old?.logo_path && old.logo_path !== path && !old.logo_path.startsWith("cld:")) await supabase.storage.from("gallery").remove([old.logo_path]);
   refreshSite();
   return { ok: true, message: path ? "লোগো বদলানো হয়েছে" : "লোগো সরানো হয়েছে" };
 }

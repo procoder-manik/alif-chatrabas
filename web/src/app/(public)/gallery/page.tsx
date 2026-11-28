@@ -34,7 +34,7 @@ async function GalleryContent({ searchParams }: { searchParams: Promise<{ c?: st
       {shown.length ? (
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((a) => {
-            const cover = publicUrl("gallery", a.cover);
+            const cover = publicUrl("gallery", a.cover, 900);
             return (
               <li key={a.id}>
                 <Link href={`/gallery/${a.id}`} className="group block overflow-hidden rounded-[1.5rem] border border-white bg-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:shadow-lg">

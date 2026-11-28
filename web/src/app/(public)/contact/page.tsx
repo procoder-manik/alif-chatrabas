@@ -70,7 +70,7 @@ async function ContactContent() {
               <h2 className="display text-xl font-bold text-ink">দায়িত্বে আছেন</h2>
               <ul className="mt-4 space-y-3">
                 {people.map((p) => {
-                  const src = publicUrl("avatars", p.photo);
+                  const src = publicUrl("avatars", p.photo, 320);
                   return (
                     <li key={p.role} className="flex items-center gap-3 rounded-2xl bg-canvas p-3">
                       {src ? (

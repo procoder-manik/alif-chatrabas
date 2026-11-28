@@ -64,7 +64,7 @@ export async function updateAlbum(_prev: ActionResult, form: FormData): Promise<
 export async function addMedia(albumId: string, files: { path: string; kind: "image" | "video" }[]): Promise<ActionResult> {
   const s = await staff();
   if (!s) return { error: "শুধু অ্যাডমিন ও মনিটর।" };
-  if (!files.length || files.some((f) => !f.path.startsWith(`${albumId}/`))) return { error: "ভুল ফাইল।" };
+  if (!files.length || files.some((f) => !f.path.startsWith(`${albumId}/`) && !/^cld:(image|video)\/[\w/-]{6,200}$/.test(f.path))) return { error: "ভুল ফাইল।" };
   const { count } = await s.supabase.from("gallery_media").select("id", { count: "exact", head: true }).eq("album_id", albumId);
   const { error } = await s.supabase
     .from("gallery_media")
@@ -99,7 +99,7 @@ export async function deleteMedia(albumId: string, mediaId: string): Promise<Act
   if (!m) return { error: "ছবি পাওয়া যায়নি।" };
   const { error } = await s.supabase.from("gallery_media").delete().eq("id", mediaId);
   if (error) return { error: error.message };
-  await s.supabase.storage.from("gallery").remove([m.path]);
+  if (!m.path.startsWith("cld:")) await s.supabase.storage.from("gallery").remove([m.path]);
   await s.supabase.from("gallery_albums").update({ cover_path: null }).eq("id", albumId).eq("cover_path", m.path);
   refresh(albumId);
   return { ok: true, message: "ছবি মুছে ফেলা হয়েছে" };
@@ -111,7 +111,8 @@ export async function deleteAlbum(albumId: string): Promise<ActionResult> {
   const { data: media } = await s.supabase.from("gallery_media").select("path").eq("album_id", albumId);
   const { error } = await s.supabase.from("gallery_albums").delete().eq("id", albumId);
   if (error) return { error: error.message };
-  if (media?.length) await s.supabase.storage.from("gallery").remove(media.map((m) => m.path));
+  const stored = (media ?? []).map((m) => m.path).filter((p) => !p.startsWith("cld:"));
+  if (stored.length) await s.supabase.storage.from("gallery").remove(stored);
   refresh();
   redirect("/dashboard/gallery");
 }

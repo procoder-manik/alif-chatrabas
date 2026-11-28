@@ -27,7 +27,7 @@ export function roleLine(m: MemberCard) {
 const joined = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("bn-BD", { month: "long", year: "numeric" });
 
 function Photo({ m, className }: { m: MemberCard; className: string }) {
-  const src = publicUrl("avatars", m.photo);
+  const src = publicUrl("avatars", m.photo, 320);
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL, resized on upload
     <img src={src} alt={m.name} loading="lazy" className={`object-cover ${className}`} />

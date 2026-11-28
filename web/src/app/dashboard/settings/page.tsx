@@ -33,7 +33,7 @@ async function SettingsContent() {
     <div className="space-y-6">
       {header}
       <Card title="লোগো" description="হেডার, ফুটার ও ড্যাশবোর্ডে দেখাবে">
-        <LogoUploader url={publicUrl("gallery", s?.logo_path)} />
+        <LogoUploader url={publicUrl("gallery", s?.logo_path, 256)} />
       </Card>
       <Card title="ঠিকানা, ম্যাপ ও নম্বর" description="যোগাযোগ পাতায় দেখাবে">
         <SiteInfoForm

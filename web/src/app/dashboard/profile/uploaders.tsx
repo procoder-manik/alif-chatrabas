@@ -6,6 +6,7 @@ import { Camera, FileText, IdCard, Trash2, Upload } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { extOf, shrinkImage } from "@/lib/image-resize";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import { setNid, setPhoto } from "./actions";
 
 const MAX = 5 * 1024 * 1024;
@@ -19,9 +20,18 @@ function useUpload(bucket: "avatars" | "nid", memberId: string, demo: boolean, s
       if (demo) return setMsg({ ok: false, text: "ডেমোতে আপলোড হয় না।" });
       const file = bucket === "avatars" ? await shrinkImage(raw, 800) : await shrinkImage(raw, 2000, 0.9);
       if (file.size > MAX) return setMsg({ ok: false, text: "ফাইল ৫ MB-এর বেশি — ছোট ছবি দিন।" });
-      const path = `${memberId}/${Date.now()}.${extOf(file)}`;
-      const { error } = await createClient().storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
-      if (error) return setMsg({ ok: false, text: `আপলোড হয়নি: ${error.message}` });
+      let path = `${memberId}/${Date.now()}.${extOf(file)}`;
+      if (bucket === "avatars") {
+        // profile photos on Cloudinary; NID stays private in Supabase
+        try {
+          path = await uploadToCloudinary(file, "avatar");
+        } catch {
+          return setMsg({ ok: false, text: "আপলোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন" });
+        }
+      } else {
+        const { error } = await createClient().storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+        if (error) return setMsg({ ok: false, text: `আপলোড হয়নি: ${error.message}` });
+      }
       const r = await save(path);
       setMsg({ ok: !!r.ok, text: r.error ?? r.message ?? "" });
       router.refresh();

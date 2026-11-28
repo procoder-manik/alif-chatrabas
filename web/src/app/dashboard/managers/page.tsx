@@ -70,7 +70,7 @@ async function ManagersContent() {
               const who = byId.get(r.member_id);
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                  <Avatar name={who?.full_name ?? "?"} src={publicUrl("avatars", who?.photo_path)} />
+                  <Avatar name={who?.full_name ?? "?"} src={publicUrl("avatars", who?.photo_path, 320)} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-navy">{who?.full_name ?? "সদস্য"} <span className="font-normal text-muted">চাইছেন</span> {ROLE_BN[r.role]}</p>
                     {r.note && <p className="text-sm text-slate">“{r.note}”</p>}
@@ -104,7 +104,7 @@ async function ManagersContent() {
                 <Crown className="size-5 text-white/70" />
               </div>
               <div className="mt-4 flex items-center gap-3">
-                <span className="rounded-full ring-2 ring-white/40"><Avatar name={who?.full_name ?? "?"} src={publicUrl("avatars", who?.photo_path)} size="lg" /></span>
+                <span className="rounded-full ring-2 ring-white/40"><Avatar name={who?.full_name ?? "?"} src={publicUrl("avatars", who?.photo_path, 320)} size="lg" /></span>
                 <div>
                   <p className="display text-xl font-bold">{who?.full_name ?? "এখন কেউ নেই"}</p>
                   {cur && <p className="text-xs text-white/80">{dateBn(cur.starts_on)} থেকে{cur.ends_on ? ` ${dateBn(cur.ends_on)} পর্যন্ত` : ""}</p>}
@@ -138,7 +138,7 @@ async function ManagersContent() {
                       </ActionForm>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Avatar name={mm?.full_name ?? "?"} src={publicUrl("avatars", mm?.photo_path)} size="sm" />
+                        <Avatar name={mm?.full_name ?? "?"} src={publicUrl("avatars", mm?.photo_path, 320)} size="sm" />
                         {nameOf(p.meal_manager_id) ?? <span className="text-muted">ঠিক হয়নি</span>}
                       </span>
                     )}
@@ -224,7 +224,7 @@ async function ManagersContent() {
                 {history.map((h, i) => (
                   <tr key={`${h.role}-${h.starts_on}-${i}`}>
                     <th scope="row" className="text-left font-semibold text-navy">{ROLE_BN[h.role] ?? h.role}</th>
-                    <td data-label="সদস্য"><span className="flex items-center gap-2"><Avatar name={h.full_name} src={publicUrl("avatars", h.photo_path)} size="sm" />{h.full_name}</span></td>
+                    <td data-label="সদস্য"><span className="flex items-center gap-2"><Avatar name={h.full_name} src={publicUrl("avatars", h.photo_path, 320)} size="sm" />{h.full_name}</span></td>
                     <td data-label="শুরু">{dateBn(h.starts_on)} {h.starts_on.slice(0, 4)}</td>
                     <td data-label="শেষ">{h.ends_on ? `${dateBn(h.ends_on)} ${h.ends_on.slice(0, 4)}` : "—"}</td>
                     <td data-label="অবস্থা">{h.is_current ? <Badge tone="ok">এখন</Badge> : h.starts_on > today ? <Badge tone="ink">আসছে</Badge> : <Badge tone="muted">আগের</Badge>}</td>

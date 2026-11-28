@@ -27,7 +27,7 @@ async function GalleryAdmin() {
           {albums.length ? (
             <ul className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
               {albums.map((a) => {
-                const cover = publicUrl("gallery", a.cover);
+                const cover = publicUrl("gallery", a.cover, 900);
                 return (
                   <li key={a.id}>
                     <Link href={`/dashboard/gallery/${a.id}`} className="group block overflow-hidden rounded-xl border border-line bg-surface transition hover:border-navy/30 hover:shadow-md">

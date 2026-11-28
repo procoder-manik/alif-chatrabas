@@ -6,7 +6,7 @@ import { publicUrl } from "@/lib/media";
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   // cached for everyone (see getSiteInfo) — the logo is set on the dashboard's settings page
   const site = await getSiteInfo();
-  const logo = publicUrl("gallery", site.logo);
+  const logo = publicUrl("gallery", site.logo, 256);
   // visitors only ever get the numbers marked "সবাই দেখবে" (public_site_info, cached for everyone)
   const contact = {
     address: site.address,
