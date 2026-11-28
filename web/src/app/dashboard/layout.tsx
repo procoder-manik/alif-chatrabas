@@ -11,22 +11,11 @@ import { publicUrl } from "@/lib/media";
 import { getSiteInfo } from "@/lib/data/public";
 
 async function DashboardChrome({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
-  const [duties, reminders, site] = await Promise.all([getMyDuties(viewer.memberId), getMyReminders(viewer), getSiteInfo()]);
-  const today = todayBD();
-  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
-
-  const notifications: ShellNotification[] = duties
-    .filter((d) => d.date >= today && d.date <= soon && d.status === "assigned")
-    .map((d) => ({
-      title: d.kind === "market" ? "আপনার বাজারের দায়িত্ব" : "আপনার টয়লেট পরিষ্কারের দায়িত্ব",
-      detail: `${dateBn(d.date, true)}${d.detail ? ` — ${d.detail}` : ""}`,
-      href: "/dashboard/me",
-    }));
-  notifications.unshift(...reminders);
-
+  const [viewer, site, cookieStore] = await Promise.all([getViewer(), getSiteInfo(), cookies()]);
+  // Started now, shown in the bell when ready — the page itself does not wait for these.
+  const notifications = loadNotifications(viewer);
   const mainRole = viewer.roles.find((r) => r !== "member") ?? "member";
-  const collapsed = (await cookies()).get("sidebar")?.value === "collapsed";
+  const collapsed = cookieStore.get("sidebar")?.value === "collapsed";
   return (
     <AppShell
       nav={visibleNav(viewer.roles)}
@@ -37,6 +26,22 @@ async function DashboardChrome({ children }: { children: React.ReactNode }) {
       {children}
     </AppShell>
   );
+}
+
+async function loadNotifications(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<ShellNotification[]> {
+  const [duties, reminders] = await Promise.all([getMyDuties(viewer.memberId), getMyReminders(viewer)]);
+  const today = todayBD();
+  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  return [
+    ...reminders,
+    ...duties
+      .filter((d) => d.date >= today && d.date <= soon && d.status === "assigned")
+      .map((d) => ({
+        title: d.kind === "market" ? "আপনার বাজারের দায়িত্ব" : "আপনার টয়লেট পরিষ্কারের দায়িত্ব",
+        detail: `${dateBn(d.date, true)}${d.detail ? ` — ${d.detail}` : ""}`,
+        href: "/dashboard/me",
+      })),
+  ];
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

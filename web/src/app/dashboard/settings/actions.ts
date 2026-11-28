@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deleteFromCloudinary } from "@/lib/cloudinary-server";
 import { z } from "zod";
 import type { ActionResult } from "@/components/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +61,10 @@ export async function setLogo(path: string | null): Promise<ActionResult> {
   const { data: old } = await supabase.from("mess_settings").select("logo_path").eq("id", 1).single();
   const { error } = await supabase.rpc("set_site_logo", { p_path: path } as never);
   if (error) return { error: error.message };
-  if (old?.logo_path && old.logo_path !== path && !old.logo_path.startsWith("cld:")) await supabase.storage.from("gallery").remove([old.logo_path]);
+  if (old?.logo_path && old.logo_path !== path) {
+    if (old.logo_path.startsWith("cld:")) await deleteFromCloudinary([old.logo_path]);
+    else await supabase.storage.from("gallery").remove([old.logo_path]);
+  }
   refreshSite();
   return { ok: true, message: path ? "লোগো বদলানো হয়েছে" : "লোগো সরানো হয়েছে" };
 }
@@ -80,6 +84,8 @@ const EMAIL_ERRORS: Record<string, string> = {
   "bad from": "প্রেরকের ঠিকানা ঠিক নয় — যেমন: আলিফ ছাত্রাবাস <noreply@আপনার-ডোমেইন>",
   "bad site url": "ওয়েবসাইটের ঠিকানা https:// দিয়ে শুরু হবে",
   "bad email": "সঠিক ইমেইল ঠিকানা দিন",
+  "no api key": "Resend API key এখনো বসানো হয়নি — উপরের ঘরে key দিয়ে ‘সংরক্ষণ করুন’ চাপুন",
+  "no from": "প্রেরকের ঠিকানা (From) এখনো দেওয়া হয়নি",
 };
 const emailError = (m: string) => Object.entries(EMAIL_ERRORS).find(([k]) => m.includes(k))?.[1] ?? m;
 
@@ -91,7 +97,7 @@ export async function saveEmailConfig(_prev: ActionResult, form: FormData): Prom
   const { error } = await supabase.rpc("set_email_config", { p_api_key: get("api_key"), p_from: get("from"), p_site_url: get("site_url") });
   if (error) return { error: emailError(error.message) };
   revalidatePath("/dashboard/settings");
-  return { ok: true, message: "সংরক্ষণ হয়েছে — এবার নিচে টেস্ট ইমেইল পাঠিয়ে দেখুন" };
+  return { ok: true, message: get("api_key") ? "API key সহ সংরক্ষণ হয়েছে — এবার নিচে টেস্ট ইমেইল পাঠিয়ে দেখুন" : "সংরক্ষণ হয়েছে" };
 }
 
 export async function sendTestEmail(_prev: ActionResult, form: FormData): Promise<ActionResult> {

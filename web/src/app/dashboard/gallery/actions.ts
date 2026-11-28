@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { deleteFromCloudinary } from "@/lib/cloudinary-server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/components/forms";
@@ -99,7 +100,8 @@ export async function deleteMedia(albumId: string, mediaId: string): Promise<Act
   if (!m) return { error: "ছবি পাওয়া যায়নি।" };
   const { error } = await s.supabase.from("gallery_media").delete().eq("id", mediaId);
   if (error) return { error: error.message };
-  if (!m.path.startsWith("cld:")) await s.supabase.storage.from("gallery").remove([m.path]);
+  if (m.path.startsWith("cld:")) await deleteFromCloudinary([m.path]);
+  else await s.supabase.storage.from("gallery").remove([m.path]);
   await s.supabase.from("gallery_albums").update({ cover_path: null }).eq("id", albumId).eq("cover_path", m.path);
   refresh(albumId);
   return { ok: true, message: "ছবি মুছে ফেলা হয়েছে" };
@@ -113,6 +115,7 @@ export async function deleteAlbum(albumId: string): Promise<ActionResult> {
   if (error) return { error: error.message };
   const stored = (media ?? []).map((m) => m.path).filter((p) => !p.startsWith("cld:"));
   if (stored.length) await s.supabase.storage.from("gallery").remove(stored);
+  await deleteFromCloudinary((media ?? []).map((m) => m.path));
   refresh();
   redirect("/dashboard/gallery");
 }

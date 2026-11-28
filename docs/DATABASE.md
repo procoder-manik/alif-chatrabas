@@ -334,4 +334,4 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 
 - Profile photos, gallery photos/videos and the logo upload straight from the browser to Cloudinary (cloud `x5dkvr1z`, unsigned preset `alif_upload`, folder `alif`; see `web/src/lib/cloudinary.ts`). The stored path is `cld:<image|video>/<public id>`; `publicUrl()` turns it into an `f_auto,q_auto,c_limit,w_…` delivery URL. Older paths still point at Supabase Storage.
 - `set_my_photo()` and `set_site_logo()` accept `cld:image/…` paths. NID and bill photos stay private in Supabase.
-- Without the API secret the site cannot delete files on Cloudinary; removed photos stay there (free plan has room for years). Clean up from the Cloudinary Media Library if needed.
+- When a Cloudinary photo is replaced or removed, `deleteFromCloudinary()` (`web/src/lib/cloudinary-server.ts`) deletes it there too, using the server-only `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` (in `.env.local` and Vercel). Without them the file just stays on Cloudinary.

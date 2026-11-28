@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity, BadgeCheck, Banknote, Bell, BookOpenCheck, Building2, CalendarDays, ChevronDown, ChevronRight,
@@ -35,7 +35,7 @@ export function AppShell({
 }: {
   nav: NavGroup[];
   user: ShellUser;
-  notifications: ShellNotification[];
+  notifications: Promise<ShellNotification[]>;
   /** desktop sidebar state, read from the "sidebar" cookie on the server (no flash) */
   initialCollapsed?: boolean;
   children: React.ReactNode;
@@ -217,7 +217,7 @@ function Topbar({
 }: {
   nav: NavGroup[];
   user: ShellUser;
-  notifications: ShellNotification[];
+  notifications: Promise<ShellNotification[]>;
   onMenu: () => void;
   collapsed: boolean;
   onToggle: () => void;
@@ -337,7 +337,20 @@ function ModuleSearch({ nav }: { nav: NavGroup[] }) {
   );
 }
 
-function Notifications({ items }: { items: ShellNotification[] }) {
+/** The bell fills in when the reminders arrive; the page never waits for it. */
+function Notifications({ items }: { items: Promise<ShellNotification[]> }) {
+  return (
+    <Suspense fallback={<NotificationList items={[]} />}>
+      <ResolvedNotifications items={items} />
+    </Suspense>
+  );
+}
+
+function ResolvedNotifications({ items }: { items: Promise<ShellNotification[]> }) {
+  return <NotificationList items={use(items)} />;
+}
+
+function NotificationList({ items }: { items: ShellNotification[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutside(ref, () => setOpen(false));
