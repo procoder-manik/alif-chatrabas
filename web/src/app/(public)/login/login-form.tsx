@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { LogIn, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/password-input";
 import { ROLE_CHOICES } from "@/lib/roles";
 import { emailAuth, type AuthState } from "./actions";
 
@@ -59,9 +60,8 @@ export function LoginForm({ next, configured, initialMode = "signin" }: { next: 
         </label>
         <label className="block">
           <span className="text-sm font-medium text-slate">পাসওয়ার্ড</span>
-          <input
+          <PasswordInput
             name="password"
-            type="password"
             required
             minLength={8}
             autoComplete={signup ? "new-password" : "current-password"}
@@ -70,18 +70,13 @@ export function LoginForm({ next, configured, initialMode = "signin" }: { next: 
           />
         </label>
         {signup && (
-          <fieldset>
-            <legend className="text-sm font-medium text-slate">আপনি মেসে কোন দায়িত্বে আছেন?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {ROLE_CHOICES.map((r, i) => (
-                <label key={r.value} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand-50 has-[:checked]:font-semibold has-[:checked]:text-brand-600">
-                  <input type="radio" name="requested_role" value={r.value} defaultChecked={i === 0} className="accent-[#2563eb]" />
-                  {r.label}
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted">বেশিরভাগ সদস্য ‘সাধারণ সদস্য’। দায়িত্ব বেছে নিলে অ্যাডমিন অনুমোদন দেওয়ার পরই সেটি চালু হবে; পরে প্রোফাইল থেকেও বদলানোর অনুরোধ করা যাবে।</p>
-          </fieldset>
+          <label className="block">
+            <span className="text-sm font-medium text-slate">মেসে আপনার দায়িত্ব</span>
+            <select name="requested_role" defaultValue="" className="field mt-1.5 h-11">
+              {ROLE_CHOICES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+            <span className="mt-1.5 block text-xs text-muted">বেশিরভাগ সদস্য ‘সাধারণ সদস্য’। দায়িত্ব বেছে নিলে অ্যাডমিন বা মনিটর অনুমোদন দেওয়ার পরই চালু হবে।</span>
+          </label>
         )}
 
         {error && <p role="alert" className="rounded-xl bg-danger/5 px-3 py-2 text-sm text-danger">{error}</p>}

@@ -61,7 +61,7 @@ export function VoidButton({ action, id, label = "বাতিল" }: { action: 
       <button type="button" onClick={() => setOpen(true)} className="text-sm text-danger underline underline-offset-4">
         {label}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="বাতিল করুন" description="রেকর্ড মুছে যায় না; কারণসহ বাতিল হিসেবে থাকে এবং হিসাব থেকে বাদ যায়।" width="max-w-md">
+      <Modal open={open} onClose={() => setOpen(false)} title={`${label} করুন`} description="রেকর্ড মুছে যায় না; কারণসহ বাতিল হিসেবে থাকে এবং হিসাব থেকে বাদ যায়।" width="max-w-md">
         <ActionForm action={action} onSuccess={() => setOpen(false)} className="space-y-4">
           <input type="hidden" name="id" value={id} />
           <label className="block text-sm font-medium text-slate">

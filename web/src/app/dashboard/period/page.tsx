@@ -5,10 +5,12 @@ import { Loading } from "@/components/loading";
 import { Card, MonthNav, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
 import { balanceStatus } from "@/lib/calc/period";
 import { getPeriodSheet } from "@/lib/data/dashboard";
-import { getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
+import { getViewer, isManager, isTop, resolveMonth } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { monthBn, qty, taka } from "@/lib/format";
 import { ClosePanel } from "./close-panel";
+import { ActionForm, Submit } from "@/components/forms";
+import { setFixedMeals } from "./actions";
 
 export const metadata: Metadata = { title: "মাসিক হিসাব" };
 
@@ -31,9 +33,16 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
 
   const sheet = await getPeriodSheet(period);
   const supabase = await createClient();
-  const mealManagerId = supabase
-    ? (await supabase.from("billing_periods").select("meal_manager_id").eq("id", period.id).single()).data?.meal_manager_id ?? null
-    : null;
+  const [bp, settings] = supabase
+    ? await Promise.all([
+        supabase.from("billing_periods").select("meal_manager_id, min_billable_meals").eq("id", period.id).single(),
+        supabase.from("mess_settings").select("min_billable_meals").eq("id", 1).single(),
+      ])
+    : [null, null];
+  const mealManagerId = bp?.data?.meal_manager_id ?? null;
+  const defaultFixed = Number(settings?.data?.min_billable_meals ?? 14);
+  const fixed = bp?.data?.min_billable_meals == null ? defaultFixed : Number(bp.data.min_billable_meals);
+  const canSetFixed = !viewer.demo && (isTop(viewer) || mealManagerId === viewer.memberId) && (period.status === "open" || viewer.roles.includes("admin"));
   const due = sheet.members.filter((x) => x.closing < 0);
 
   return (
@@ -42,10 +51,26 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
 
       <StatGrid>
         <Stat label="মোট বাজার" value={taka(sheet.totalMarket)} icon={Coins} tone="indigo" />
-        <Stat label="মোট মিল" value={qty(sheet.totalMeals)} icon={UtensilsCrossed} hint="ন্যূনতম ১৪ ও গেস্ট সহ" />
+        <Stat label="মোট মিল" value={qty(sheet.totalMeals)} icon={UtensilsCrossed} hint={`ন্যূনতম ${qty(fixed)} ও গেস্ট সহ`} />
         <Stat label="মিল রেট" value={taka(sheet.mealRate)} icon={Scale} tone="strong" hint="মোট বাজার ÷ মোট মিল" />
         <Stat label="জনপ্রতি অতিরিক্ত" value={taka(sheet.extraPerMember)} icon={Users} hint={`${due.length} জনের টাকা বাকি`} />
       </StatGrid>
+
+      <Card title="এ মাসের নির্ধারিত মিল" description={`পুরো মাস থাকা সদস্যদের অন্তত এতগুলো মিলের টাকা দিতে হয় (সাধারণত ${qty(defaultFixed)}টি; খালা কম এলে কমানো যায়)`}>
+        {canSetFixed ? (
+          <ActionForm action={setFixedMeals} keep className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="period_id" value={period.id} />
+            <label className="block">
+              <span className="text-sm font-medium text-slate">নির্ধারিত মিল</span>
+              <input type="number" name="meals" min={0} max={31} step={0.5} defaultValue={fixed} className="field mt-1.5 w-32" />
+            </label>
+            <Submit>সংরক্ষণ করুন</Submit>
+            {fixed !== defaultFixed && <span className="pb-2 text-sm text-amber-700">এ মাসে {qty(defaultFixed)} থেকে কমিয়ে {qty(fixed)} করা হয়েছে</span>}
+          </ActionForm>
+        ) : (
+          <p className="display text-3xl font-bold text-navy">{qty(fixed)}টি মিল</p>
+        )}
+      </Card>
 
       {(isManager(viewer) || viewer.roles.includes("admin")) && <ClosePanel period={period} viewer={viewer} mealManagerId={mealManagerId} />}
 

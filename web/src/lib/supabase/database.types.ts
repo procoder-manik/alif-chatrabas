@@ -132,6 +132,7 @@ export type Database = {
           ends_on: string | null
           id: string
           meal_manager_id: string | null
+          min_billable_meals: number | null
           month: number
           needs_reclose: boolean
           rice_used_pots: number | null
@@ -146,6 +147,7 @@ export type Database = {
           ends_on?: string | null
           id?: string
           meal_manager_id?: string | null
+          min_billable_meals?: number | null
           month: number
           needs_reclose?: boolean
           rice_used_pots?: number | null
@@ -160,6 +162,7 @@ export type Database = {
           ends_on?: string | null
           id?: string
           meal_manager_id?: string | null
+          min_billable_meals?: number | null
           month?: number
           needs_reclose?: boolean
           rice_used_pots?: number | null
@@ -510,6 +513,56 @@ export type Database = {
           {
             foreignKeyName: "dev_fund_txns_recorded_by_fkey"
             columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_outbox: {
+        Row: {
+          body_html: string
+          created_at: string
+          error: string | null
+          id: string
+          kind: string
+          member_id: string | null
+          ref: string
+          request_id: number | null
+          sent_at: string | null
+          subject: string
+          to_email: string
+        }
+        Insert: {
+          body_html: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          kind: string
+          member_id?: string | null
+          ref: string
+          request_id?: number | null
+          sent_at?: string | null
+          subject: string
+          to_email: string
+        }
+        Update: {
+          body_html?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          kind?: string
+          member_id?: string | null
+          ref?: string
+          request_id?: number | null
+          sent_at?: string | null
+          subject?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_member_id_fkey"
+            columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
             referencedColumns: ["id"]
@@ -1756,6 +1809,7 @@ export type Database = {
       mess_settings: {
         Row: {
           address_bn: string
+          auto_deposit_fines: boolean
           deposit_due_amount_1: number
           deposit_due_amount_2: number
           deposit_due_day_1: number
@@ -1785,6 +1839,7 @@ export type Database = {
         }
         Insert: {
           address_bn?: string
+          auto_deposit_fines?: boolean
           deposit_due_amount_1?: number
           deposit_due_amount_2?: number
           deposit_due_day_1?: number
@@ -1814,6 +1869,7 @@ export type Database = {
         }
         Update: {
           address_bn?: string
+          auto_deposit_fines?: boolean
           deposit_due_amount_1?: number
           deposit_due_amount_2?: number
           deposit_due_day_1?: number
@@ -2445,6 +2501,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      auto_impose_deposit_fines: { Args: never; Returns: number }
       can_edit_period: { Args: { p_period: string }; Returns: boolean }
       can_manage_bills: { Args: never; Returns: boolean }
       cancel_role_request: { Args: { p_request: string }; Returns: undefined }
@@ -2497,6 +2554,14 @@ export type Database = {
         Args: { p_approve: boolean; p_from?: string; p_request: string }
         Returns: undefined
       }
+      email_status: {
+        Args: never
+        Returns: {
+          configured: boolean
+          queued: number
+          sent_7d: number
+        }[]
+      }
       generate_cleaning_schedule: {
         Args: { p_first_date: string; p_weeks?: number }
         Returns: number
@@ -2523,6 +2588,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_meal_manager_now: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
+      is_top: { Args: never; Returns: boolean }
       link_member_by_email: { Args: never; Returns: string }
       mark_cleaning_done: { Args: { p_duty: string }; Returns: undefined }
       mark_missed_duties: { Args: never; Returns: number }
@@ -2568,6 +2634,7 @@ export type Database = {
           whatsapp: string
         }[]
       }
+      member_email: { Args: { p_member: string }; Returns: string }
       min_stay_warning: {
         Args: { p_leave_on: string; p_member: string }
         Returns: string
@@ -2720,6 +2787,16 @@ export type Database = {
           status: Database["public"]["Enums"]["market_status"]
         }[]
       }
+      queue_email: {
+        Args: {
+          p_body: string
+          p_kind: string
+          p_member: string
+          p_ref: string
+          p_subject: string
+        }
+        Returns: undefined
+      }
       reopen_period: {
         Args: { p_period: string; p_reason: string }
         Returns: undefined
@@ -2745,8 +2822,13 @@ export type Database = {
         }[]
       }
       save_meal_day: { Args: { p_date: string; p_rows: Json }; Returns: number }
+      send_pending_emails: { Args: { p_limit?: number }; Returns: number }
       set_bill_image: {
         Args: { p_expense: string; p_path: string }
+        Returns: undefined
+      }
+      set_fixed_meals: {
+        Args: { p_meals: number; p_period: string }
         Returns: undefined
       }
       set_meal_manager: {

@@ -275,3 +275,10 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `mess_contacts` (owner / khala / other): admin and monitor edit; raw rows readable only by signed-in members; visitors use `public_mess_contacts()`, which hides a phone unless `show_phone`.
 - `role_requests` + `request_role`, `cancel_role_request`, `decide_role_request(request, approve, from)` (admin only). Asking grants nothing. `member_link_requests.requested_role` carries the role chosen at registration; approving the link files a role request.
 - Initial managers: monitor Manik and development manager Sagor from the 1st of the month; this month's meal manager Mujahid.
+
+## 17. Migration 0009 — monitor powers, fixed meals per month, automatic deposit fines, emails (`20261128070000_auto_fines_emails_monitor.sql`)
+
+- Order: admin > monitor > online manager > meal manager. `is_top()` = admin or monitor: appoint managers (including a new monitor), approve members and role requests, open months.
+- `billing_periods.min_billable_meals` overrides the default 14 for one month (e.g. 13 or 12 when the khala missed days); `set_fixed_meals(period, meals)` by that month's meal manager, monitor or admin. `compute_period` uses it.
+- Deposit fines (৳`fine_late_deposit`, 50): by day `deposit_due_day_1` (10) — last month's dues paid, and at least ৳`deposit_due_amount_1` (1000) on top; by day `deposit_due_day_2` (20) — max(fixed meals, meals eaten by then) × current meal rate + extra share. `auto_impose_deposit_fines()` runs nightly (pg_cron 00:30 Dhaka) and only for deadlines that passed in the last 3 days. A waived/cancelled fine is never proposed again for the same deadline. Switch off with `mess_settings.auto_deposit_fines`.
+- `email_outbox` is filled by triggers (fine imposed, month closed with dues, login linked = welcome) and sent every 15 minutes by `send_pending_emails()` through the Resend API (pg_net). Needs Vault secrets `resend_api_key`, `email_from`, optional `site_url`; until then emails wait in the outbox.

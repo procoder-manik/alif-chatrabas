@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "সদস্য" };
 
 const LEAD_ORDER: { role: string; label: string; tex: string }[] = [
   { role: "monitor", label: "মেস মনিটর", tex: "tex-blue" },
+  { role: "online_manager", label: "অনলাইন ম্যানেজার", tex: "tex-indigo" },
   { role: "meal_manager", label: "মিল ম্যানেজার (এই মাস)", tex: "tex-cyan" },
   { role: "dev_manager", label: "উন্নয়ন ম্যানেজার", tex: "tex-green" },
-  { role: "online_manager", label: "অনলাইন ম্যানেজার", tex: "tex-indigo" },
 ];
 
 async function MembersPageContent() {

@@ -4,18 +4,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/components/forms";
 import { createClient } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/data/viewer";
+import { getViewer, isTop } from "@/lib/data/viewer";
 
 const ERR: Record<string, string> = {
-  "only admin": "শুধু অ্যাডমিন দায়িত্ব বদলাতে পারেন।",
+  "only admin": "শুধু অ্যাডমিন বা মেস মনিটর দায়িত্ব বদলাতে পারেন।",
   "member not active": "এই সদস্য এখন মেসে সক্রিয় নন।",
-  "only admin can open a month": "শুধু অ্যাডমিন নতুন মাস খুলতে পারেন।",
+  "only admin can open a month": "শুধু অ্যাডমিন বা মেস মনিটর নতুন মাস খুলতে পারেন।",
 };
 const msg = (m: string) => ERR[m] ?? (m.includes("duplicate key") ? "এই মাস আগেই খোলা হয়েছে।" : m);
 
 async function admin() {
   const viewer = await getViewer();
-  if (viewer.demo || !viewer.roles.includes("admin")) return null;
+  if (viewer.demo || !isTop(viewer)) return null;
   return (await createClient())!;
 }
 

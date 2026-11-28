@@ -13,7 +13,8 @@ import { Proposals, type Proposal } from "./proposals";
 export const metadata: Metadata = { title: "জরিমানা" };
 
 const RULE_BADGE: Record<string, string> = {
-  late_deposit_1: "দেরিতে জমা", late_deposit_2: "দেরিতে জমা", missed_cleaning: "টয়লেট মিস",
+  late_deposit_1: "দেরিতে জমা", late_deposit_2: "দেরিতে জমা", deposit_prev_due: "আগের বকেয়া (১০ তারিখ)",
+  deposit_new_manager: "১০০০ জমা (১০ তারিখ)", deposit_20th: "জমা কম (২০ তারিখ)", missed_cleaning: "টয়লেট মিস",
   missed_market: "বাজার মিস", missed_meeting: "মিটিং মিস", other: "অন্যান্য",
 };
 
@@ -69,7 +70,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
         <Stat label="জরিমানা পেয়েছেন" value={`${new Set(live.map((f) => f.name)).size} জন`} icon={ShieldCheck} />
       </StatGrid>
 
-      <Card title="নিয়ম অনুযায়ী প্রস্তাবিত জরিমানা" description="দেরিতে জমা (৳৫০), বাজার মিস (৳১০০), টয়লেট মিস (৳৫০) — ম্যানেজার নিশ্চিত করলে তবেই বসবে" flush>
+      <Card title="নিয়ম অনুযায়ী প্রস্তাবিত জরিমানা" description="বাজার মিস (৳১০০), টয়লেট মিস (৳৫০) ও পুরনো জমার হিসাব — ম্যানেজার নিশ্চিত করলে তবেই বসবে। ১০ ও ২০ তারিখের জমার জরিমানা নিজে থেকেই বসে।" flush>
         {proposals.length ? (
           <Proposals items={proposals} canAct={writable} />
         ) : (
@@ -106,7 +107,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
         </Card>
       )}
 
-      <Card title="এই মাসের জরিমানা" flush>
+      <Card title="এই মাসের জরিমানা" description="কেউ ১–২ দিন আগে-পরে টাকা দিয়ে থাকলে ‘মওকুফ’ চাপুন — একই জরিমানা আর বসবে না" flush>
         {fines.length ? (
           <div className="scroll-x">
             <table className="stack data-table min-w-[42rem]">
@@ -120,7 +121,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
                     <td data-label="কারণ" className="text-slate">{f.reason}</td>
                     <td data-label="টাকা" className="text-right font-semibold tabular-nums text-danger">{taka(f.amount)}</td>
                     <td className="text-right no-underline">
-                      {f.voided ? <span className="text-xs">বাতিল: {f.voidReason}</span> : writable && <VoidButton action={voidFine} id={f.id} />}
+                      {f.voided ? <span className="text-xs">মওকুফ / বাতিল: {f.voidReason}</span> : writable && <VoidButton action={voidFine} id={f.id} label="মওকুফ" />}
                     </td>
                   </tr>
                 ))}

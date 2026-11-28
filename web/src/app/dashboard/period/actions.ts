@@ -39,3 +39,19 @@ export async function reopenMonth(_prev: ActionResult, form: FormData): Promise<
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "মাস আবার খোলা হয়েছে। সংশোধনের পর আবার Close করুন।" };
 }
+
+/** The month's fixed (minimum) meals: 14 by default, fewer when the khala missed days. */
+export async function setFixedMeals(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমোতে সংরক্ষণ হয় না।" };
+  const parsed = z
+    .object({ period_id: z.uuid(), meals: z.coerce.number().min(0, "০ থেকে ৩১").max(31, "০ থেকে ৩১").multipleOf(0.5, "½ করে দেওয়া যায়") })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("set_fixed_meals", { p_period: parsed.data.period_id, p_meals: parsed.data.meals });
+  if (error) return { error: error.message === "not allowed" ? "শুধু এই মাসের মিল ম্যানেজার, মনিটর বা অ্যাডমিন বদলাতে পারেন।" : error.message === "month closed" ? "মাস Close হয়ে গেছে।" : error.message };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/");
+  return { ok: true, message: `এ মাসের নির্ধারিত মিল এখন ${parsed.data.meals}টি` };
+}

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { CalendarPlus, Crown, History, UserCog } from "lucide-react";
+import { CalendarPlus, Crown, History, MailCheck, MailWarning, UserCog } from "lucide-react";
 import { ActionForm, Submit } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { Avatar, Badge, Card, Empty, Field, Notice, PageHeader } from "@/components/ui";
-import { getViewer } from "@/lib/data/viewer";
+import { getViewer, isTop } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, todayBD } from "@/lib/format";
 import { publicUrl } from "@/lib/media";
@@ -26,7 +26,7 @@ function nextMonth(today: string) {
 
 async function ManagersContent() {
   const viewer = await getViewer();
-  const isAdmin = viewer.roles.includes("admin");
+  const isAdmin = isTop(viewer);
   const supabase = await createClient();
   if (!supabase || viewer.demo) return <div className="space-y-6"><PageHeader title="ম্যানেজার" /><Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে দেখাবে।</Notice></div>;
   const today = todayBD();
@@ -41,6 +41,7 @@ async function ManagersContent() {
     supabase.rpc("meal_manager_suggestions", { p_year: uy, p_month: um }),
     supabase.from("role_requests").select("id, role, note, created_at, member_id").eq("status", "pending").order("created_at"),
   ]);
+  const email = isAdmin ? (await supabase.rpc("email_status")).data?.[0] : undefined;
   const people = members ?? [];
   const byId = new Map(people.map((m) => [m.id, m]));
   const nameOf = (id: string | null) => (id ? byId.get(id)?.full_name ?? "প্রাক্তন সদস্য" : null);
@@ -58,8 +59,8 @@ async function ManagersContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="ম্যানেজার" subtitle="প্রতি মাসের মিল ম্যানেজার ও অন্যান্য দায়িত্ব — অ্যাডমিন বদলাতে পারেন" />
-      {!isAdmin && <Notice>শুধু অ্যাডমিন দায়িত্ব বদলাতে পারেন; আপনি দেখতে পারবেন।</Notice>}
+      <PageHeader title="ম্যানেজার" subtitle="অ্যাডমিন → মেস মনিটর → অনলাইন ম্যানেজার → মিল ম্যানেজার — অ্যাডমিন ও মনিটর দায়িত্ব বদলাতে পারেন" />
+      {!isAdmin && <Notice>শুধু অ্যাডমিন বা মেস মনিটর দায়িত্ব বদলাতে পারেন; আপনি দেখতে পারবেন।</Notice>}
 
       {(roleRequests?.length ?? 0) > 0 && (
         <Card title="দায়িত্বের অনুরোধ" description="সদস্যরা নিবন্ধন বা প্রোফাইল থেকে যে দায়িত্ব চেয়েছেন" flush>
@@ -198,6 +199,22 @@ async function ManagersContent() {
               </ActionForm>
             ))}
           </div>
+        </Card>
+      )}
+
+      {email && (
+        <Card title="স্বয়ংক্রিয় ইমেইল" description="জরিমানা, মাস শেষের বকেয়া আর অ্যাকাউন্ট চালু হলে সদস্যরা ইমেইল পান">
+          <div className="flex flex-wrap items-center gap-3">
+            {email.configured ? <Badge tone="ok"><MailCheck className="mr-1 inline size-3.5" />চালু</Badge> : <Badge tone="warn"><MailWarning className="mr-1 inline size-3.5" />এখনো চালু হয়নি</Badge>}
+            <span className="text-sm text-slate">পাঠানোর অপেক্ষায় {email.queued}টি · গত ৭ দিনে পাঠানো {email.sent_7d}টি</span>
+          </div>
+          {!email.configured && (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-slate">
+              <li>resend.com-এ বিনামূল্যে অ্যাকাউন্ট খুলে নিজের ডোমেইন যাচাই করুন এবং একটি API key তৈরি করুন।</li>
+              <li>Supabase ড্যাশবোর্ড → Project Settings → Vault-এ তিনটি secret যোগ করুন: <code>resend_api_key</code>, <code>email_from</code> (যেমন: আলিফ ছাত্রাবাস &lt;no-reply@আপনার-ডোমেইন&gt;), আর <code>site_url</code> (ওয়েবসাইটের ঠিকানা)।</li>
+              <li>এরপর প্রতি ১৫ মিনিটে জমে থাকা ইমেইল নিজে থেকেই চলে যাবে — তার আগের ইমেইলগুলোও অপেক্ষায় থাকে, হারায় না।</li>
+            </ol>
+          )}
         </Card>
       )}
 

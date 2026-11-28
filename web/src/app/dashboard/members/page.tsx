@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Droplet, IdCard, Link2, UserCheck, Users } from "lucide-react";
 import { Loading } from "@/components/loading";
 import { Avatar, Badge, Card, Empty, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
-import { getViewer, isManager } from "@/lib/data/viewer";
+import { getViewer, isManager, isTop } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/media";
 import { LinkDecision } from "./link-buttons";
@@ -20,6 +20,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", { timeZon
 async function MembersContent() {
   const viewer = await getViewer();
   const admin = viewer.roles.includes("admin");
+  const top = isTop(viewer);
   if (!isManager(viewer)) return <Notice>এই পাতা শুধু ম্যানেজারদের জন্য।</Notice>;
   const supabase = await createClient();
   if (!supabase || viewer.demo) return <div className="space-y-6"><PageHeader title="সদস্য" /><Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে সদস্য তালিকা দেখাবে।</Notice></div>;
@@ -70,7 +71,7 @@ async function MembersContent() {
                   {r.requested_role && <p className="mt-1"><Badge tone="ink">দায়িত্ব চেয়েছেন: {ROLE_ASK[r.requested_role]}</Badge> <span className="text-xs text-muted">— অনুমোদনের পর ‘ম্যানেজার’ পাতায় আলাদা করে সিদ্ধান্ত দিন</span></p>}
                   {r.note && <p className="mt-1 text-sm text-slate">“{r.note}”</p>}
                 </div>
-                {admin ? <LinkDecision id={r.id} /> : <Badge tone="warn">অ্যাডমিনের অনুমোদন লাগবে</Badge>}
+                {top ? <LinkDecision id={r.id} /> : <Badge tone="warn">অ্যাডমিন বা মনিটরের অনুমোদন লাগবে</Badge>}
               </li>
             ))}
           </ul>

@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/components/forms";
 import { createClient } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/data/viewer";
+import { getViewer, isTop } from "@/lib/data/viewer";
 
 export async function decideLink(id: string, approve: boolean): Promise<ActionResult> {
   const viewer = await getViewer();
-  if (viewer.demo || !viewer.roles.includes("admin")) return { error: "শুধু অ্যাডমিন অনুমোদন দিতে পারেন।" };
+  if (viewer.demo || !isTop(viewer)) return { error: "শুধু অ্যাডমিন বা মেস মনিটর অনুমোদন দিতে পারেন।" };
   const supabase = (await createClient())!;
   const { error } = await supabase.rpc("decide_member_link", { p_request: id, p_approve: approve });
   if (error) return { error: error.message === "profile already linked" ? "এই প্রোফাইল ইতোমধ্যে অন্য লগইনের সঙ্গে যুক্ত।" : error.message };

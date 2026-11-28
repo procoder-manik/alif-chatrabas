@@ -77,3 +77,6 @@ export function canWrite(v: Viewer, p: Period | null) {
   if (v.roles.includes("admin")) return true;
   return isManager(v) && p.status === "open";
 }
+
+/** Admin or mess monitor: can appoint managers, approve members and open months (DB: is_top()). */
+export const isTop = (v: Viewer) => v.roles.includes("admin") || v.roles.includes("monitor");
