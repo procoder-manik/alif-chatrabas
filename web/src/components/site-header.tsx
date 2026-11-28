@@ -40,7 +40,9 @@ function useSignedIn() {
   return signedIn;
 }
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+/** True on that page or below it — "/dashboard/me" must not match "/dashboard/meals". */
+export const onPath = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : onPath(path, href));
 
 /** Uploaded logo (dashboard → ওয়েবসাইট ও যোগাযোগ) or a gradient icon; the name with a gradient accent. */
 export function LogoMark({ src, className = "size-10 rounded-2xl" }: { src?: string | null; className?: string }) {

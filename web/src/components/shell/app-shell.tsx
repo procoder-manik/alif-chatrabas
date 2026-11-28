@@ -13,7 +13,7 @@ import {
 import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
 import { Submit } from "@/components/forms";
-import { BottomBar, LogoMark } from "@/components/site-header";
+import { BottomBar, LogoMark, onPath } from "@/components/site-header";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard, profile: UserRound, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
@@ -113,7 +113,7 @@ function Sidebar({
 }) {
   const pathname = usePathname();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
-  const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/dashboard" ? pathname === href : onPath(pathname, href));
 
   return (
     <div className="flex h-full flex-col bg-navy-900 bg-[radial-gradient(120%_60%_at_0%_0%,rgb(37_99_235/0.25),transparent_60%)] text-white">
@@ -281,7 +281,7 @@ function breadcrumb(nav: NavGroup[], pathname: string) {
   for (const g of nav) {
     const item = [...g.items]
       .sort((a, b) => b.href.length - a.href.length)
-      .find((i) => (i.href === "/dashboard" ? pathname === i.href : pathname.startsWith(i.href)));
+      .find((i) => (i.href === "/dashboard" ? pathname === i.href : onPath(pathname, i.href)));
     if (item) return { group: g.label, label: item.label };
   }
   return { group: "ড্যাশবোর্ড", label: "" };
@@ -442,7 +442,7 @@ function DashboardTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: b
   return (
     <BottomBar
       items={[
-        ...tabs.map((t) => ({ key: t.href, href: t.href, label: t.label, icon: t.icon, active: !menuOpen && path.startsWith(t.href) })),
+        ...tabs.map((t) => ({ key: t.href, href: t.href, label: t.label, icon: t.icon, active: !menuOpen && onPath(path, t.href) })),
         { key: "menu", label: "মেনু", icon: Menu, active: menuOpen, onClick: onMenu, expanded: menuOpen },
       ]}
     />
