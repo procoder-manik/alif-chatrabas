@@ -9,6 +9,8 @@ import { addExpense, voidExpense } from "./actions";
 import { PaidButton } from "./paid-button";
 import { BillUpload } from "./bill-upload";
 import { publicUrl } from "@/lib/media";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 
 /** Utility bills live on the "বিদ্যুৎ ও বিল" page; everything else on "অন্যান্য খরচ". */
 export const UTILITY_CODES = ["electricity", "gas", "water", "wifi"];
@@ -128,6 +130,8 @@ export async function ExpensesView({
         </Card>
       </div>
 
+      <PrintActions target="expenses" fileName={`khoroch-${year}-${String(month).padStart(2, "0")}`} />
+      <PrintSheet id="expenses" title="অতিরিক্ত খরচ" subtitle={`${monthBn(month)} ${year}`}>
       <Card title="সব খরচ" flush>
         {rows.length ? (
           <div className="scroll-x">
@@ -172,6 +176,7 @@ export async function ExpensesView({
           <div className="p-5"><Empty icon={Receipt} title="এই মাসে কোনো খরচ লেখা হয়নি" /></div>
         )}
       </Card>
+      </PrintSheet>
     </div>
   );
 }

@@ -10,8 +10,8 @@ type Action = (prev: ActionResult, form: FormData) => Promise<ActionResult>;
 export function Submit({ children, pendingText = "সংরক্ষণ হচ্ছে…", className = "btn-primary" }: { children: React.ReactNode; pendingText?: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={className}>
-      {pending ? pendingText : children}
+    <button type="submit" disabled={pending} aria-busy={pending} className={className}>
+      {pending ? <><span className="spinner" aria-hidden /> {pendingText}</> : children}
     </button>
   );
 }

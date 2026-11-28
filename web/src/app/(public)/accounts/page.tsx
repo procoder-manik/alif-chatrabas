@@ -9,6 +9,7 @@ import { getViewer, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka } from "@/lib/format";
 import { publicUrl } from "@/lib/media";
 import { Tabs } from "./tabs";
+import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "খরচের হিসাব" };
 
@@ -30,7 +31,7 @@ async function AccountsContent({ searchParams }: { searchParams: Promise<{ m?: s
     </nav>
   );
   const head = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
       <div>
         <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-600"><Lock className="size-3.5" /> শুধু সদস্যদের জন্য</p>
         <h1 className="display mt-1 text-4xl font-extrabold text-ink sm:text-5xl">খরচের হিসাব</h1>
@@ -260,15 +261,26 @@ async function AccountsContent({ searchParams }: { searchParams: Promise<{ m?: s
       {head}
       <div className="mt-8">
         <Tabs
-          tabs={[
-            { key: "summary", label: "সারসংক্ষেপ", content: summary },
-            { key: "khata", label: "খাতা (সবার হিসাব)", content: khata },
-            { key: "expenses", label: "খাত অনুযায়ী খরচ", content: expensesPanel },
-            { key: "market", label: "বাজার", content: marketPanel },
-            { key: "fines", label: "জরিমানা", content: finesPanel },
-            { key: "rent", label: "রুম ভাড়া", content: rentPanel },
-            { key: "trend", label: "মাসভিত্তিক", content: trendPanel },
-          ]}
+          print={`hisab-${year}-${String(month).padStart(2, "0")}`}
+          tabs={(
+            [
+              ["summary", "সারসংক্ষেপ", summary],
+              ["khata", "খাতা (সবার হিসাব)", khata],
+              ["expenses", "খাত অনুযায়ী খরচ", expensesPanel],
+              ["market", "বাজার", marketPanel],
+              ["fines", "জরিমানা", finesPanel],
+              ["rent", "রুম ভাড়া", rentPanel],
+              ["trend", "মাসভিত্তিক", trendPanel],
+            ] as const
+          ).map(([key, label, content]) => ({
+            key,
+            label,
+            content: (
+              <PrintSheet id={`print-${key}`} title={`খরচের হিসাব — ${label}`} subtitle={`${monthBn(month)} ${year}`}>
+                {content}
+              </PrintSheet>
+            ),
+          }))}
         />
       </div>
     </main>

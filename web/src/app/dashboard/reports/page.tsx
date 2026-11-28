@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Download, Gavel, Scale, ShoppingBasket, Wallet } from "lucide-react";
 import { Loading } from "@/components/loading";
-import { PrintButton } from "@/components/print-button";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 import { Badge, Card, Empty, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
 import { getPeriodSheet } from "@/lib/data/dashboard";
 import { getViewer, isManager, type Period } from "@/lib/data/viewer";
@@ -53,7 +54,7 @@ async function ReportsContent() {
   return (
     <div className="space-y-6">
       <PageHeader title="রিপোর্ট" subtitle="শেষ ১২ মাসের মাসিক হিসাব এক জায়গায় — CSV নামান বা প্রিন্ট করুন">
-        <PrintButton />
+        <PrintActions target="reports" fileName="masik-report" />
       </PageHeader>
 
       <StatGrid>
@@ -63,6 +64,7 @@ async function ReportsContent() {
         <Stat label="এ মাসের জরিমানা" value={latest ? taka(latest.fines) : "—"} icon={Gavel} />
       </StatGrid>
 
+      <PrintSheet id="reports" title="মাসিক হিসাবের রিপোর্ট" subtitle="শেষ ১২ মাস">
       <Card title="মাসভিত্তিক সারাংশ" flush>
         {rows.length ? (
           <div className="scroll-x">
@@ -105,6 +107,7 @@ async function ReportsContent() {
           <div className="p-5"><Empty title="এখনো কোনো মাস খোলা হয়নি" /></div>
         )}
       </Card>
+      </PrintSheet>
       <p className="text-xs text-muted print:hidden">প্রতিটি মাসের সদস্যভিত্তিক বিস্তারিত ‘মাসিক হিসাব’ ও ‘ইনভয়েস’ পাতায়; সবার জন্য খোলা খাতা ওয়েবসাইটের ‘খরচের হিসাব’ পাতায়।</p>
     </div>
   );

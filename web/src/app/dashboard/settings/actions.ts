@@ -64,3 +64,13 @@ export async function setLogo(path: string | null): Promise<ActionResult> {
   refreshSite();
   return { ok: true, message: path ? "লোগো বদলানো হয়েছে" : "লোগো সরানো হয়েছে" };
 }
+
+/** Loading screen: show a line of Allah's names, or a plain "please wait". */
+export async function setLoaderNames(on: boolean): Promise<ActionResult> {
+  const supabase = await top();
+  if (!supabase) return { error: "শুধু অ্যাডমিন বা মেস মনিটর।" };
+  const { error } = await supabase.rpc("set_loader_names", { p_on: on });
+  if (error) return { error: error.message };
+  refreshSite();
+  return { ok: true, message: on ? "লোডিংয়ে আল্লাহর গুণবাচক নাম দেখাবে" : "লোডিংয়ে সাধারণ লেখা দেখাবে" };
+}

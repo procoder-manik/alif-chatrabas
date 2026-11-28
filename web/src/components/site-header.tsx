@@ -126,10 +126,12 @@ export function MobileTabBar() {
           <Link
             href="/contact"
             aria-current={contactActive ? "page" : undefined}
-            className="-mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
+            className="group -mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
           >
-            <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition active:scale-95 ${contactActive ? "scale-105" : ""}`}>
-              <Phone className="size-6" aria-hidden />
+            <span className="wave flex size-14 rounded-full">
+              <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition duration-150 group-active:scale-90 ${contactActive ? "scale-105" : ""}`}>
+                <Phone className="size-6" aria-hidden />
+              </span>
             </span>
             <span className={contactActive ? "text-brand-600" : "text-ink-soft"}>যোগাযোগ</span>
           </Link>
@@ -153,7 +155,7 @@ export function MobileTabBar() {
 
 export function TabLink({ href, label, icon, active }: { href: string; label: string; icon: typeof Home; active: boolean }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className="flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium">
+    <Link href={href} aria-current={active ? "page" : undefined} className="tap flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium transition duration-150">
       <TabIcon icon={icon} active={active} />
       <span className={active ? "font-semibold text-brand-600" : "text-muted"}>{label}</span>
     </Link>

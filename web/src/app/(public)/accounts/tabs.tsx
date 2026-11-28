@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { PrintActions } from "@/components/print-actions";
 
 /** Simple tab strip: all panels are rendered on the server, only one is shown at a time. */
-export function Tabs({ tabs }: { tabs: { key: string; label: string; content: React.ReactNode }[] }) {
+export function Tabs({ tabs, print }: { tabs: { key: string; label: string; content: React.ReactNode }[]; print?: string }) {
   const [active, setActive] = useState(tabs[0]?.key);
   return (
     <div>
-      <div role="tablist" aria-label="হিসাবের ভাগ" className="scroll-x -mx-4 flex gap-2 px-4 pb-1">
+      <div role="tablist" aria-label="হিসাবের ভাগ" className="print:hidden scroll-x -mx-4 flex gap-2 px-4 pb-1">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -25,6 +26,7 @@ export function Tabs({ tabs }: { tabs: { key: string; label: string; content: Re
           </button>
         ))}
       </div>
+      {print && active && <PrintActions target={`print-${active}`} fileName={`${print}-${active}`} className="mt-4" />}
       {tabs.map((t) => (
         <div key={t.key} role="tabpanel" hidden={active !== t.key} className="mt-5">
           {t.content}

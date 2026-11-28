@@ -9,7 +9,7 @@ import { balanceStatus } from "@/lib/calc/period";
 import { getViewer } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { monthBn, qty, taka } from "@/lib/format";
-import { PrintButton } from "./print-button";
+import { PrintActions } from "@/components/print-actions";
 
 export const metadata: Metadata = { title: "ইনভয়েস" };
 
@@ -53,11 +53,11 @@ async function InvoiceContent({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between print:hidden">
         <Link href={`/dashboard/invoices?m=${p.year}-${String(p.month).padStart(2, "0")}`} className="btn-ghost -ml-3"><ArrowLeft className="size-4" /> সব ইনভয়েস</Link>
-        <PrintButton />
+        <PrintActions target="invoice" fileName={`invoice-${p.year}-${String(p.month).padStart(2, "0")}`} />
       </div>
       {!st.is_current && <Notice>এটি পুরোনো সংস্করণ। পরে মাসটি সংশোধন করে নতুন ইনভয়েস তৈরি হয়েছে।</Notice>}
 
-      <article className="panel mx-auto max-w-3xl p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
+      <article id="invoice" className="panel mx-auto max-w-3xl p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div>
             <p className="display text-2xl font-extrabold text-navy">আলিফ ছাত্রাবাস</p>

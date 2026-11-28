@@ -1846,6 +1846,7 @@ export type Database = {
           rent_fine_auto: boolean
           rent_tracking_from: string
           room_rent_enabled: boolean
+          show_allah_names: boolean
           slot_meal_value: number
           updated_at: string
           use_bangla_digits: boolean
@@ -1883,6 +1884,7 @@ export type Database = {
           rent_fine_auto?: boolean
           rent_tracking_from?: string
           room_rent_enabled?: boolean
+          show_allah_names?: boolean
           slot_meal_value?: number
           updated_at?: string
           use_bangla_digits?: boolean
@@ -1920,6 +1922,7 @@ export type Database = {
           rent_fine_auto?: boolean
           rent_tracking_from?: string
           room_rent_enabled?: boolean
+          show_allah_names?: boolean
           slot_meal_value?: number
           updated_at?: string
           use_bangla_digits?: boolean
@@ -2943,6 +2946,7 @@ export type Database = {
           map_url: string
           name_bn: string
           numbers: Json
+          show_allah_names: boolean
         }[]
       }
       public_ticker: {
@@ -3078,6 +3082,7 @@ export type Database = {
         Args: { p_meals: number; p_period: string }
         Returns: undefined
       }
+      set_loader_names: { Args: { p_on: boolean }; Returns: undefined }
       set_meal_manager: {
         Args: { p_member: string; p_period: string }
         Returns: undefined
@@ -3128,6 +3133,15 @@ export type Database = {
           p_numbers: Json
         }
         Returns: undefined
+      }
+      viewer_context: {
+        Args: never
+        Returns: {
+          full_name: string
+          member_id: string
+          photo_path: string
+          roles: string[]
+        }[]
       }
       void_rent_payment: {
         Args: { p_id: string; p_reason: string }

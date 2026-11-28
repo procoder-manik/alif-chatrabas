@@ -8,7 +8,7 @@ import { Field } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { extOf, shrinkImage } from "@/lib/image-resize";
 import type { ContactNumber } from "@/lib/data/public";
-import { saveSiteInfo, setLogo } from "./actions";
+import { saveSiteInfo, setLoaderNames, setLogo } from "./actions";
 
 export function LogoUploader({ url }: { url: string | null }) {
   const router = useRouter();
@@ -110,5 +110,40 @@ export function SiteInfoForm({ address, location, mapUrl, numbers }: { address: 
       </fieldset>
       <Submit>সংরক্ষণ করুন</Submit>
     </ActionForm>
+  );
+}
+
+export function LoaderNamesToggle({ on }: { on: boolean }) {
+  const [value, setValue] = useState(on);
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
+  const flip = () => {
+    const next = !value;
+    setValue(next);
+    start(async () => {
+      const r = await setLoaderNames(next);
+      if (r.error) setValue(!next);
+      setMsg({ ok: !r.error, text: r.error ?? r.message ?? "" });
+    });
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-xl text-sm text-ink-soft">
+        চালু থাকলে পাতা খোলার সময় প্রতিবার আল্লাহর একটি গুণবাচক নাম বা জিকির দেখাবে (যেমন: আর-রহমান — পরম দয়ালু)।
+        বন্ধ করলে শুধু “একটু অপেক্ষা করুন…” লেখা দেখাবে।
+        {msg && <p className={`mt-2 font-medium ${msg.ok ? "text-emerald-700" : "text-danger"}`}>{msg.text}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={value}
+        aria-label="লোডিংয়ে আল্লাহর গুণবাচক নাম"
+        disabled={pending}
+        onClick={flip}
+        className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${value ? "bg-brand" : "bg-line"} disabled:opacity-60`}
+      >
+        <span className={`inline-block size-6 rounded-full bg-white shadow transition-transform ${value ? "translate-x-7" : "translate-x-1"}`} />
+      </button>
+    </div>
   );
 }

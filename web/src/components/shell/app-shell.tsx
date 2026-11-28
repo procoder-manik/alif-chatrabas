@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
+import { Submit } from "@/components/forms";
 import { LogoMark, TabIcon, TabLink } from "@/components/site-header";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
@@ -405,9 +406,9 @@ function ProfileMenu({ user }: { user: ShellUser }) {
           </Link>
           {!user.demo && (
             <form action={signOut} className="border-t border-line">
-              <button className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-danger/5">
+              <Submit pendingText="বের হচ্ছেন…" className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-danger/5 disabled:opacity-70">
                 <LogOut className="size-4" /> লগআউট
-              </button>
+              </Submit>
             </form>
           )}
         </div>

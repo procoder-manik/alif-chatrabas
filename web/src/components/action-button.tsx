@@ -34,7 +34,8 @@ export function ActionButton({
     });
   return (
     <>
-      <button type="button" disabled={pending} title={title} onClick={() => (confirm ? setAsk(true) : go())} className={className}>
+      <button type="button" disabled={pending} title={title} onClick={() => (confirm ? setAsk(true) : go())} aria-busy={pending} className={className}>
+        {pending && !ask ? <span className="spinner" aria-hidden /> : null}
         {children}
       </button>
       {err && !ask && <span role="alert" className="text-xs text-danger">{err}</span>}
@@ -44,7 +45,7 @@ export function ActionButton({
           {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" onClick={() => setAsk(false)} className="btn-outline">ফিরে যান</button>
-            <button type="button" disabled={pending} onClick={go} className="btn-primary bg-danger hover:bg-danger/90">{confirmLabel}</button>
+            <button type="button" disabled={pending} onClick={go} className="btn-primary bg-danger hover:bg-danger/90">{pending && <span className="spinner" aria-hidden />}{confirmLabel}</button>
           </div>
         </Modal>
       )}

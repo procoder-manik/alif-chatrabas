@@ -83,7 +83,7 @@ export function LoginForm({ next, configured, initialMode = "signin" }: { next: 
         {state.info && <p role="status" className="rounded-xl bg-emerald/10 px-3 py-2 text-sm text-emerald-600">{state.info}</p>}
 
         <button type="submit" disabled={pending} className="btn-primary h-12 w-full text-base">
-          {pending ? "অপেক্ষা করুন…" : signup ? "অ্যাকাউন্ট খুলুন" : "লগইন করুন"}
+          {pending ? <><span className="spinner" aria-hidden /> {signup ? "অ্যাকাউন্ট খোলা হচ্ছে…" : "লগইন হচ্ছে…"}</> : signup ? "অ্যাকাউন্ট খুলুন" : "লগইন করুন"}
         </button>
       </form>
 

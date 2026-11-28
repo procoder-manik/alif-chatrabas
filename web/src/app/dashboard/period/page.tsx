@@ -11,6 +11,8 @@ import { monthBn, qty, taka } from "@/lib/format";
 import { ClosePanel } from "./close-panel";
 import { ActionForm, Submit } from "@/components/forms";
 import { setFixedMeals } from "./actions";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "মাসিক হিসাব" };
 
@@ -74,6 +76,8 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
 
       {(isManager(viewer) || viewer.roles.includes("admin")) && <ClosePanel period={period} viewer={viewer} mealManagerId={mealManagerId} />}
 
+      <PrintActions target="period" fileName={`masik-hisab-${year}-${String(month).padStart(2, "0")}`} />
+      <PrintSheet id="period" title="মাসিক হিসাব — সবার" subtitle={`${monthBn(month)} ${year}`}>
       <Card title="সবার হিসাব" description={`Rounding পার্থক্য ${taka(sheet.roundingDifference)} (লুকানো হয়নি)`} flush>
         <div className="scroll-x">
           <table className="data-table min-w-[64rem] text-right tabular-nums">
@@ -111,6 +115,7 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
           </table>
         </div>
       </Card>
+      </PrintSheet>
     </div>
   );
 }

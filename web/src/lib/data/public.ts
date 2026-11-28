@@ -234,6 +234,8 @@ export async function getMessContacts(): Promise<MessContact[]> {
 export type ContactNumber = { label: string; number: string; whatsapp?: boolean; public?: boolean };
 export type SiteInfo = {
   name: string; address: string | null; location: string | null; mapUrl: string | null; logo: string | null; numbers: ContactNumber[];
+  /** loading screen shows a line of Allah's names (admin can turn off) */
+  showAllahNames: boolean;
 };
 
 /** Address, map, logo and the contact numbers marked public — edited on the dashboard settings page. */
@@ -241,7 +243,7 @@ export async function getSiteInfo(): Promise<SiteInfo> {
   "use cache";
   cacheLife("minutes");
   cacheTag("public");
-  const fallback: SiteInfo = { name: "আলিফ ছাত্রাবাস", address: "মির্জাপুর, দিনাজপুর", location: null, mapUrl: null, logo: null, numbers: [] };
+  const fallback: SiteInfo = { name: "আলিফ ছাত্রাবাস", address: "মির্জাপুর, দিনাজপুর", location: null, mapUrl: null, logo: null, numbers: [], showAllahNames: true };
   const supabase = createAnonClient();
   if (!supabase) return fallback;
   const { data } = await supabase.rpc("public_site_info").maybeSingle();
@@ -253,6 +255,7 @@ export async function getSiteInfo(): Promise<SiteInfo> {
     mapUrl: data.map_url,
     logo: data.logo_path,
     numbers: Array.isArray(data.numbers) ? (data.numbers as ContactNumber[]).filter((n) => n?.number) : [],
+    showAllahNames: data.show_allah_names ?? true,
   };
 }
 

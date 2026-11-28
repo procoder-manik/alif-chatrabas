@@ -6,8 +6,10 @@ import { Badge, Card, Empty, Field, MonthNav, Notice, PageHeader, Stat, StatGrid
 import { DEMO_MEMBERS } from "@/lib/data/dashboard";
 import { canWrite, getViewer, resolveMonth } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
-import { dateBn, qty, taka, todayBD } from "@/lib/format";
+import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { addDeposit, voidDeposit } from "./actions";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "জমা" };
 
@@ -102,6 +104,8 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
         </Card>
       )}
 
+      <PrintActions target="deposits" fileName={`joma-${year}-${String(month).padStart(2, "0")}`} />
+      <PrintSheet id="deposits" title="জমার তালিকা" subtitle={`${monthBn(month)} ${year}`}>
       <Card title="এই মাসের জমা">
         {rows.length === 0 ? (
           <Empty>এই মাসে এখনো কোনো জমা লেখা হয়নি।</Empty>
@@ -138,6 +142,7 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
           </div>
         )}
       </Card>
+      </PrintSheet>
     </main>
   );
 }

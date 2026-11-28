@@ -6,7 +6,7 @@ import { getViewer, isTop } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/media";
 import type { ContactNumber } from "@/lib/data/public";
-import { LogoUploader, SiteInfoForm } from "./site-forms";
+import { LoaderNamesToggle, LogoUploader, SiteInfoForm } from "./site-forms";
 
 export const metadata: Metadata = { title: "ওয়েবসাইট ও যোগাযোগ" };
 
@@ -16,7 +16,7 @@ async function SettingsContent() {
   if (!isTop(viewer)) return <div className="space-y-6">{header}<Notice>শুধু অ্যাডমিন বা মেস মনিটর বদলাতে পারেন।</Notice></div>;
   const supabase = await createClient();
   if (!supabase || viewer.demo) return <div className="space-y-6">{header}<Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে দেখাবে।</Notice></div>;
-  const { data: s } = await supabase.from("mess_settings").select("address_bn, location_text, map_url, logo_path, contact_numbers").eq("id", 1).single();
+  const { data: s } = await supabase.from("mess_settings").select("address_bn, location_text, map_url, logo_path, contact_numbers, show_allah_names").eq("id", 1).single();
 
   return (
     <div className="space-y-6">
@@ -31,6 +31,9 @@ async function SettingsContent() {
           mapUrl={s?.map_url ?? ""}
           numbers={Array.isArray(s?.contact_numbers) ? (s.contact_numbers as ContactNumber[]) : []}
         />
+      </Card>
+      <Card title="লোডিং পাতা" description="পাতা খোলার সময় যা দেখাবে">
+        <LoaderNamesToggle on={s?.show_allah_names ?? true} />
       </Card>
     </div>
   );

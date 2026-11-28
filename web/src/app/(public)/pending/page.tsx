@@ -87,7 +87,7 @@ async function PendingContent() {
       </section>
 
       <form action={signOut} className="mt-8">
-        <button className="btn-outline">লগআউট</button>
+        <Submit className="btn-outline" pendingText="বের হচ্ছেন…">লগআউট</Submit>
       </form>
     </main>
   );

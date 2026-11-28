@@ -30,17 +30,14 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const supabase = await createClient();
   if (!supabase) return DEMO_VIEWER;
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/login");
+  // The proxy has already refreshed the session; verify the token locally, then one database call.
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect("/login");
 
-  const { data: memberId } = await supabase.rpc("link_member_by_email");
-  if (!memberId) redirect("/pending");
-
-  const [{ data: member }, { data: roles }] = await Promise.all([
-    supabase.from("members").select("full_name, photo_path").eq("id", memberId).single(),
-    supabase.rpc("my_roles"),
-  ]);
-  return { demo: false, memberId, name: member?.full_name ?? "", photo: member?.photo_path ?? null, roles: (roles ?? []) as Role[] };
+  const { data: me } = await supabase.rpc("viewer_context").maybeSingle();
+  if (!me) redirect("/login");
+  if (!me.member_id) redirect("/pending");
+  return { demo: false, memberId: me.member_id, name: me.full_name ?? "", photo: me.photo_path ?? null, roles: (me.roles ?? []) as Role[] };
 });
 
 export const getCurrentPeriod = cache(async (day?: string): Promise<Period | null> => {

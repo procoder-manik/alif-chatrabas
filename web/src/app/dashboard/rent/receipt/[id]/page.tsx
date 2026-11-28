@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck } from "lucide-react";
 import { Loading } from "@/components/loading";
-import { PrintButton } from "@/components/print-button";
+import { PrintActions } from "@/components/print-actions";
 import { LogoMark } from "@/components/site-header";
 import { getSiteInfo } from "@/lib/data/public";
 import { getViewer, isTop } from "@/lib/data/viewer";
@@ -40,10 +40,10 @@ async function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={isTop(viewer) ? "/dashboard/rent" : "/dashboard/me"} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-navy"><ArrowLeft className="size-4" /> ফিরে যান</Link>
-        <PrintButton label="প্রিন্ট / PDF সেভ" />
+        <PrintActions target="rent-receipt" fileName={`rosid-${no}`} />
       </div>
 
-      <article className="mx-auto max-w-xl overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[var(--shadow-soft)] print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+      <article id="rent-receipt" className="mx-auto max-w-xl overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[var(--shadow-soft)] print:max-w-none print:rounded-none print:border-0 print:shadow-none">
         <div className="tex tex-blue flex items-center justify-between gap-4 px-7 py-6">
           <div className="flex items-center gap-3">
             <LogoMark src={publicUrl("gallery", site.logo)} className="size-12 rounded-2xl ring-2 ring-white/40" />

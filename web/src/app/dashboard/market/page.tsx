@@ -4,6 +4,8 @@ import Link from "next/link";
 import { CalendarClock, CalendarRange, ClipboardList, Coins, ShoppingBasket, Store, Trash2 } from "lucide-react";
 import { ActionForm, Submit } from "@/components/forms";
 import { Loading } from "@/components/loading";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 import { Avatar, Badge, Card, Empty, Field, MonthNav, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
 import { getActiveMembers, getMarketDays, getTrashedDays, MARKET_STATUS } from "@/lib/data/market";
 import { canWrite, getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
@@ -40,6 +42,37 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
   return (
     <div className="space-y-6">
       {header}
+      {days.length > 0 && <PrintActions target="market-schedule" fileName={`bazar-talika-${year}-${String(month).padStart(2, "0")}`} />}
+
+      <PrintSheet id="market-schedule" title="মাসের বাজার তালিকা" subtitle={`${monthBn(month)} ${year}`} className="print-only">
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th className="w-10">#</th><th>তারিখ</th><th>বাজারকারী</th><th className="num">মিল (দুপুর / রাত)</th>
+              <th className="num">খরচ</th><th>অবস্থা</th>
+            </tr>
+          </thead>
+          <tbody>
+            {days.filter((d) => d.status !== "cancelled").map((d, i) => (
+              <tr key={d.id}>
+                <td>{i + 1}</td>
+                <td className="whitespace-nowrap font-semibold">{dateBn(d.date, true)}</td>
+                <td>{d.shoppers.map((s) => s.name).join(", ")}</td>
+                <td className="num">{d.lunchMeals ?? "—"} / {d.nightMeals ?? "—"}</td>
+                <td className="num">{d.actual == null ? "" : taka(d.actual)}</td>
+                <td>{MARKET_STATUS[d.status].label}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th colSpan={4} className="num">মোট বাজার খরচ ({counted.length} দিন)</th><td className="num">{taka(total)}</td><td /></tr>
+          </tfoot>
+        </table>
+        <h3 className="print-keep mt-6 mb-2 text-sm font-bold text-navy">কে কয়টা বাজার করছেন (সম্পন্ন / মোট)</h3>
+        <p className="print-keep text-sm leading-7">
+          {perPerson.map((p) => `${p.name} ${p.done}/${p.total}`).join(" · ")}
+        </p>
+      </PrintSheet>
 
       <StatGrid>
         <Stat label="মোট বাজার খরচ" value={taka(total)} icon={Coins} tone="strong" hint="সম্পন্ন ও অনুমোদিত বাজার" />

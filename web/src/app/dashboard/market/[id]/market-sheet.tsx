@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CheckCircle2, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { CheckCircle2, Plus, Save, Trash2 } from "lucide-react";
 import { saveMarketSheet } from "../actions";
 
 export type SheetRow = {
@@ -23,12 +23,16 @@ export function MarketSheet({
   editable,
   canComplete,
   advance,
+  approval,
+  approved,
 }: {
   dayId: string;
   initial: SheetRow[];
   editable: boolean;
   canComplete: boolean;
   advance: number | null;
+  approval: string;
+  approved: boolean;
 }) {
   const [rows, setRows] = useState(initial);
   const [onlyBought, setOnlyBought] = useState(!editable);
@@ -96,13 +100,53 @@ export function MarketSheet({
               <Plus className="size-4" /> নতুন আইটেম
             </button>
           )}
-          <button type="button" onClick={() => window.print()} className="chip">
-            <Printer className="size-4" /> প্রিন্ট
-          </button>
         </div>
       </div>
 
-      <div className="panel scroll-x">
+      {/* Paper / PDF: only what was bought, read-only */}
+      <div className="print-only">
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th className="w-10">#</th>
+              <th>দ্রব্যের নাম</th>
+              <th className="num">পরিমাণ</th>
+              <th className="num">দর (৳)</th>
+              <th className="num">মূল্য (৳)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows
+              .filter((r) => (toNum(r.amount) ?? 0) > 0 || (toNum(r.qty) ?? 0) > 0)
+              .map((r, i) => (
+                <tr key={r.key}>
+                  <td>{i + 1}</td>
+                  <td className="font-medium">{r.name}</td>
+                  <td className="num">{r.qty ? `${r.qty} ${r.unit}` : ""}</td>
+                  <td className="num">{r.rate}</td>
+                  <td className="num font-semibold">{r.amount ? money(Number(r.amount)) : ""}</td>
+                </tr>
+              ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colSpan={4} className="num">সর্বমোট বাজার</th>
+              <td className="num text-base">{money(total)}</td>
+            </tr>
+            {advance != null && (
+              <tr>
+                <th colSpan={4} className="num">অগ্রিম {money(advance)} — {advance - total >= 0 ? "ফেরত দেবেন" : "বাজারকারী পাবেন"}</th>
+                <td className="num">{money(Math.abs(advance - total))}</td>
+              </tr>
+            )}
+          </tfoot>
+        </table>
+        <p className={`print-keep mt-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${approved ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+          {approved ? "✔" : "⏳"} ম্যানেজারের অনুমোদন: {approval}
+        </p>
+      </div>
+
+      <div className="panel scroll-x print:hidden">
         <table className="stack data-table min-w-[40rem]">
           <thead>
             <tr>

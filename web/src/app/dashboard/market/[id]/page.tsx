@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Loading } from "@/components/loading";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 import { Avatar, Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { getGroceryItems, getMarketDay, MARKET_STATUS } from "@/lib/data/market";
 import { canWrite, getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
@@ -41,18 +43,21 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
   ];
 
   return (
-    <div className="space-y-6">
+    <PrintSheet id="market-sheet" title="দৈনিক বাজার তালিকা" subtitle={dateBn(day.date, true)} className="space-y-6">
       <Link href="/dashboard/market" className="btn-ghost -ml-3 print:hidden">
         <ArrowLeft className="size-4" /> সব বাজার
       </Link>
 
-      <PageHeader title="দৈনিক বাজার তালিকা" subtitle={`আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর — ${dateBn(day.date, true)}`}>
-        <Badge tone={MARKET_STATUS[day.status].tone}>{MARKET_STATUS[day.status].label}</Badge>
-        {isManager(viewer) && day.status === "done" && <ApproveButton dayId={day.id} />}
-      </PageHeader>
+      <div className="print:hidden">
+        <PageHeader title="দৈনিক বাজার তালিকা" subtitle={`আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর — ${dateBn(day.date, true)}`}>
+          <Badge tone={MARKET_STATUS[day.status].tone}>{MARKET_STATUS[day.status].label}</Badge>
+          {isManager(viewer) && day.status === "done" && <ApproveButton dayId={day.id} />}
+        </PageHeader>
+        <PrintActions target="market-sheet" fileName={`bazar-${day.date}`} className="mt-3" />
+      </div>
 
       <Card>
-        <dl className="grid gap-4 sm:grid-cols-4">
+        <dl className="grid gap-4 sm:grid-cols-4 print:grid-cols-4">
           <div className="sm:col-span-2">
             <dt className="text-xs text-muted">বাজারকারী</dt>
             <dd className="mt-1 flex flex-wrap gap-3">
@@ -78,13 +83,21 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
       {!editable && day.status === "planned" && <Notice>শুধু এই দিনের বাজারকারী বা ম্যানেজার তালিকা লিখতে পারবেন।</Notice>}
       {day.status === "approved" && <Notice tone="ok">ম্যানেজার {day.approvedBy ?? ""} এই বাজার অনুমোদন করেছেন। আর বদলানো যাবে না।</Notice>}
 
-      <MarketSheet dayId={day.id} initial={rows} editable={editable} canComplete={canComplete} advance={day.advance} />
+      <MarketSheet
+        dayId={day.id}
+        initial={rows}
+        editable={editable}
+        canComplete={canComplete}
+        advance={day.advance}
+        approval={day.status === "approved" ? `অনুমোদিত${day.approvedBy ? ` — ${day.approvedBy}` : ""}` : `${MARKET_STATUS[day.status].label} (এখনো অনুমোদন হয়নি)`}
+        approved={day.status === "approved"}
+      />
 
-      <div className="hidden grid-cols-2 gap-16 pt-16 text-center text-sm print:grid">
+      <div className="hidden grid-cols-2 gap-16 pt-16 text-center text-sm print:grid print-keep">
         <p className="border-t border-text pt-2">বাজারকারীর স্বাক্ষর</p>
         <p className="border-t border-text pt-2">ম্যানেজারের স্বাক্ষর</p>
       </div>
-    </div>
+    </PrintSheet>
   );
 }
 

@@ -317,3 +317,8 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `pg_net` moved to the `extensions` schema (its functions stay in `net`); email sending verified after the move.
 - Email trigger functions no longer callable over the API; `member_link_requests` read policy evaluates `auth.uid()` once per query.
 - Indexes on the most-used foreign keys (deposits, fines, market shoppers, invoices, statements, gallery media, …).
+
+## 23. Migration 0015 — loading screen setting, one-call viewer (`20261128130000_loader_names_viewer_context.sql`)
+
+- `mess_settings.show_allah_names` (default on): the loading screen shows a random name of Allah / dhikr. Admin or monitor switches it in Dashboard → ওয়েবসাইট ও যোগাযোগ (`set_loader_names(p_on)`); `public_site_info()` now returns it.
+- `viewer_context()`: links the account by e-mail (as `link_member_by_email()`) and returns member id, name, photo and `my_roles()` in one call — the dashboard layout used to make three round trips.

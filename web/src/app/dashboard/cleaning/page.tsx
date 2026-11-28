@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, todayBD } from "@/lib/format";
 import { generateCleaning } from "./actions";
 import { DutyActions } from "./duty-buttons";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "টয়লেট পরিষ্কার" };
 
@@ -77,6 +79,8 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
         <Stat label="মিস" value={`${inMonth.filter((d) => d.status === "missed").length} টি`} icon={TriangleAlert} tone="due" hint="জরিমানা পাতায় প্রস্তাব যাবে" />
       </StatGrid>
 
+      <PrintActions target="cleaning" fileName={`toilet-pala-${year}-${String(month).padStart(2, "0")}`} />
+      <PrintSheet id="cleaning" title="টয়লেট পরিষ্কারের পালা" subtitle={`${monthBn(month)} ${year}`}>
       <Card title="পালার তালিকা" description="নিজের পালা শেষ হলে ‘সম্পন্ন’ চাপুন; না পারলে ম্যানেজার বদলি দেবেন" flush>
         {weeks.length ? (
           <div className="scroll-x">
@@ -124,6 +128,7 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
           <div className="p-5"><Empty icon={Sparkles} title="এই সময়ে কোনো পালা নেই">নিচ থেকে সামনের সপ্তাহগুলোর পালা তৈরি করুন।</Empty></div>
         )}
       </Card>
+      </PrintSheet>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="কে কয়বার" description="এ মাসে প্রত্যেকের পালা (সম্পন্ন / মোট)">

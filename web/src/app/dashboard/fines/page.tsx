@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 import { addManualFine, voidFine } from "./actions";
 import { Proposals, type Proposal } from "./proposals";
+import { PrintActions } from "@/components/print-actions";
+import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "জরিমানা" };
 
@@ -107,6 +109,8 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
         </Card>
       )}
 
+      <PrintActions target="fines" fileName={`jorimana-${year}-${String(month).padStart(2, "0")}`} />
+      <PrintSheet id="fines" title="জরিমানার তালিকা" subtitle={`${monthBn(month)} ${year}`}>
       <Card title="এই মাসের জরিমানা" description="কেউ ১–২ দিন আগে-পরে টাকা দিয়ে থাকলে ‘মওকুফ’ চাপুন — একই জরিমানা আর বসবে না" flush>
         {fines.length ? (
           <div className="scroll-x">
@@ -132,6 +136,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
           <div className="p-5"><Empty icon={Gavel} title="এই মাসে কোনো জরিমানা নেই" /></div>
         )}
       </Card>
+      </PrintSheet>
     </div>
   );
 }
