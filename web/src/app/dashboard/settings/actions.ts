@@ -84,21 +84,10 @@ const EMAIL_ERRORS: Record<string, string> = {
   "bad from": "প্রেরকের ঠিকানা ঠিক নয় — যেমন: আলিফ ছাত্রাবাস <noreply@আপনার-ডোমেইন>",
   "bad site url": "ওয়েবসাইটের ঠিকানা https:// দিয়ে শুরু হবে",
   "bad email": "সঠিক ইমেইল ঠিকানা দিন",
-  "no api key": "Resend API key এখনো বসানো হয়নি — উপরের ঘরে key দিয়ে ‘সংরক্ষণ করুন’ চাপুন",
-  "no from": "প্রেরকের ঠিকানা (From) এখনো দেওয়া হয়নি",
+  "no api key": "Resend API key এখনো বসানো হয়নি — .env.local-এ RESEND_API_KEY দিয়ে npm run email:sync চালান",
+  "no from": "EMAIL_FROM এখনো দেওয়া হয়নি — .env.local-এ দিয়ে npm run email:sync চালান",
 };
 const emailError = (m: string) => Object.entries(EMAIL_ERRORS).find(([k]) => m.includes(k))?.[1] ?? m;
-
-/** Resend key, sender and site address — stored in the database's Vault, never shown again. */
-export async function saveEmailConfig(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  const supabase = await top();
-  if (!supabase) return { error: "শুধু অ্যাডমিন বা মেস মনিটর।" };
-  const get = (k: string) => String(form.get(k) ?? "").trim();
-  const { error } = await supabase.rpc("set_email_config", { p_api_key: get("api_key"), p_from: get("from"), p_site_url: get("site_url") });
-  if (error) return { error: emailError(error.message) };
-  revalidatePath("/dashboard/settings");
-  return { ok: true, message: get("api_key") ? "API key সহ সংরক্ষণ হয়েছে — এবার নিচে টেস্ট ইমেইল পাঠিয়ে দেখুন" : "সংরক্ষণ হয়েছে" };
-}
 
 export async function sendTestEmail(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const supabase = await top();

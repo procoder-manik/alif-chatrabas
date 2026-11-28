@@ -28,11 +28,17 @@ https://akbtfpewucnncvoodpcq.supabase.co/auth/v1/callback
 2. **Domains → Add Domain** → `alif.manikhossain.in` লিখুন, Region যেকোনো একটা (যেমন Tokyo / Singapore)।
 3. Resend যে ৩–৪টি DNS রেকর্ড দেখাবে (MX, TXT/SPF, DKIM), সেগুলো আপনার ডোমেইন যেখান থেকে কেনা (Namecheap / Hostinger / Cloudflare…) সেখানের **DNS** সেটিংসে হুবহু যোগ করুন। ৫ মিনিট থেকে কয়েক ঘণ্টায় **Verified** দেখাবে।
 4. **API Keys → Create API Key** → Permission: *Sending access*, Domain: ওই ডোমেইন → key কপি করুন (`re_` দিয়ে শুরু; এটা একবারই দেখায়)।
-5. ওয়েবসাইটে লগইন করে **ড্যাশবোর্ড → ওয়েবসাইট ও যোগাযোগ → স্বয়ংক্রিয় ইমেইল**:
-   - Resend API key: কপি করা key
-   - প্রেরক: `আলিফ ছাত্রাবাস <noreply@alif.manikhossain.in>`
-   - ওয়েবসাইটের ঠিকানা: সাইটের আসল ঠিকানা (Vercel-এ তোলার পর সেটা দিন)
-   - **সংরক্ষণ** → তারপর **টেস্ট ইমেইল পাঠান** → কয়েক সেকেন্ড পর **হালনাগাদ** চাপুন। “পৌঁছেছে” দেখালে কাজ শেষ।
+5. `web/.env.local` ফাইলে এই লাইনগুলো যোগ করুন (এই ফাইল GitHub-এ যায় না):
+   ```
+   SUPABASE_SERVICE_ROLE_KEY=Supabase → Project Settings → API Keys → service_role (secret)
+   RESEND_API_KEY=re_...
+   EMAIL_FROM="আলিফ ছাত্রাবাস <noreply@manikhossain.in>"
+   NEXT_PUBLIC_SITE_URL=https://alif-chatrabas.vercel.app
+   ```
+6. `web` ফোল্ডারে টার্মিনালে চালান: `npm run email:sync` → সব ✓ দেখালে হয়ে গেল।
+7. ড্যাশবোর্ড → ওয়েবসাইট ও যোগাযোগ → **টেস্ট ইমেইল পাঠান** → কয়েক সেকেন্ড পর **হালনাগাদ**। “পৌঁছেছে” দেখালে কাজ শেষ।
+
+ইমেইল পাঠায় ডাটাবেস নিজে (প্রতি মিনিটে), তাই key-টা `email:sync` দিয়ে ডাটাবেসের Vault-এ কপি হয়। key বদলালে আবার `npm run email:sync` চালাবেন — Vercel-এ এই key বসানোর দরকার নেই।
 
 key টি ডাটাবেসের Vault-এ এনক্রিপ্ট হয়ে থাকে; সাইটে আর কখনো পুরোটা দেখায় না (শুধু শেষ ৪ অক্ষর)।
 

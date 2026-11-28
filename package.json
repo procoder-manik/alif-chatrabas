@@ -1,0 +1,10 @@
+{
+  "name": "alif-chatrabas",
+  "private": true,
+  "description": "Shortcuts so commands also work from the repo root; the app lives in web/",
+  "scripts": {
+    "email:sync": "npm --prefix web run email:sync",
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build"
+  }
+}

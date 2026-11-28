@@ -4,9 +4,8 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MailCheck, MailWarning, RefreshCw, Send } from "lucide-react";
 import { ActionForm, Submit } from "@/components/forms";
-import { PasswordInput } from "@/components/password-input";
 import { Badge, Field } from "@/components/ui";
-import { saveEmailConfig, sendTestEmail } from "./actions";
+import { sendTestEmail } from "./actions";
 
 export type EmailStatus = {
   configured: boolean;
@@ -56,20 +55,15 @@ export function EmailSettings({ status, log, myEmail }: { status: EmailStatus; l
         </span>
       </div>
 
-      <ActionForm action={saveEmailConfig} keep className="grid gap-4 md:grid-cols-3">
-        <Field label="Resend API key" hint={status.key_hint ? `বসানো আছে (${status.key_hint}) — বদলাতে চাইলে নতুনটা দিন` : "resend.com → API Keys → Create (Sending access)"}>
-          <PasswordInput name="api_key" autoComplete="off" placeholder={status.key_hint ? "••••••••" : "re_..."} className="field" />
-        </Field>
-        <Field label="প্রেরক (From)" hint="যাচাই করা ডোমেইনের ঠিকানা হতে হবে">
-          <input name="from" defaultValue={status.email_from ?? ""} placeholder="আলিফ ছাত্রাবাস <noreply@আপনার-ডোমেইন>" className="field" />
-        </Field>
-        <Field label="ওয়েবসাইটের ঠিকানা" hint="ইমেইলের বাটন এখানে নিয়ে যাবে">
-          <input name="site_url" defaultValue={status.site_url ?? ""} placeholder="https://..." className="field" />
-        </Field>
-        <div className="md:col-span-3">
-          <Submit>সংরক্ষণ করুন</Submit>
-        </div>
-      </ActionForm>
+      <div className="rounded-xl bg-canvas px-4 py-3 text-sm text-slate">
+        <p>
+          প্রেরক: <b className="text-navy">{status.email_from ?? "—"}</b>
+          {status.key_hint && <> · key: <code>{status.key_hint}</code></>}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          key বদলাতে: <code>web/.env.local</code>-এ <code>RESEND_API_KEY</code> ও <code>EMAIL_FROM</code> লিখে <code>npm run email:sync</code> চালান।
+        </p>
+      </div>
 
       <ActionForm action={sendTestEmail} keep className="flex flex-wrap items-end gap-3 border-t border-line pt-5">
         <Field label="টেস্ট ইমেইল পাঠান">
