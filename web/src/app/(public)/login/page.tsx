@@ -19,20 +19,9 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: s
   const { next, mode } = await searchParams;
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   return (
-    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-12 lg:grid-cols-[1fr_1.05fr] lg:items-stretch">
-      <section className="tex tex-blue flex flex-col justify-between rounded-[2rem] p-8 sm:p-10">
-        <div>
-          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold ring-1 ring-white/30">সদস্যদের পোর্টাল</span>
-          <h1 className="display mt-6 text-4xl font-extrabold sm:text-5xl">মেসের খাতা, এখন আপনার হাতে</h1>
-          <ul className="mt-8 space-y-3">
-            {POINTS.map((p) => (
-              <li key={p} className="flex items-start gap-3 text-white/90"><CheckCircle2 className="mt-0.5 size-5 shrink-0" /> {p}</li>
-            ))}
-          </ul>
-        </div>
-        <p className="mt-10 text-sm text-white/75">মেসের খাতায় যে ইমেইল দেওয়া আছে সেটি দিয়ে ঢুকলে হিসাব নিজে থেকেই যুক্ত হবে।</p>
-      </section>
+    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-[1.05fr_1fr] lg:items-stretch">
       <section className="rounded-[2rem] border border-white bg-white p-6 shadow-[var(--shadow-soft)] sm:p-10">
+        <h1 className="sr-only">লগইন ও নিবন্ধন</h1>
         {!isSupabaseConfigured && (
           <p className="mb-6 rounded-xl bg-highlight px-4 py-3 text-sm">
             ডাটাবেস এখনো যুক্ত হয়নি, তাই লগইন কাজ করবে না।{" "}
@@ -40,6 +29,18 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: s
           </p>
         )}
         <LoginForm next={safeNext} configured={isSupabaseConfigured} initialMode={mode === "signup" ? "signup" : "signin"} />
+      </section>
+      <section className="tex tex-blue flex flex-col justify-between rounded-[2rem] p-8 sm:p-10">
+        <div>
+          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold ring-1 ring-white/30">সদস্যদের পোর্টাল</span>
+          <h2 className="display mt-6 text-3xl font-extrabold sm:text-5xl">মেসের খাতা, এখন আপনার হাতে</h2>
+          <ul className="mt-8 space-y-3">
+            {POINTS.map((p) => (
+              <li key={p} className="flex items-start gap-3 text-white/90"><CheckCircle2 className="mt-0.5 size-5 shrink-0" /> {p}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-10 text-sm text-white/75">মেসের খাতায় যে ইমেইল দেওয়া আছে সেটি দিয়ে ঢুকলে হিসাব নিজে থেকেই যুক্ত হবে।</p>
       </section>
     </main>
   );

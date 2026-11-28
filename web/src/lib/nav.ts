@@ -7,7 +7,7 @@ import type { Role } from "@/lib/data/viewer";
 export type NavIcon =
   | "overview" | "profile" | "wallet" | "meals" | "market" | "grocery" | "cleaning" | "rice"
   | "deposits" | "statement" | "cashbook" | "bills" | "expenses" | "fines" | "fund" | "invoices" | "reports"
-  | "members" | "managers" | "rooms" | "feasts" | "gallery" | "notices" | "rules" | "activity" | "settings";
+  | "members" | "managers" | "rooms" | "rent" | "feasts" | "gallery" | "notices" | "rules" | "activity" | "settings";
 
 export type NavItem = {
   href: string;
@@ -62,6 +62,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard/members", label: "সদস্য", icon: "members", roles: MANAGERS, built: true, description: "সদস্য তালিকা, লগইন যুক্ত করার অনুরোধ ও অনুমোদন" },
       { href: "/dashboard/managers", label: "ম্যানেজার", icon: "managers", roles: ADMIN, built: true, description: "প্রতি মাসের মিল ম্যানেজার, অন্যান্য দায়িত্ব ও নতুন মাস খোলা" },
+      { href: "/dashboard/rent", label: "রুম ভাড়া", icon: "rent", roles: ADMIN, built: true, description: "কে অগ্রিম, কে মাস শেষে দেন, কার ভাড়া বাকি" },
       { href: "/dashboard/rooms", label: "রুম", icon: "rooms", roles: MANAGERS, built: false, description: "রুম, ভাড়া, ধারণক্ষমতা ও বরাদ্দ" },
       { href: "/dashboard/feasts", label: "ফিস্ট", icon: "feasts", built: false, description: "মাসিক ফিস্ট, মেনু, বাজেট ও অংশগ্রহণকারী" },
       { href: "/dashboard/gallery", label: "গ্যালারি", icon: "gallery", roles: ADMIN, built: true, description: "অনুষ্ঠানের অ্যালবাম, ছবি ও ভিডিও" },
@@ -73,7 +74,7 @@ export const NAV: NavGroup[] = [
     label: "সিস্টেম",
     items: [
       { href: "/dashboard/activity", label: "কার্যক্রম লগ", icon: "activity", roles: ADMIN, built: false, description: "কে কখন কী বদলেছে" },
-      { href: "/dashboard/settings", label: "সেটিংস", icon: "settings", roles: ["admin"], built: false, description: "মিলের নিয়ম, জরিমানা, ফি ও অন্যান্য সেটিংস" },
+      { href: "/dashboard/settings", label: "ওয়েবসাইট ও যোগাযোগ", icon: "settings", roles: ADMIN, built: true, description: "লোগো, ঠিকানা, ম্যাপ ও যোগাযোগের নম্বর" },
     ],
   },
 ];

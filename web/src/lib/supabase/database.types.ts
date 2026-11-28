@@ -1610,6 +1610,8 @@ export type Database = {
           member_type: Database["public"]["Enums"]["member_type"]
           phone: string | null
           photo_path: string | null
+          rent_amount: number | null
+          rent_mode: string
           show_contact_public: boolean
           socials: Json
           status: Database["public"]["Enums"]["member_status"]
@@ -1634,6 +1636,8 @@ export type Database = {
           member_type?: Database["public"]["Enums"]["member_type"]
           phone?: string | null
           photo_path?: string | null
+          rent_amount?: number | null
+          rent_mode?: string
           show_contact_public?: boolean
           socials?: Json
           status?: Database["public"]["Enums"]["member_status"]
@@ -1658,6 +1662,8 @@ export type Database = {
           member_type?: Database["public"]["Enums"]["member_type"]
           phone?: string | null
           photo_path?: string | null
+          rent_amount?: number | null
+          rent_mode?: string
           show_contact_public?: boolean
           socials?: Json
           status?: Database["public"]["Enums"]["member_status"]
@@ -1810,6 +1816,7 @@ export type Database = {
         Row: {
           address_bn: string
           auto_deposit_fines: boolean
+          contact_numbers: Json
           deposit_due_amount_1: number
           deposit_due_amount_2: number
           deposit_due_day_1: number
@@ -1817,12 +1824,15 @@ export type Database = {
           development_fee: number
           feast_day_of_month: number
           fine_late_deposit: number
+          fine_late_rent: number
           fine_missed_cleaning: number
           fine_missed_market: number
           fine_missed_meeting: number
           guest_meal_surcharge: number
           hero_image_path: string | null
           id: number
+          location_text: string | null
+          logo_path: string | null
           manager_edit_window_months: number
           map_url: string | null
           meeting_days_before_end: number
@@ -1832,6 +1842,9 @@ export type Database = {
           name_en: string
           phone: string | null
           receipt_required: boolean
+          rent_due_day: number
+          rent_fine_auto: boolean
+          rent_tracking_from: string
           room_rent_enabled: boolean
           slot_meal_value: number
           updated_at: string
@@ -1840,6 +1853,7 @@ export type Database = {
         Insert: {
           address_bn?: string
           auto_deposit_fines?: boolean
+          contact_numbers?: Json
           deposit_due_amount_1?: number
           deposit_due_amount_2?: number
           deposit_due_day_1?: number
@@ -1847,12 +1861,15 @@ export type Database = {
           development_fee?: number
           feast_day_of_month?: number
           fine_late_deposit?: number
+          fine_late_rent?: number
           fine_missed_cleaning?: number
           fine_missed_market?: number
           fine_missed_meeting?: number
           guest_meal_surcharge?: number
           hero_image_path?: string | null
           id?: number
+          location_text?: string | null
+          logo_path?: string | null
           manager_edit_window_months?: number
           map_url?: string | null
           meeting_days_before_end?: number
@@ -1862,6 +1879,9 @@ export type Database = {
           name_en?: string
           phone?: string | null
           receipt_required?: boolean
+          rent_due_day?: number
+          rent_fine_auto?: boolean
+          rent_tracking_from?: string
           room_rent_enabled?: boolean
           slot_meal_value?: number
           updated_at?: string
@@ -1870,6 +1890,7 @@ export type Database = {
         Update: {
           address_bn?: string
           auto_deposit_fines?: boolean
+          contact_numbers?: Json
           deposit_due_amount_1?: number
           deposit_due_amount_2?: number
           deposit_due_day_1?: number
@@ -1877,12 +1898,15 @@ export type Database = {
           development_fee?: number
           feast_day_of_month?: number
           fine_late_deposit?: number
+          fine_late_rent?: number
           fine_missed_cleaning?: number
           fine_missed_market?: number
           fine_missed_meeting?: number
           guest_meal_surcharge?: number
           hero_image_path?: string | null
           id?: number
+          location_text?: string | null
+          logo_path?: string | null
           manager_edit_window_months?: number
           map_url?: string | null
           meeting_days_before_end?: number
@@ -1892,6 +1916,9 @@ export type Database = {
           name_en?: string
           phone?: string | null
           receipt_required?: boolean
+          rent_due_day?: number
+          rent_fine_auto?: boolean
+          rent_tracking_from?: string
           room_rent_enabled?: boolean
           slot_meal_value?: number
           updated_at?: string
@@ -2097,6 +2124,73 @@ export type Database = {
             columns: ["period_id"]
             isOneToOne: false
             referencedRelation: "billing_periods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rent_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          member_id: string
+          month: number
+          note: string | null
+          paid_on: string
+          recorded_by: string | null
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+          year: number
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          member_id: string
+          month: number
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          year: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          member_id?: string
+          month?: number
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rent_payments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rent_payments_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rent_payments_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "members"
             referencedColumns: ["id"]
           },
         ]
@@ -2502,6 +2596,7 @@ export type Database = {
         Returns: undefined
       }
       auto_impose_deposit_fines: { Args: never; Returns: number }
+      can_approve_members: { Args: never; Returns: boolean }
       can_edit_period: { Args: { p_period: string }; Returns: boolean }
       can_manage_bills: { Args: never; Returns: boolean }
       cancel_role_request: { Args: { p_request: string }; Returns: undefined }
@@ -2576,6 +2671,7 @@ export type Database = {
         Returns: number
       }
       has_role: { Args: { p_role: string }; Returns: boolean }
+      impose_rent_fine: { Args: { p_member: string }; Returns: undefined }
       impose_rule_fine: {
         Args: {
           p_member: string
@@ -2769,6 +2865,17 @@ export type Database = {
           title_bn: string
         }[]
       }
+      public_site_info: {
+        Args: never
+        Returns: {
+          address_bn: string
+          location_text: string
+          logo_path: string
+          map_url: string
+          name_bn: string
+          numbers: Json
+        }[]
+      }
       public_ticker: {
         Args: never
         Returns: {
@@ -2796,6 +2903,64 @@ export type Database = {
           p_subject: string
         }
         Returns: undefined
+      }
+      record_rent_payment: {
+        Args: {
+          p_amount: number
+          p_member: string
+          p_month: number
+          p_note: string
+          p_paid_on: string
+          p_year: number
+        }
+        Returns: string
+      }
+      rent_board: {
+        Args: never
+        Returns: {
+          full_name: string
+          is_paid: boolean
+          rent_mode: string
+        }[]
+      }
+      rent_daily: { Args: never; Returns: number }
+      rent_status: {
+        Args: { p_today?: string }
+        Returns: {
+          arrears_amount: number
+          arrears_months: number
+          due_month: number
+          due_on: string
+          due_year: number
+          fined: boolean
+          full_name: string
+          is_paid: boolean
+          late: boolean
+          member_id: string
+          paid: number
+          photo_path: string
+          rent_amount: number
+          rent_mode: string
+        }[]
+      }
+      rent_status_all: {
+        Args: { p_today?: string }
+        Returns: {
+          arrears_amount: number
+          arrears_months: number
+          due_month: number
+          due_on: string
+          due_year: number
+          fined: boolean
+          full_name: string
+          is_paid: boolean
+          late: boolean
+          member_id: string
+          paid: number
+          photo_path: string
+          rent_amount: number
+          rent_mode: string
+        }[]
       }
       reopen_period: {
         Args: { p_period: string; p_reason: string }
@@ -2835,7 +3000,12 @@ export type Database = {
         Args: { p_member: string; p_period: string }
         Returns: undefined
       }
+      set_member_rent: {
+        Args: { p_amount: number; p_member: string; p_mode: string }
+        Returns: undefined
+      }
       set_my_photo: { Args: { p_path: string }; Returns: undefined }
+      set_site_logo: { Args: { p_path: string }; Returns: undefined }
       trash_market_day: { Args: { p_day: string }; Returns: undefined }
       unlinked_members: {
         Args: never
@@ -2857,6 +3027,28 @@ export type Database = {
           p_socials: Json
           p_whatsapp: string
         }
+        Returns: undefined
+      }
+      update_rent_settings: {
+        Args: {
+          p_auto: boolean
+          p_due_day: number
+          p_fine: number
+          p_from: string
+        }
+        Returns: undefined
+      }
+      update_site_info: {
+        Args: {
+          p_address: string
+          p_location: string
+          p_map_url: string
+          p_numbers: Json
+        }
+        Returns: undefined
+      }
+      void_rent_payment: {
+        Args: { p_id: string; p_reason: string }
         Returns: undefined
       }
     }

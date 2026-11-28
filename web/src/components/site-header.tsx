@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Home, Images, LayoutDashboard, LogIn, Menu, Phone, ScrollText, Users, X, Zap } from "lucide-react";
+import { Home, Images, LayoutDashboard, LogIn, Menu, Phone, School, ScrollText, Users, X, Zap } from "lucide-react";
 
 const NAV = [
   { href: "/", bn: "হোম", icon: Home },
@@ -14,33 +14,53 @@ const NAV = [
   { href: "/contact", bn: "যোগাযোগ", icon: Phone },
 ];
 
-/** Bottom tab bar on phones (app feel): four main pages + "আরও" for the rest. */
-const TABS = [
+/** Bottom tab bar on phones (app feel): home, members, a raised contact button, gallery, "আরও". */
+const TABS_LEFT = [
   { href: "/", bn: "হোম", icon: Home },
   { href: "/members", bn: "সদস্য", icon: Users },
-  { href: "/bills", bn: "বিল", icon: Zap },
-  { href: "/gallery", bn: "গ্যালারি", icon: Images },
+];
+const TABS_RIGHT = [{ href: "/gallery", bn: "গ্যালারি", icon: Images }];
+const MORE = [
+  { href: "/bills", bn: "বিদ্যুৎ বিল", icon: Zap },
+  { href: "/rules", bn: "নিয়মাবলী", icon: ScrollText },
+  { href: "/login", bn: "লগইন", icon: LogIn },
 ];
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
-export function Logo({ light = false }: { light?: boolean }) {
+/** Uploaded logo (dashboard → ওয়েবসাইট ও যোগাযোগ) or a gradient icon; the name with a gradient accent. */
+export function LogoMark({ src, className = "size-10 rounded-2xl" }: { src?: string | null; className?: string }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL, small square
+    <img src={src} alt="" className={`${className} shrink-0 object-cover shadow-[0_8px_18px_-8px_rgb(37_99_235/0.9)]`} />
+  ) : (
+    <span className={`${className} relative flex shrink-0 items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_8px_18px_-8px_rgb(37_99_235/0.9)]`}>
+      <span aria-hidden className="absolute -right-2 -top-2 size-6 rounded-full bg-white/25" />
+      <School className="relative size-[55%]" strokeWidth={2.2} />
+    </span>
+  );
+}
+
+export function Logo({ light = false, src }: { light?: boolean; src?: string | null }) {
   return (
     <Link href="/" className="flex items-center gap-2.5" aria-label="আলিফ ছাত্রাবাস — হোম">
-      <span className="flex size-10 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] font-heading text-xl font-extrabold text-white shadow-[0_8px_18px_-8px_rgb(37_99_235/0.9)]">
-        আ
+      <LogoMark src={src} />
+      <span className="leading-none">
+        <span className={`display block text-xl font-extrabold ${light ? "text-white" : "text-ink"}`}>
+          আলিফ <span className={light ? "text-cyan-300" : "bg-[linear-gradient(120deg,#2563eb,#06b6d4)] bg-clip-text text-transparent"}>ছাত্রাবাস</span>
+        </span>
+        <span className={`mt-1 block text-[0.68rem] font-medium tracking-wide ${light ? "text-white/60" : "text-muted"}`}>মির্জাপুর · দিনাজপুর</span>
       </span>
-      <span className={`display text-xl font-extrabold ${light ? "text-white" : "text-ink"}`}>আলিফ ছাত্রাবাস</span>
     </Link>
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ logo }: { logo?: string | null }) {
   const path = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-white/60 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-        <Logo />
+        <Logo src={logo} />
         <nav aria-label="প্রধান মেনু" className="hidden items-center gap-1 rounded-full border border-white bg-white/90 p-1.5 shadow-[var(--shadow-soft)] lg:flex">
           {NAV.map((n) => {
             const active = isActive(path, n.href);
@@ -76,7 +96,8 @@ export function MobileTabBar() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [more]);
-  const moreActive = ["/rules", "/contact", "/login"].some((h) => path.startsWith(h));
+  const moreActive = MORE.some((m) => path.startsWith(m.href));
+  const contactActive = path.startsWith("/contact");
 
   return (
     <>
@@ -86,11 +107,7 @@ export function MobileTabBar() {
           <div className="absolute inset-x-0 bottom-0 animate-[sheet-up_0.2s_ease-out] rounded-t-[1.75rem] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 shadow-2xl">
             <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-line" aria-hidden />
             <ul className="grid grid-cols-3 gap-3">
-              {[
-                { href: "/rules", bn: "নিয়মাবলী", icon: ScrollText },
-                { href: "/contact", bn: "যোগাযোগ", icon: Phone },
-                { href: "/login", bn: "লগইন", icon: LogIn },
-              ].map((n) => (
+              {MORE.map((n) => (
                 <li key={n.href}>
                   <Link href={n.href} onClick={() => setMore(false)} className="flex flex-col items-center gap-2 rounded-2xl bg-canvas px-2 py-4 text-sm font-medium text-ink">
                     <span className="flex size-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-white"><n.icon className="size-5" /></span>
@@ -109,8 +126,25 @@ export function MobileTabBar() {
         aria-label="নিচের মেনু"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {TABS.map((t) => (
+        <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
+          {TABS_LEFT.map((t) => (
+            <li key={t.href}>
+              <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
+            </li>
+          ))}
+          <li className="flex justify-center">
+            <Link
+              href="/contact"
+              aria-current={contactActive ? "page" : undefined}
+              className="-mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
+            >
+              <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition active:scale-95 ${contactActive ? "scale-105" : ""}`}>
+                <Phone className="size-6" aria-hidden />
+              </span>
+              <span className={contactActive ? "text-brand-600" : "text-ink-soft"}>যোগাযোগ</span>
+            </Link>
+          </li>
+          {TABS_RIGHT.map((t) => (
             <li key={t.href}>
               <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
             </li>
@@ -148,13 +182,13 @@ export function TabIcon({ icon: Icon, active }: { icon: typeof Home; active: boo
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ logo }: { logo?: string | null }) {
   return (
     <footer className="relative mt-24 overflow-hidden bg-navy-900 pb-20 text-white lg:pb-0">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_0%_0%,rgb(37_99_235/0.35),transparent_60%),radial-gradient(50%_70%_at_100%_100%,rgb(34_211_238/0.2),transparent_60%)]" />
       <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <Logo light />
+          <Logo light src={logo} />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
             মির্জাপুর, দিনাজপুরের ছাত্রদের মেস। মিল, বাজার, টয়লেট পরিষ্কার, বিদ্যুৎ বিল আর মাস শেষের হিসাব — সব এক জায়গায়, সবার জন্য খোলা।
           </p>

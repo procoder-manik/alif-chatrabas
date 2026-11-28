@@ -15,6 +15,9 @@ const ROLE_BN: Record<string, string> = {
 };
 const TYPE_BN: Record<string, string> = { cook: "রাঁধুনি", staff: "কর্মী" };
 
+/** Each member's popup gets one of the theme's textured colours. */
+const TONES = ["tex-blue", "tex-indigo", "tex-green", "tex-cyan"];
+
 export function roleLine(m: MemberCard) {
   if (m.type !== "boarder") return TYPE_BN[m.type] ?? "কর্মী";
   const parts = [...(m.isMealManager ? ["এই মাসের মিল ম্যানেজার"] : []), ...m.roles.filter((r) => r !== "meal_manager" || !m.isMealManager).map((r) => ROLE_BN[r] ?? r)];
@@ -74,7 +77,15 @@ export function MemberGrid({ members, signedIn, muted = false }: { members: Memb
         })}
       </ul>
 
-      <Modal open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ""} description={open ? roleLine(open) : undefined} width="max-w-xl">
+      <Modal
+        open={!!open}
+        onClose={() => setOpen(null)}
+        title={open?.name ?? ""}
+        description={open ? roleLine(open) : undefined}
+        width="max-w-xl"
+        tone={open ? `tex ${TONES[Math.max(0, members.indexOf(open)) % TONES.length]}` : undefined}
+        media={open ? <Photo m={open} className="size-20 shrink-0 rounded-2xl text-3xl ring-2 ring-white/50" /> : undefined}
+      >
         {open && <MemberDetail m={open} signedIn={signedIn} />}
       </Modal>
     </>
@@ -103,7 +114,6 @@ function MemberDetail({ m, signedIn }: { m: MemberCard; signedIn: boolean }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <Photo m={m} className="size-32 shrink-0 rounded-2xl text-5xl ring-1 ring-line" />
         <div className="min-w-0 text-center sm:text-left">
           {m.bio ? <p className="text-sm leading-relaxed text-slate">{m.bio}</p> : <p className="text-sm text-muted">নিজের সম্পর্কে এখনো কিছু লেখেননি।</p>}
           <div className="mt-3 flex justify-center sm:justify-start">

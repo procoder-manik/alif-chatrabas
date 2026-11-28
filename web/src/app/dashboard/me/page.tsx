@@ -8,6 +8,7 @@ import { balanceStatus } from "@/lib/calc/period";
 import { DEMO_MEMBERS, getMyDuties, getPeriodSheet } from "@/lib/data/dashboard";
 import { getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka } from "@/lib/format";
+import { MyRent } from "./my-rent";
 
 export const metadata: Metadata = { title: "আমার হিসাব" };
 
@@ -64,6 +65,8 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
         <Stat label="মোট জমা" value={taka(me.deposits)} icon={Coins} tone="green" />
         <Stat label="মোট খরচ" value={taka(me.totalCost)} icon={Receipt} />
       </StatGrid>
+
+      {!viewer.demo && <MyRent memberId={viewer.memberId} />}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card title="হিসাবের বিবরণ" description="মাস শেষে Close হলে চূড়ান্ত হবে" flush>

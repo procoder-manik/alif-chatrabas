@@ -6,23 +6,23 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity, BadgeCheck, Banknote, Bell, BookOpenCheck, Building2, CalendarDays, ChevronDown, ChevronRight,
-  ClipboardList, Coins, FileText, Gavel, Images, LayoutDashboard, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, PartyPopper,
+  ClipboardList, Coins, FileText, KeyRound, Gavel, Images, LayoutDashboard, LogOut, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, PartyPopper,
   PiggyBank, Receipt, ScrollText, Search, Settings, ShoppingBasket, Sparkles, UserRound, Users, UtensilsCrossed,
   Wallet, Wheat, X, Zap, type LucideIcon,
 } from "lucide-react";
 import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
-import { TabIcon, TabLink } from "@/components/site-header";
+import { LogoMark, TabIcon, TabLink } from "@/components/site-header";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard, profile: UserRound, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
   cleaning: Sparkles, rice: Wheat, deposits: Coins, statement: ScrollText, cashbook: Banknote, bills: Zap,
   expenses: Receipt, fines: Gavel, fund: PiggyBank, invoices: FileText, reports: BookOpenCheck, members: Users,
-  managers: BadgeCheck, rooms: Building2, feasts: PartyPopper, gallery: Images, notices: Megaphone,
+  managers: BadgeCheck, rooms: Building2, rent: KeyRound, feasts: PartyPopper, gallery: Images, notices: Megaphone,
   rules: ScrollText, activity: Activity, settings: Settings,
 };
 
-export type ShellUser = { name: string; roleLabel: string; demo: boolean; photo?: string | null };
+export type ShellUser = { name: string; roleLabel: string; demo: boolean; photo?: string | null; logo?: string | null };
 export type ShellNotification = { title: string; detail: string; href: string };
 
 export function AppShell({
@@ -117,7 +117,7 @@ function Sidebar({
   return (
     <div className="flex h-full flex-col bg-navy-900 bg-[radial-gradient(120%_60%_at_0%_0%,rgb(37_99_235/0.25),transparent_60%)] text-white">
       <Link href="/" title="আলিফ ছাত্রাবাস" className={`flex items-center gap-3 border-b border-white/10 py-5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] font-heading text-lg font-extrabold text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.8)]">আ</span>
+        <LogoMark src={user.logo} className="size-9 rounded-xl" />
         {!collapsed && (
           <span className="leading-tight">
             <span className="block font-bold">আলিফ ছাত্রাবাস</span>

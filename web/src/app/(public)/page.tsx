@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, CalendarClock, Crown, CheckCircle2, Clock3, Images, Moon, Scale, ShoppingBasket, Sparkles, Sun,
+  ArrowRight, CalendarClock, CheckCircle2, Clock3, Images, Moon, Scale, ShoppingBasket, Sparkles, Sun,
   TrendingUp, Users, UtensilsCrossed, XCircle, Zap,
 } from "lucide-react";
 import { BillCopyButton } from "@/components/bill-copy";
 import { Loading } from "@/components/loading";
+import { RentBoard } from "./rent-board";
 import { DemoBanner } from "@/components/site-header";
 import { GALLERY_CATEGORIES, getPublicAlbums } from "@/lib/data/gallery";
 import { getBills, getHomeData, getLeaders, type Duty, type MarketSlot } from "@/lib/data/public";
@@ -60,7 +61,7 @@ async function HomePageContent() {
             </div>
             <dl className="mt-9 grid max-w-lg grid-cols-3 gap-3">
               <MiniStat icon={Users} label="সদস্য" value={`${data.stats.activeMembers} জন`} />
-              <MiniStat icon={Crown} label="মিল ম্যানেজার" value={mealManager?.name ?? "—"} />
+              <MiniStat icon={Sun} label="আজকের মিল" value={qty(data.stats.todayLunch + data.stats.todayNight)} />
               <MiniStat icon={UtensilsCrossed} label="এ মাসে মিল" value={qty(data.stats.monthMeals)} />
             </dl>
           </div>
@@ -140,6 +141,11 @@ async function HomePageContent() {
           </ul>
         )}
       </Section>
+
+      {/* ---------- Room rent (members only; empty for visitors) ---------- */}
+      <Suspense fallback={null}>
+        <RentBoard />
+      </Suspense>
 
       {/* ---------- Month + electricity ---------- */}
       <Section id="month" eyebrow="হিসাব" title="এই মাসের হিসাব" lead="মাস শেষে মিল ম্যানেজার হিসাব বন্ধ করলে রেট চূড়ান্ত হয়।">

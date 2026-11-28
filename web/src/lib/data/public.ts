@@ -140,12 +140,13 @@ export async function getHomeData(): Promise<HomeData> {
  * Member cards for the public site. Signed-in members of the mess get the full directory
  * (contact, blood group, home); visitors get contact details only where the member allowed it.
  */
-export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boolean; members: MemberCard[] }> {
+export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boolean; verified?: boolean; members: MemberCard[] }> {
   const supabase = await createClient();
   if (!supabase) {
     return {
       demo: true,
       signedIn: false,
+      verified: true,
       members: MEMBERS.map((name, i) => ({
         id: String(i), name, type: "boarder", status: "active", photo: null, institution: null, education: null,
         roles: [], isMealManager: name === "Ariful", bio: null, socials: {}, phone: null, whatsapp: null, email: null,
@@ -153,13 +154,11 @@ export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boole
       })),
     };
   }
+  // The member list is for verified members only: a login that an admin has not linked to a profile sees nothing.
   const { data: claims } = await supabase.auth.getClaims();
-  if (claims?.claims) {
-    const { data } = await supabase.rpc("member_directory");
-    if (data?.length) return { demo: false, signedIn: true, members: data.map(toCard) };
-  }
-  const { data } = await supabase.rpc("public_member_cards");
-  return { demo: false, signedIn: false, members: (data ?? []).map(toCard) };
+  if (!claims?.claims) return { demo: false, signedIn: false, members: [] };
+  const { data } = await supabase.rpc("member_directory");
+  return { demo: false, signedIn: true, verified: Boolean(data?.length), members: (data ?? []).map(toCard) };
 }
 
 type CardRow = {
@@ -222,4 +221,37 @@ export async function getMessContacts(): Promise<MessContact[]> {
     id: c.id, kind: c.kind as MessContact["kind"], name: c.name, title: c.title_bn, phone: c.phone,
     address: c.address, note: c.note, photo: c.photo_path, since: c.since,
   }));
+}
+
+export type ContactNumber = { label: string; number: string; whatsapp?: boolean; public?: boolean };
+export type SiteInfo = {
+  name: string; address: string | null; location: string | null; mapUrl: string | null; logo: string | null; numbers: ContactNumber[];
+};
+
+/** Address, map, logo and the contact numbers marked public — edited on the dashboard settings page. */
+export async function getSiteInfo(): Promise<SiteInfo> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const fallback: SiteInfo = { name: "আলিফ ছাত্রাবাস", address: "মির্জাপুর, দিনাজপুর", location: null, mapUrl: null, logo: null, numbers: [] };
+  const supabase = createAnonClient();
+  if (!supabase) return fallback;
+  const { data } = await supabase.rpc("public_site_info").maybeSingle();
+  if (!data) return fallback;
+  return {
+    name: data.name_bn || fallback.name,
+    address: data.address_bn || fallback.address,
+    location: data.location_text,
+    mapUrl: data.map_url,
+    logo: data.logo_path,
+    numbers: Array.isArray(data.numbers) ? (data.numbers as ContactNumber[]).filter((n) => n?.number) : [],
+  };
+}
+
+/** Everyone holding a role today, as a signed-in member sees it (visitors get only monitor and online manager). */
+export async function getLeadersForMember(): Promise<Leader[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase.rpc("public_manager_history");
+  return (data ?? []).filter((h) => h.is_current).map((h) => ({ role: h.role, name: h.full_name, photo: h.photo_path, since: h.starts_on }));
 }

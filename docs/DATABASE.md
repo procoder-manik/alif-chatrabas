@@ -282,3 +282,12 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `billing_periods.min_billable_meals` overrides the default 14 for one month (e.g. 13 or 12 when the khala missed days); `set_fixed_meals(period, meals)` by that month's meal manager, monitor or admin. `compute_period` uses it.
 - Deposit fines (৳`fine_late_deposit`, 50): by day `deposit_due_day_1` (10) — last month's dues paid, and at least ৳`deposit_due_amount_1` (1000) on top; by day `deposit_due_day_2` (20) — max(fixed meals, meals eaten by then) × current meal rate + extra share. `auto_impose_deposit_fines()` runs nightly (pg_cron 00:30 Dhaka) and only for deadlines that passed in the last 3 days. A waived/cancelled fine is never proposed again for the same deadline. Switch off with `mess_settings.auto_deposit_fines`.
 - `email_outbox` is filled by triggers (fine imposed, month closed with dues, login linked = welcome) and sent every 15 minutes by `send_pending_emails()` through the Resend API (pg_net). Needs Vault secrets `resend_api_key`, `email_from`, optional `site_url`; until then emails wait in the outbox.
+
+## 18. Migration 0010 — privacy, approvals, room rent, contact info (`20261128080000_privacy_rent_site_info.sql`)
+
+- Visitors no longer get the member list: `public_member_cards()` needs a linked member; `public_manager_history()` shows visitors only the monitor and online manager.
+- Sign-ups can be approved by the admin, monitor or this month's meal manager (`can_approve_members()`).
+- `mess_settings.location_text`, `contact_numbers` (jsonb list: label, number, whatsapp, public) and `logo_path` (gallery bucket, `site/…`); `public_site_info()` returns public numbers to visitors and all numbers to members; `update_site_info`, `set_site_logo` for admin/monitor.
+- Room rent, kept by admin/monitor and separate from the meal account: `members.rent_amount`, `members.rent_mode` (`advance` pays the current month, `month_end` the previous month), due by `mess_settings.rent_due_day` (10). `rent_payments` ledger (void with reason). `rent_status()` (own row or everyone for admin/monitor) gives this cycle, lateness and older arrears since `rent_tracking_from`; `rent_board()` gives members a paid/unpaid list without amounts.
+- Late rent fine `impose_rent_fine` (rule `late_rent`, ৳`fine_late_rent`) — manual by default; automatic only when `rent_fine_auto`. Nightly `rent_daily()` (pg_cron 00:40 Dhaka) queues reminder emails from 3 days before the due day and applies auto fines.
+- `fines.rule_code` now also allows the 0009 deposit codes and `late_rent`.

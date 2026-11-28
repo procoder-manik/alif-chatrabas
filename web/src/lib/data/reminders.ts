@@ -1,0 +1,50 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentPeriod, type Viewer } from "@/lib/data/viewer";
+import { monthBn, taka, todayBD } from "@/lib/format";
+
+export type Reminder = { title: string; detail: string; href: string };
+
+/**
+ * Account reminders shown in the bell: from 3 days before the due day (7th) until paid —
+ * this cycle's room rent and the minimum deposit to the meal manager.
+ */
+export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
+  if (viewer.demo) return [];
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const today = todayBD();
+  const day = Number(today.slice(8, 10));
+  const period = await getCurrentPeriod();
+  const [{ data: rent }, { data: s }, dep] = await Promise.all([
+    supabase.rpc("rent_status"),
+    supabase.from("mess_settings").select("rent_due_day, deposit_due_day_1, deposit_due_amount_1").eq("id", 1).single(),
+    period
+      ? supabase.from("deposits").select("amount").eq("member_id", viewer.memberId).eq("period_id", period.id).is("voided_at", null)
+      : Promise.resolve({ data: [] as { amount: number }[] }),
+  ]);
+  const out: Reminder[] = [];
+  const mine = (rent ?? []).find((r) => r.member_id === viewer.memberId);
+  const rentDay = s?.rent_due_day ?? 10;
+  if (mine && !mine.is_paid && (day >= rentDay - 3 || mine.late)) {
+    out.push({
+      title: mine.late ? "রুম ভাড়া দেরি হয়ে গেছে" : `${rentDay} তারিখের মধ্যে রুম ভাড়া দিন`,
+      detail: `${monthBn(mine.due_month)} ${mine.due_year}-এর ভাড়া ${taka(Number(mine.rent_amount) - Number(mine.paid))} — মেস মনিটরের কাছে`,
+      href: "/dashboard/me",
+    });
+  }
+  if (mine && mine.arrears_months > 0) {
+    out.push({ title: "আগের মাসের ভাড়া বাকি", detail: `${mine.arrears_months} মাসের মোট ${taka(Number(mine.arrears_amount))}`, href: "/dashboard/me" });
+  }
+  const depDay = s?.deposit_due_day_1 ?? 10;
+  const need = Number(s?.deposit_due_amount_1 ?? 1000);
+  const paid = (dep.data ?? []).reduce((t, d) => t + Number(d.amount), 0);
+  if (period && day >= depDay - 3 && day <= depDay && paid < need) {
+    out.push({
+      title: `${depDay} তারিখের মধ্যে মিল ম্যানেজারকে টাকা দিন`,
+      detail: `ন্যূনতম ${taka(need)} (জমা আছে ${taka(paid)}) — বিদ্যুৎ বিলের ভাগও এর মধ্যে`,
+      href: "/dashboard/me",
+    });
+  }
+  return out;
+}
