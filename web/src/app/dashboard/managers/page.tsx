@@ -8,7 +8,7 @@ import { getViewer } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, todayBD } from "@/lib/format";
 import { publicUrl } from "@/lib/media";
-import { assignRole, changeMealManager, openMonth } from "./actions";
+import { assignRole, changeMealManager, decideRoleRequest, openMonth } from "./actions";
 
 export const metadata: Metadata = { title: "ম্যানেজার" };
 
@@ -33,12 +33,13 @@ async function ManagersContent() {
   const upcoming = nextMonth(today);
   const [uy, um] = upcoming.split("-").map(Number);
 
-  const [{ data: members }, { data: periods }, { data: roles }, { data: history }, { data: suggestions }] = await Promise.all([
+  const [{ data: members }, { data: periods }, { data: roles }, { data: history }, { data: suggestions }, { data: roleRequests }] = await Promise.all([
     supabase.from("members").select("id, full_name, photo_path").eq("status", "active").eq("member_type", "boarder").order("display_order"),
     supabase.from("billing_periods").select("id, year, month, status, meal_manager_id").order("year", { ascending: false }).order("month", { ascending: false }).limit(12),
     supabase.from("role_assignments").select("role, member_id, starts_on, ends_on").neq("role", "admin"),
     supabase.rpc("public_manager_history"),
     supabase.rpc("meal_manager_suggestions", { p_year: uy, p_month: um }),
+    supabase.from("role_requests").select("id, role, note, created_at, member_id").eq("status", "pending").order("created_at"),
   ]);
   const people = members ?? [];
   const byId = new Map(people.map((m) => [m.id, m]));
@@ -59,6 +60,35 @@ async function ManagersContent() {
     <div className="space-y-6">
       <PageHeader title="ম্যানেজার" subtitle="প্রতি মাসের মিল ম্যানেজার ও অন্যান্য দায়িত্ব — অ্যাডমিন বদলাতে পারেন" />
       {!isAdmin && <Notice>শুধু অ্যাডমিন দায়িত্ব বদলাতে পারেন; আপনি দেখতে পারবেন।</Notice>}
+
+      {(roleRequests?.length ?? 0) > 0 && (
+        <Card title="দায়িত্বের অনুরোধ" description="সদস্যরা নিবন্ধন বা প্রোফাইল থেকে যে দায়িত্ব চেয়েছেন" flush>
+          <ul className="divide-y divide-line">
+            {roleRequests!.map((r) => {
+              const who = byId.get(r.member_id);
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                  <Avatar name={who?.full_name ?? "?"} src={publicUrl("avatars", who?.photo_path)} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-navy">{who?.full_name ?? "সদস্য"} <span className="font-normal text-muted">চাইছেন</span> {ROLE_BN[r.role]}</p>
+                    {r.note && <p className="text-sm text-slate">“{r.note}”</p>}
+                  </div>
+                  {isAdmin ? (
+                    <ActionForm action={decideRoleRequest} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="request_id" value={r.id} />
+                      <input type="date" name="starts_on" defaultValue={today} className="field h-9 w-40" aria-label="যেদিন থেকে" />
+                      <button type="submit" name="decision" value="approve" className="btn-accent h-9 px-4">অনুমোদন</button>
+                      <button type="submit" name="decision" value="reject" className="btn-ghost h-9 text-danger">বাতিল</button>
+                    </ActionForm>
+                  ) : (
+                    <Badge tone="warn">অ্যাডমিনের অপেক্ষায়</Badge>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <section className="grid gap-4 md:grid-cols-3">
         {ROLES.map((r) => {

@@ -6,6 +6,7 @@ import type { ActionResult } from "@/components/forms";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/data/viewer";
 import { BLOOD_GROUPS, SOCIAL_KEYS } from "@/lib/media";
+import { REQUESTABLE_ROLES } from "@/lib/roles";
 
 const opt = z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : typeof v === "string" ? v.trim() : v), z.string().optional());
 const optUrl = z.preprocess(
@@ -118,4 +119,29 @@ export async function setNid(path: string | null): Promise<ActionResult> {
   if (old?.nid_photo_path && old.nid_photo_path !== path) await supabase.storage.from("nid").remove([old.nid_photo_path]);
   revalidatePath("/dashboard/profile");
   return { ok: true, message: path ? "NID আপলোড হয়েছে" : "NID সরানো হয়েছে" };
+}
+
+export async function requestRole(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমোতে সংরক্ষণ হয় না।" };
+  const parsed = z
+    .object({ role: z.enum(REQUESTABLE_ROLES, "দায়িত্ব বেছে নিন"), note: z.preprocess((v) => (v === "" ? undefined : v), z.string().trim().max(200).optional()) })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("request_role", { p_role: parsed.data.role, p_note: parsed.data.note ?? null } as never);
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard/profile");
+  revalidatePath("/dashboard/managers");
+  return { ok: true, message: "অনুরোধ অ্যাডমিনের কাছে পাঠানো হয়েছে" };
+}
+
+export async function cancelRoleRequest(id: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমোতে সংরক্ষণ হয় না।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("cancel_role_request", { p_request: id });
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard/profile");
+  return { ok: true };
 }

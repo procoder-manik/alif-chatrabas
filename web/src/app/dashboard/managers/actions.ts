@@ -70,3 +70,17 @@ export async function openMonth(_prev: ActionResult, form: FormData): Promise<Ac
   refresh();
   return { ok: true, message: "নতুন মাস খোলা হয়েছে" };
 }
+
+export async function decideRoleRequest(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await admin();
+  if (!supabase) return { error: ERR["only admin"] };
+  const parsed = z
+    .object({ request_id: z.uuid(), decision: z.enum(["approve", "reject"]), starts_on: z.iso.date("তারিখ দিন") })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const { error } = await supabase.rpc("decide_role_request", { p_request: d.request_id, p_approve: d.decision === "approve", p_from: d.starts_on });
+  if (error) return { error: error.message === "month not open" ? "ওই তারিখের মাস এখনো খোলা হয়নি — আগে মাস খুলুন।" : msg(error.message) };
+  refresh();
+  return { ok: true, message: d.decision === "approve" ? "দায়িত্ব দেওয়া হয়েছে" : "অনুরোধ বাতিল হয়েছে" };
+}

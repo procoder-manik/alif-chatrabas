@@ -1,35 +1,46 @@
 import { Suspense } from "react";
-import { Loading } from "@/components/loading";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import { Loading } from "@/components/loading";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "লগইন" };
 
-async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+const POINTS = [
+  "নিজের মিল, জমা আর মাস শেষের ব্যালেন্স",
+  "বাজার ও টয়লেট পরিষ্কারের দায়িত্বের নোটিশ",
+  "প্রোফাইল ছবি, যোগাযোগ ও সোশ্যাল লিংক",
+  "ম্যানেজারদের জন্য মিল, বাজার ও হিসাবের খাতা",
+];
+
+async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string }> }) {
+  const { next, mode } = await searchParams;
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   return (
-    <main className="mx-auto grid max-w-5xl gap-12 px-4 py-14 md:grid-cols-2 md:items-start">
-      <div>
-        <h1 className="display text-5xl font-bold text-ink">লগইন</h1>
-        <p className="mt-4 max-w-sm text-lg leading-relaxed text-muted">
-          নিজের মিল, জমা, ব্যালেন্স আর দায়িত্ব দেখতে লগইন করুন। মেসের খাতায় যে ইমেইল দেওয়া আছে সেটি দিয়েই ঢুকুন — তাহলে
-          আপনার হিসাব নিজে থেকেই যুক্ত হবে।
-        </p>
+    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-12 lg:grid-cols-[1fr_1.05fr] lg:items-stretch">
+      <section className="tex tex-blue flex flex-col justify-between rounded-[2rem] p-8 sm:p-10">
+        <div>
+          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold ring-1 ring-white/30">সদস্যদের পোর্টাল</span>
+          <h1 className="display mt-6 text-4xl font-extrabold sm:text-5xl">মেসের খাতা, এখন আপনার হাতে</h1>
+          <ul className="mt-8 space-y-3">
+            {POINTS.map((p) => (
+              <li key={p} className="flex items-start gap-3 text-white/90"><CheckCircle2 className="mt-0.5 size-5 shrink-0" /> {p}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-10 text-sm text-white/75">মেসের খাতায় যে ইমেইল দেওয়া আছে সেটি দিয়ে ঢুকলে হিসাব নিজে থেকেই যুক্ত হবে।</p>
+      </section>
+      <section className="rounded-[2rem] border border-white bg-white p-6 shadow-[var(--shadow-soft)] sm:p-10">
         {!isSupabaseConfigured && (
-          <p className="mt-6 rounded-card bg-highlight px-4 py-3 text-sm">
+          <p className="mb-6 rounded-xl bg-highlight px-4 py-3 text-sm">
             ডাটাবেস এখনো যুক্ত হয়নি, তাই লগইন কাজ করবে না।{" "}
-            <Link href="/dashboard" className="font-semibold text-ink underline underline-offset-4">
-              ডেমো ড্যাশবোর্ড দেখুন
-            </Link>
+            <Link href="/dashboard" className="font-semibold text-ink underline underline-offset-4">ডেমো ড্যাশবোর্ড দেখুন</Link>
           </p>
         )}
-      </div>
-      <div className="rounded-card border border-rule bg-sheet p-6 sm:p-8">
-        <LoginForm next={safeNext} configured={isSupabaseConfigured} />
-      </div>
+        <LoginForm next={safeNext} configured={isSupabaseConfigured} initialMode={mode === "signup" ? "signup" : "signin"} />
+      </section>
     </main>
   );
 }

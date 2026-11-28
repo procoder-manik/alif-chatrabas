@@ -17,8 +17,9 @@ async function GalleryContent({ searchParams }: { searchParams: Promise<{ c?: st
   const shown = cat ? albums.filter((a) => a.category === cat) : albums;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="display text-5xl font-extrabold text-ink sm:text-6xl">গ্যালারি</h1>
+    <main className="mx-auto max-w-7xl px-4 py-12">
+      <p className="text-sm font-semibold text-brand-600">স্মৃতি</p>
+      <h1 className="display mt-1 text-4xl font-extrabold text-ink sm:text-5xl">গ্যালারি</h1>
       <p className="mt-3 text-lg text-muted">মেসের অনুষ্ঠান, ফিস্ট, জন্মদিন আর একসঙ্গে কাটানো মুহূর্তগুলো।</p>
 
       {used.length > 1 && (
@@ -36,7 +37,7 @@ async function GalleryContent({ searchParams }: { searchParams: Promise<{ c?: st
             const cover = publicUrl("gallery", a.cover);
             return (
               <li key={a.id}>
-                <Link href={`/gallery/${a.id}`} className="group block overflow-hidden rounded-2xl border border-rule bg-sheet shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+                <Link href={`/gallery/${a.id}`} className="group block overflow-hidden rounded-[1.5rem] border border-white bg-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:shadow-lg">
                   <div className="relative aspect-[4/3] overflow-hidden bg-canvas">
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
@@ -57,7 +58,7 @@ async function GalleryContent({ searchParams }: { searchParams: Promise<{ c?: st
           })}
         </ul>
       ) : (
-        <div className="mt-12 flex flex-col items-center rounded-2xl border border-dashed border-rule px-6 py-16 text-center text-muted">
+        <div className="mt-10 flex flex-col items-center rounded-[1.75rem] border border-dashed border-line bg-white/70 px-6 py-16 text-center text-muted">
           <Images className="size-12" />
           <p className="mt-4 text-lg font-semibold text-ink">এখনো কোনো অ্যালবাম নেই</p>
           <p className="mt-1 text-sm">মেসের পরের অনুষ্ঠানের ছবি এখানে আসবে।</p>
@@ -72,7 +73,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink-soft hover:border-ink/40"}`}
+      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${active ? "border-transparent bg-[linear-gradient(135deg,#2563eb,#0ea5e9)] text-white shadow-[0_6px_14px_-6px_rgb(37_99_235/0.8)]" : "border-white bg-white text-ink-soft shadow-[var(--shadow-soft)] hover:text-brand-600"}`}
     >
       {children}
     </Link>

@@ -1,7 +1,7 @@
 import { SUPABASE_URL } from "@/lib/supabase/config";
 
 /** Public file URL in a public bucket (avatars, gallery). */
-export function publicUrl(bucket: "avatars" | "gallery", path: string | null | undefined) {
+export function publicUrl(bucket: "avatars" | "gallery" | "bills", path: string | null | undefined) {
   if (!path || !SUPABASE_URL) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }

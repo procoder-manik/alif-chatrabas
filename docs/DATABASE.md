@@ -267,3 +267,11 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `assign_role(role, member, from, note)` (admin only): monitor / online_manager / dev_manager. The previous holder's term ends the day before `from`; planned future terms are replaced; `member = null` leaves the role empty.
 - `set_meal_manager(period, member)` (admin only): change a month's meal manager at any time.
 - The `/dashboard/managers` page also opens the next month via `open_period` with a suggested meal manager.
+
+## 16. Migration 0008 — bill copies, owner/khala, role requests (`20261128060000_bills_contacts_role_requests.sql`)
+
+- Bucket `bills` (public, 8 MB, image/PDF) under `<shared_expense_id>/…`; managers upload via `set_bill_image(expense, path)` (`can_manage_bills()`: admin, monitor, online manager, this month's meal manager).
+- `public_electricity_bills()` — every electricity bill with month, status and bill copy, for `/bills` and the home card.
+- `mess_contacts` (owner / khala / other): admin and monitor edit; raw rows readable only by signed-in members; visitors use `public_mess_contacts()`, which hides a phone unless `show_phone`.
+- `role_requests` + `request_role`, `cancel_role_request`, `decide_role_request(request, approve, from)` (admin only). Asking grants nothing. `member_link_requests.requested_role` carries the role chosen at registration; approving the link files a role request.
+- Initial managers: monitor Manik and development manager Sagor from the 1st of the month; this month's meal manager Mujahid.

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { Gavel, ScrollText } from "lucide-react";
 import { Loading } from "@/components/loading";
 import { DemoBanner } from "@/components/site-header";
 import { getRules } from "@/lib/data/rules";
@@ -14,27 +15,27 @@ async function RulesContent() {
   return (
     <main>
       {demo && <DemoBanner />}
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <p className="text-center text-muted">বিসমিল্লাহির রাহমানির রাহিম</p>
-        <p className="text-center text-muted">আসসালামু আলাইকুম</p>
-        <h1 className="display mt-6 text-center text-6xl font-extrabold text-ink">মেসের নিয়মাবলী</h1>
-        <p className="mt-3 text-center text-muted">
-          মেসে থাকা প্রত্যেকের জন্য প্রযোজ্য।
-        </p>
+      <div className="mx-auto max-w-5xl px-4 py-12">
+        <section className="tex tex-indigo rounded-[2rem] p-8 text-center sm:p-12">
+          <ScrollText className="mx-auto size-10 text-white/85" />
+          <p className="mt-4 text-white/85">বিসমিল্লাহির রাহমানির রাহিম · আসসালামু আলাইকুম</p>
+          <h1 className="display mt-3 text-4xl font-extrabold sm:text-6xl">মেসের নিয়মাবলী</h1>
+          <p className="mt-3 text-white/85">মেসে থাকা প্রত্যেকের জন্য প্রযোজ্য — {bn(rules.length)}টি নিয়ম।</p>
+        </section>
 
-        <ol className="khata mt-10 rounded-card border border-rule py-[2.25rem]">
+        <ol className="mt-8 grid gap-4 md:grid-cols-2">
           {rules.map((r, i) => (
-            <li key={r.id} className="grid grid-cols-[2.75rem_1fr] text-lg leading-[2.25rem]">
-              <span aria-hidden className="pr-2 text-right font-semibold text-margin">
-                {bn(i + 1)}.
+            <li key={r.id} className="flex gap-4 rounded-[1.5rem] border border-white bg-white p-5 shadow-[var(--shadow-soft)]">
+              <span className="display flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-lg font-bold text-white shadow-[0_6px_14px_-6px_rgb(37_99_235/0.8)]">
+                {bn(i + 1)}
               </span>
-              <span className="pl-4 pr-5">
-                {r.textBn}
-              </span>
+              <p className="pt-1.5 leading-relaxed text-ink">{r.textBn}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-sm text-muted">
+
+        <p className="mt-6 flex items-start gap-3 rounded-[1.5rem] bg-brand-50 p-5 text-sm text-slate">
+          <Gavel className="mt-0.5 size-5 shrink-0 text-brand-600" />
           জরিমানার নিয়মগুলো (বাজার, জমা, টয়লেট) সফটওয়্যারে নিজে থেকে হিসাব হয়; মিল ম্যানেজার নিশ্চিত করলে মাসের হিসাবে যোগ হয়।
         </p>
       </div>

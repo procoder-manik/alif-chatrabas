@@ -11,6 +11,7 @@ import { BLOOD_GROUPS, SOCIAL_KEYS, publicUrl, readSocials } from "@/lib/media";
 import { ROLE_LABEL } from "@/lib/nav";
 import { savePrivate, saveProfile } from "./actions";
 import { NidUploader, PhotoUploader } from "./uploaders";
+import { RoleRequest, type MyRoleRequest } from "./role-request";
 
 export const metadata: Metadata = { title: "আমার প্রোফাইল" };
 
@@ -30,15 +31,18 @@ async function ProfileContent() {
   };
   let priv: PrivateRow = { nid_number: null, nid_photo_path: null, guardian_name: null, guardian_phone: null };
   let nidUrl: string | null = null;
+  let roleRequests: MyRoleRequest[] = [];
   if (supabase && !viewer.demo) {
-    const [m, p] = await Promise.all([
+    const [m, p, rr] = await Promise.all([
       supabase
         .from("members")
         .select("full_name, phone, whatsapp, email, education, institution, bio, socials, blood_group, home_address, show_contact_public, photo_path, joined_on")
         .eq("id", viewer.memberId)
         .single(),
       supabase.from("member_private").select("nid_number, nid_photo_path, guardian_name, guardian_phone").eq("member_id", viewer.memberId).maybeSingle(),
+      supabase.from("role_requests").select("id, role, status, created_at").eq("member_id", viewer.memberId).eq("status", "pending"),
     ]);
+    roleRequests = rr.data ?? [];
     if (m.data) me = m.data as ProfileRow;
     if (p.data) priv = p.data;
     if (priv.nid_photo_path) nidUrl = (await supabase.storage.from("nid").createSignedUrl(priv.nid_photo_path, 600)).data?.signedUrl ?? null;
@@ -70,6 +74,10 @@ async function ProfileContent() {
                 </div>
               </div>
             </div>
+          </Card>
+
+          <Card title="দায়িত্ব" description="এই মাসে ম্যানেজার বা মনিটর হলে অনুরোধ পাঠান — অ্যাডমিন অনুমোদন দিলে চালু হবে">
+            <RoleRequest pending={roleRequests} />
           </Card>
 
           <Card title="জাতীয় পরিচয়পত্র (NID)" description="শুধু আপনি ও অ্যাডমিন দেখতে পারবেন">

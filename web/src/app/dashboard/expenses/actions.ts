@@ -79,3 +79,17 @@ export async function voidExpense(_prev: ActionResult, form: FormData): Promise<
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "বাতিল হয়েছে" };
 }
+
+export async function setBillImage(id: string, path: string | null): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমোতে সংরক্ষণ হয় না।" };
+  const supabase = (await createClient())!;
+  const { data: old } = await supabase.from("shared_expenses").select("bill_image_path").eq("id", id).single();
+  const { error } = await supabase.rpc("set_bill_image", { p_expense: id, p_path: path } as never);
+  if (error) return { error: error.message === "not allowed" ? "শুধু ম্যানেজাররা বিলের কপি দিতে পারেন।" : error.message };
+  if (old?.bill_image_path && old.bill_image_path !== path) await supabase.storage.from("bills").remove([old.bill_image_path]);
+  revalidatePath("/dashboard/bills");
+  revalidatePath("/bills");
+  revalidatePath("/");
+  return { ok: true };
+}

@@ -1350,6 +1350,7 @@ export type Database = {
           id: string
           member_id: string
           note: string | null
+          requested_role: string | null
           status: string
           user_id: string
         }
@@ -1361,6 +1362,7 @@ export type Database = {
           id?: string
           member_id: string
           note?: string | null
+          requested_role?: string | null
           status?: string
           user_id?: string
         }
@@ -1372,6 +1374,7 @@ export type Database = {
           id?: string
           member_id?: string
           note?: string | null
+          requested_role?: string | null
           status?: string
           user_id?: string
         }
@@ -1666,6 +1669,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mess_contacts: {
+        Row: {
+          address: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          note: string | null
+          phone: string | null
+          photo_path: string | null
+          show_phone: boolean
+          since: string | null
+          sort_order: number
+          title_bn: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          note?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          show_phone?: boolean
+          since?: string | null
+          sort_order?: number
+          title_bn?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          note?: string | null
+          phone?: string | null
+          photo_path?: string | null
+          show_phone?: boolean
+          since?: string | null
+          sort_order?: number
+          title_bn?: string | null
+        }
+        Relationships: []
       }
       mess_rules: {
         Row: {
@@ -2084,6 +2132,54 @@ export type Database = {
           },
         ]
       }
+      role_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          member_id: string
+          note: string | null
+          role: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          member_id: string
+          note?: string | null
+          role: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          member_id?: string
+          note?: string | null
+          role?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_assignments: {
         Row: {
           from_date: string
@@ -2350,6 +2446,8 @@ export type Database = {
         Returns: undefined
       }
       can_edit_period: { Args: { p_period: string }; Returns: boolean }
+      can_manage_bills: { Args: never; Returns: boolean }
+      cancel_role_request: { Args: { p_request: string }; Returns: undefined }
       close_period: {
         Args: { p_period: string; p_reason?: string }
         Returns: number
@@ -2393,6 +2491,10 @@ export type Database = {
       current_member_id: { Args: never; Returns: string }
       decide_member_link: {
         Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
+      decide_role_request: {
+        Args: { p_approve: boolean; p_from?: string; p_request: string }
         Returns: undefined
       }
       generate_cleaning_schedule: {
@@ -2502,6 +2604,21 @@ export type Database = {
           status: Database["public"]["Enums"]["bill_status"]
         }[]
       }
+      public_electricity_bills: {
+        Args: never
+        Returns: {
+          amount: number
+          bill_image_path: string
+          description: string
+          due_date: string
+          expense_date: string
+          id: string
+          month: number
+          paid_on: string
+          status: Database["public"]["Enums"]["bill_status"]
+          year: number
+        }[]
+      }
       public_gallery_albums: {
         Args: never
         Returns: {
@@ -2571,6 +2688,20 @@ export type Database = {
           whatsapp: string
         }[]
       }
+      public_mess_contacts: {
+        Args: never
+        Returns: {
+          address: string
+          id: string
+          kind: string
+          name: string
+          note: string
+          phone: string
+          photo_path: string
+          since: string
+          title_bn: string
+        }[]
+      }
       public_ticker: {
         Args: never
         Returns: {
@@ -2594,7 +2725,11 @@ export type Database = {
         Returns: undefined
       }
       request_member_link: {
-        Args: { p_member: string; p_note?: string }
+        Args: { p_member: string; p_note?: string; p_role?: string }
+        Returns: undefined
+      }
+      request_role: {
+        Args: { p_note?: string; p_role: string }
         Returns: undefined
       }
       restore_market_day: { Args: { p_day: string }; Returns: undefined }
@@ -2610,6 +2745,10 @@ export type Database = {
         }[]
       }
       save_meal_day: { Args: { p_date: string; p_rows: Json }; Returns: number }
+      set_bill_image: {
+        Args: { p_expense: string; p_path: string }
+        Returns: undefined
+      }
       set_meal_manager: {
         Args: { p_member: string; p_period: string }
         Returns: undefined

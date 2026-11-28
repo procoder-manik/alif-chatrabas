@@ -6,6 +6,7 @@ import { ActionForm, Submit } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
+import { ROLE_CHOICES } from "@/lib/roles";
 import { requestLink } from "./actions";
 
 export const metadata: Metadata = { title: "প্রোফাইল যুক্ত করুন" };
@@ -56,7 +57,7 @@ async function PendingContent() {
         )
       )}
 
-      <section className="mt-8 rounded-2xl border border-rule bg-sheet p-6">
+      <section className="mt-8 rounded-[1.75rem] border border-white bg-white p-6 shadow-[var(--shadow-soft)]">
         <h2 className="flex items-center gap-2 text-lg font-bold text-ink"><UserCheck className="size-5" /> {waiting ? "নাম বদলাতে চান?" : "আমি কে?"}</h2>
         {options?.length ? (
           <ActionForm action={requestLink} className="mt-4 space-y-4">
@@ -66,6 +67,13 @@ async function PendingContent() {
                 <option value="" disabled>তালিকা থেকে বেছে নিন</option>
                 {options.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
               </select>
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium">মেসে আপনার দায়িত্ব</span>
+              <select name="requested_role" defaultValue={String(auth.user.user_metadata?.requested_role ?? "")} className="field mt-1.5">
+                {ROLE_CHOICES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-muted">দায়িত্ব বেছে নিলে অ্যাডমিন আলাদা করে অনুমোদন দেবেন।</span>
             </label>
             <label className="block">
               <span className="text-sm font-medium">অ্যাডমিনের জন্য বার্তা (ঐচ্ছিক)</span>

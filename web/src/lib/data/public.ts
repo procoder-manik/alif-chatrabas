@@ -163,3 +163,44 @@ const toCard = (m: CardRow): MemberCard => ({
   bio: m.bio, socials: readSocials(m.socials), phone: m.phone, whatsapp: m.whatsapp, email: m.email,
   bloodGroup: m.blood_group, homeAddress: m.home_address, joinedOn: m.joined_on,
 });
+
+export type BillRecord = {
+  id: string; year: number; month: number; amount: number; dueDate: string | null; status: "paid" | "unpaid";
+  paidOn: string | null; description: string | null; image: string | null;
+};
+
+/** Electricity bills, newest month first (the website's bill page and the home card). */
+export async function getBills(): Promise<BillRecord[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase.rpc("public_electricity_bills");
+  return (data ?? []).map((b) => ({
+    id: b.id, year: b.year, month: b.month, amount: Number(b.amount), dueDate: b.due_date, status: b.status,
+    paidOn: b.paid_on, description: b.description, image: b.bill_image_path,
+  }));
+}
+
+export type Leader = { role: string; name: string; photo: string | null; since: string };
+
+/** People holding a role today: meal manager, monitor, online and development manager. */
+export async function getLeaders(): Promise<Leader[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase.rpc("public_manager_history");
+  return (data ?? []).filter((h) => h.is_current).map((h) => ({ role: h.role, name: h.full_name, photo: h.photo_path, since: h.starts_on }));
+}
+
+export type MessContact = {
+  id: string; kind: "owner" | "khala" | "other"; name: string; title: string | null; phone: string | null;
+  address: string | null; note: string | null; photo: string | null; since: string | null;
+};
+
+export async function getMessContacts(): Promise<MessContact[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase.rpc("public_mess_contacts");
+  return (data ?? []).map((c) => ({
+    id: c.id, kind: c.kind as MessContact["kind"], name: c.name, title: c.title_bn, phone: c.phone,
+    address: c.address, note: c.note, photo: c.photo_path, since: c.since,
+  }));
+}

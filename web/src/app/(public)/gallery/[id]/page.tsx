@@ -16,7 +16,7 @@ async function AlbumContent({ params }: { params: Promise<{ id: string }> }) {
   const { album, media } = data;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12">
+    <main className="mx-auto max-w-7xl px-4 py-12">
       <Link href="/gallery" className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
         <ArrowLeft className="size-4" /> সব অ্যালবাম
       </Link>

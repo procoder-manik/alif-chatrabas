@@ -50,7 +50,7 @@ export function MemberGrid({ members, signedIn, muted = false }: { members: Memb
                 onClick={() => setOpen(m)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(m))}
                 aria-label={`${m.name} — বিস্তারিত দেখুন`}
-                className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-rule bg-sheet text-left shadow-sm transition hover:-translate-y-0.5 hover:border-navy/25 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-navy"
+                className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-white bg-white text-left shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:border-navy/25 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-navy"
               >
                 <div className="relative aspect-[4/5] overflow-hidden">
                   <Photo m={m} className="size-full text-6xl transition duration-500 group-hover:scale-[1.04]" />

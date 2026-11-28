@@ -8,6 +8,9 @@ import { getViewer, isManager } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/media";
 import { LinkDecision } from "./link-buttons";
+import { ContactsEditor, type ContactRow } from "./contacts-editor";
+
+const ROLE_ASK: Record<string, string> = { meal_manager: "মিল ম্যানেজার", monitor: "মেস মনিটর", online_manager: "অনলাইন ম্যানেজার", dev_manager: "ডেভেলপমেন্ট ম্যানেজার" };
 
 export const metadata: Metadata = { title: "সদস্য" };
 
@@ -21,17 +24,18 @@ async function MembersContent() {
   const supabase = await createClient();
   if (!supabase || viewer.demo) return <div className="space-y-6"><PageHeader title="সদস্য" /><Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে সদস্য তালিকা দেখাবে।</Notice></div>;
 
-  const [{ data: members }, { data: requests }, priv] = await Promise.all([
+  const [{ data: members }, { data: requests }, priv, { data: contacts }] = await Promise.all([
     supabase
       .from("members")
       .select("id, full_name, member_type, status, photo_path, institution, education, phone, blood_group, home_address, user_id, display_order")
       .order("display_order"),
     supabase
       .from("member_link_requests")
-      .select("id, email, note, created_at, members!member_link_requests_member_id_fkey(full_name)")
+      .select("id, email, note, requested_role, created_at, members!member_link_requests_member_id_fkey(full_name)")
       .eq("status", "pending")
       .order("created_at"),
     admin ? supabase.from("member_private").select("member_id, nid_photo_path") : Promise.resolve({ data: [] as { member_id: string; nid_photo_path: string | null }[] }),
+    supabase.from("mess_contacts").select("id, kind, name, title_bn, phone, show_phone, address, note, since").order("kind").order("sort_order"),
   ]);
   const nidPaths = (priv.data ?? []).filter((p) => p.nid_photo_path);
   const signed = nidPaths.length ? (await supabase.storage.from("nid").createSignedUrls(nidPaths.map((p) => p.nid_photo_path!), 600)).data ?? [] : [];
@@ -63,6 +67,7 @@ async function MembersContent() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">{(r.members as unknown as { full_name: string } | null)?.full_name}</p>
                   <p className="text-sm text-muted">{r.email} · {fmt(r.created_at)}</p>
+                  {r.requested_role && <p className="mt-1"><Badge tone="ink">দায়িত্ব চেয়েছেন: {ROLE_ASK[r.requested_role]}</Badge> <span className="text-xs text-muted">— অনুমোদনের পর ‘ম্যানেজার’ পাতায় আলাদা করে সিদ্ধান্ত দিন</span></p>}
                   {r.note && <p className="mt-1 text-sm text-slate">“{r.note}”</p>}
                 </div>
                 {admin ? <LinkDecision id={r.id} /> : <Badge tone="warn">অ্যাডমিনের অনুমোদন লাগবে</Badge>}
@@ -73,6 +78,12 @@ async function MembersContent() {
           <div className="p-5"><Empty icon={UserCheck} title="কোনো অনুরোধ নেই">সদস্যরা ওয়েবসাইটে ‘অ্যাকাউন্ট খুলুন’ থেকে নিবন্ধন করে নিজের নাম বেছে নিলে এখানে দেখাবে।</Empty></div>
         )}
       </Card>
+
+      {(admin || viewer.roles.includes("monitor")) && (
+        <Card title="মেস মালিক ও খালা" description="সদস্য পাতায় ‘মেস মালিক ও খালা’ অংশে দেখাবে">
+          <ContactsEditor rows={(contacts ?? []) as ContactRow[]} />
+        </Card>
+      )}
 
       <Card title="সব সদস্য" flush>
         <div className="scroll-x">
