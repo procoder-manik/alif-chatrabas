@@ -38,7 +38,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard/meals", label: "মিল এন্ট্রি", icon: "meals", built: true, description: "প্রতিদিনের দুপুর, রাত ও গেস্ট মিল" },
       { href: "/dashboard/market", label: "বাজার", icon: "market", built: true, description: "বাজারের দায়িত্ব, দৈনিক বাজার তালিকা, খরচ ও অনুমোদন" },
-      { href: "/dashboard/grocery", label: "গ্রোসারি ও মেনু", icon: "grocery", roles: MANAGERS, built: false, description: "বাজারের ৪২টি আইটেম, দাম ও সাপ্তাহিক মেনু" },
+      { href: "/dashboard/grocery", label: "গ্রোসারি ও মেনু", icon: "grocery", built: true, description: "বাজারের ৪২টি আইটেম, দাম ও সাপ্তাহিক মেনু" },
       { href: "/dashboard/cleaning", label: "টয়লেট পরিষ্কার", icon: "cleaning", built: true, description: "সাপ্তাহিক পালা, সম্পন্ন, মিস ও বদলি" },
       { href: "/dashboard/rice", label: "চাল", icon: "rice", built: true, description: "চালের মজুত, জমা ও সদস্যভিত্তিক খরচ" },
     ],
@@ -48,13 +48,13 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard/deposits", label: "জমা", icon: "deposits", built: true, description: "সদস্যদের টাকা ও চাল জমা" },
       { href: "/dashboard/period", label: "মাসিক হিসাব", icon: "statement", built: true, description: "সবার মাসিক হিসাব, মিল রেট ও ব্যালেন্স" },
-      { href: "/dashboard/cashbook", label: "অনলাইন হিসাব", icon: "cashbook", roles: MANAGERS, built: false, description: "ম্যানেজারের ক্যাশবুক, সংগ্রহ, খরচ ও হস্তান্তর" },
+      { href: "/dashboard/cashbook", label: "অনলাইন হিসাব", icon: "cashbook", roles: MANAGERS, built: true, description: "ম্যানেজারের ক্যাশবুক, সংগ্রহ, খরচ ও হস্তান্তর" },
       { href: "/dashboard/bills", label: "বিদ্যুৎ ও বিল", icon: "bills", roles: MANAGERS, built: true, description: "বিদ্যুৎ, গ্যাস, পানি, ইন্টারনেট বিল ও পরিশোধ" },
       { href: "/dashboard/expenses", label: "অন্যান্য খরচ", icon: "expenses", roles: MANAGERS, built: true, description: "খালা, খড়ি, সাবানসহ ভাগাভাগির খরচ" },
       { href: "/dashboard/fines", label: "জরিমানা", icon: "fines", built: true, description: "নিয়ম অনুযায়ী প্রস্তাবিত ও দেওয়া জরিমানা" },
-      { href: "/dashboard/fund", label: "উন্নয়ন ফান্ড", icon: "fund", built: false, description: "উন্নয়ন ফি, অনুদান, মেরামত ও কেনাকাটা" },
+      { href: "/dashboard/fund", label: "উন্নয়ন ফান্ড", icon: "fund", built: true, description: "উন্নয়ন ফি, অনুদান, মেরামত ও কেনাকাটা" },
       { href: "/dashboard/invoices", label: "ইনভয়েস", icon: "invoices", built: true, description: "মাসিক ইনভয়েস, PDF ও সংস্করণের ইতিহাস" },
-      { href: "/dashboard/reports", label: "রিপোর্ট", icon: "reports", roles: MANAGERS, built: false, description: "দৈনিক, মাসিক, আর্থিক ও বাজারের রিপোর্ট" },
+      { href: "/dashboard/reports", label: "রিপোর্ট", icon: "reports", roles: MANAGERS, built: true, description: "দৈনিক, মাসিক, আর্থিক ও বাজারের রিপোর্ট" },
     ],
   },
   {
@@ -63,8 +63,8 @@ export const NAV: NavGroup[] = [
       { href: "/dashboard/members", label: "সদস্য", icon: "members", roles: MANAGERS, built: true, description: "সদস্য তালিকা, লগইন যুক্ত করার অনুরোধ ও অনুমোদন" },
       { href: "/dashboard/managers", label: "ম্যানেজার", icon: "managers", roles: ADMIN, built: true, description: "প্রতি মাসের মিল ম্যানেজার, অন্যান্য দায়িত্ব ও নতুন মাস খোলা" },
       { href: "/dashboard/rent", label: "রুম ভাড়া", icon: "rent", roles: ADMIN, built: true, description: "কে অগ্রিম, কে মাস শেষে দেন, কার ভাড়া বাকি" },
-      { href: "/dashboard/rooms", label: "রুম", icon: "rooms", roles: MANAGERS, built: false, description: "রুম, ভাড়া, ধারণক্ষমতা ও বরাদ্দ" },
-      { href: "/dashboard/feasts", label: "ফিস্ট", icon: "feasts", built: false, description: "মাসিক ফিস্ট, মেনু, বাজেট ও অংশগ্রহণকারী" },
+      { href: "/dashboard/rooms", label: "রুম", icon: "rooms", roles: MANAGERS, built: true, description: "রুম, ভাড়া, ধারণক্ষমতা ও বরাদ্দ" },
+      { href: "/dashboard/feasts", label: "ফিস্ট", icon: "feasts", built: true, description: "মাসিক ফিস্ট, মেনু, বাজেট ও অংশগ্রহণকারী" },
       { href: "/dashboard/gallery", label: "গ্যালারি", icon: "gallery", roles: ADMIN, built: true, description: "অনুষ্ঠানের অ্যালবাম, ছবি ও ভিডিও" },
       { href: "/dashboard/notices", label: "নোটিশ", icon: "notices", roles: MANAGERS, built: true, description: "নোটিশ ও হোমপেজের চলমান ঘোষণা" },
       { href: "/dashboard/rules", label: "নিয়মাবলী", icon: "rules", roles: ADMIN, built: true, description: "মেসের নিয়ম যোগ ও সম্পাদনা" },
@@ -73,7 +73,7 @@ export const NAV: NavGroup[] = [
   {
     label: "সিস্টেম",
     items: [
-      { href: "/dashboard/activity", label: "কার্যক্রম লগ", icon: "activity", roles: ADMIN, built: false, description: "কে কখন কী বদলেছে" },
+      { href: "/dashboard/activity", label: "কার্যক্রম লগ", icon: "activity", roles: ADMIN, built: true, description: "কে কখন কী বদলেছে" },
       { href: "/dashboard/settings", label: "ওয়েবসাইট ও যোগাযোগ", icon: "settings", roles: ADMIN, built: true, description: "লোগো, ঠিকানা, ম্যাপ ও যোগাযোগের নম্বর" },
     ],
   },

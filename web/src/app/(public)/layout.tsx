@@ -5,7 +5,14 @@ import { publicUrl } from "@/lib/media";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   // cached for everyone (see getSiteInfo) — the logo is set on the dashboard's settings page
-  const logo = publicUrl("gallery", (await getSiteInfo()).logo);
+  const site = await getSiteInfo();
+  const logo = publicUrl("gallery", site.logo);
+  // visitors only ever get the numbers marked "সবাই দেখবে" (public_site_info, cached for everyone)
+  const contact = {
+    address: site.address,
+    mapUrl: site.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${site.address ?? "Mirzapur"}, Dinajpur`)}`,
+    numbers: site.numbers.map((n) => ({ label: n.label, number: n.number, whatsapp: n.whatsapp })),
+  };
   return (
     <>
       {/* the header highlights the current page, which is only known at request time */}
@@ -19,7 +26,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <SiteHeader logo={logo} />
       </Suspense>
       {children}
-      <SiteFooter logo={logo} />
+      <SiteFooter logo={logo} contact={contact} />
       <Suspense fallback={null}>
         <MobileTabBar />
       </Suspense>

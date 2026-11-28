@@ -296,3 +296,11 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 
 - `public_cleaning_schedule()` returns the whole current month for everyone (and the last 7 days), plus turns never done (`assigned`/`missed`) from the last 60 days, so the home page can show them in red.
 - The members-only accounts page (`/accounts`, replaces `/bills`) reads the existing tables through RLS (`compute_period`, `shared_expenses`, `fines`, `market_days`, `deposits`); the proxy sends visitors to login.
+
+## 20. Migration 0012 — remaining modules (`20261128100000_modules_grocery_cash_fund_rooms_feasts.sql`)
+
+- Write access widened from admin to admin/monitor (`is_top()`) plus the owning role: grocery items, weekly menu and feasts (also this month's meal manager), cash handovers (meal manager may record his own), development fund (also the development manager), rooms and room assignments.
+- New `weekly_menu (weekday 0–6, slot lunch|night, dishes)`.
+- `dev_fund_summary()` (income, spent, balance) for members; `activity_log(table, limit, before)` for admin/monitor with the actor's name.
+- Audit triggers added on the tables created after 0001 (rent, contacts, role/link requests, menu, rooms, feasts, grocery, notices, gallery).
+- `cash_handovers.difference` is a generated column — never insert it.

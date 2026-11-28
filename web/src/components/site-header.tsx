@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { Home, Images, LayoutDashboard, LogIn, Menu, Phone, Receipt, School, ScrollText, Users, X } from "lucide-react";
+import { Home, Images, LayoutDashboard, LogIn, MapPin, Phone, Receipt, School, ScrollText, Users } from "lucide-react";
+import { BrandIcon, WHATSAPP_PATH } from "@/components/social-icons";
+import { whatsappLink } from "@/lib/media";
 
 /** `members: true` = shown only after login (the page itself also checks). */
 const NAV: { href: string; bn: string; icon: typeof Home; members?: boolean }[] = [
@@ -17,17 +19,12 @@ const NAV: { href: string; bn: string; icon: typeof Home; members?: boolean }[] 
   { href: "/contact", bn: "যোগাযোগ", icon: Phone },
 ];
 
-/** Bottom tab bar on phones (app feel): home, members, a raised contact button, gallery, "আরও". */
+/** Bottom tab bar on phones (app feel): home, members, a raised contact button, gallery, login/dashboard. */
 const TABS_LEFT = [
   { href: "/", bn: "হোম", icon: Home },
   { href: "/members", bn: "সদস্য", icon: Users },
 ];
 const TABS_RIGHT = [{ href: "/gallery", bn: "গ্যালারি", icon: Images }];
-const MORE: { href: string; bn: string; icon: typeof Home; members?: boolean }[] = [
-  { href: "/accounts", bn: "খরচের হিসাব", icon: Receipt, members: true },
-  { href: "/rules", bn: "নিয়মাবলী", icon: ScrollText },
-  { href: "/login", bn: "লগইন", icon: LogIn },
-];
 
 /** True once the browser has a login session (pages stay cached for everyone; only the menu adapts). */
 function useSignedIn() {
@@ -95,9 +92,15 @@ export function SiteHeader({ logo }: { logo?: string | null }) {
             );
           })}
         </nav>
-        <Link href="/dashboard" className="btn-primary h-10 px-4" aria-label="লগইন">
-          <LayoutDashboard className="size-4" /> <span className="hidden sm:inline">লগইন</span>
-        </Link>
+        {signedIn ? (
+          <Link href="/dashboard" className="btn-primary h-10 px-4" aria-label="ড্যাশবোর্ড">
+            <LayoutDashboard className="size-4" /> <span className="hidden sm:inline">ড্যাশবোর্ড</span>
+          </Link>
+        ) : (
+          <Link href="/login" className="btn-primary h-10 px-4" aria-label="লগইন বা নিবন্ধন">
+            <LogIn className="size-4" /> <span className="hidden sm:inline">লগইন / নিবন্ধন</span>
+          </Link>
+        )}
       </div>
     </header>
   );
@@ -106,77 +109,45 @@ export function SiteHeader({ logo }: { logo?: string | null }) {
 export function MobileTabBar() {
   const path = usePathname();
   const signedIn = useSignedIn();
-  const more = MORE.filter((m) => (m.members ? signedIn : !(signedIn && m.href === "/login")));
-  const [sheet, setSheet] = useState(false);
-  // Esc closes the "আরও" sheet; links close it on tap
-  useEffect(() => {
-    if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheet]);
-  const moreActive = more.some((m) => path.startsWith(m.href));
   const contactActive = path.startsWith("/contact");
 
   return (
-    <>
-      {sheet && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="আরও">
-          <button type="button" aria-label="বন্ধ করুন" onClick={() => setSheet(false)} className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" />
-          <div className="absolute inset-x-0 bottom-0 animate-[sheet-up_0.2s_ease-out] rounded-t-[1.75rem] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 shadow-2xl">
-            <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-line" aria-hidden />
-            <ul className="grid grid-cols-3 gap-3">
-              {more.map((n) => (
-                <li key={n.href}>
-                  <Link href={n.href} onClick={() => setSheet(false)} className="flex flex-col items-center gap-2 rounded-2xl bg-canvas px-2 py-4 text-sm font-medium text-ink">
-                    <span className="flex size-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-white"><n.icon className="size-5" /></span>
-                    {n.bn}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link href="/dashboard" onClick={() => setSheet(false)} className="btn-primary mt-4 h-12 w-full text-base">
-              <LayoutDashboard className="size-4" /> আমার ড্যাশবোর্ড
-            </Link>
-          </div>
-        </div>
-      )}
-      <nav
-        aria-label="নিচের মেনু"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
-      >
-        <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
-          {TABS_LEFT.map((t) => (
-            <li key={t.href}>
-              <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
-            </li>
-          ))}
-          <li className="flex justify-center">
-            <Link
-              href="/contact"
-              aria-current={contactActive ? "page" : undefined}
-              className="-mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
-            >
-              <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition active:scale-95 ${contactActive ? "scale-105" : ""}`}>
-                <Phone className="size-6" aria-hidden />
-              </span>
-              <span className={contactActive ? "text-brand-600" : "text-ink-soft"}>যোগাযোগ</span>
-            </Link>
+    <nav
+      aria-label="নিচের মেনু"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
+        {TABS_LEFT.map((t) => (
+          <li key={t.href}>
+            <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
           </li>
-          {TABS_RIGHT.map((t) => (
-            <li key={t.href}>
-              <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
-            </li>
-          ))}
-          <li>
-            <button type="button" onClick={() => setSheet(true)} className="group flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium" aria-expanded={sheet}>
-              <TabIcon icon={sheet ? X : Menu} active={sheet || moreActive} />
-              <span className={sheet || moreActive ? "text-brand-600" : "text-muted"}>আরও</span>
-            </button>
+        ))}
+        <li className="flex justify-center">
+          <Link
+            href="/contact"
+            aria-current={contactActive ? "page" : undefined}
+            className="-mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
+          >
+            <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition active:scale-95 ${contactActive ? "scale-105" : ""}`}>
+              <Phone className="size-6" aria-hidden />
+            </span>
+            <span className={contactActive ? "text-brand-600" : "text-ink-soft"}>যোগাযোগ</span>
+          </Link>
+        </li>
+        {TABS_RIGHT.map((t) => (
+          <li key={t.href}>
+            <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
           </li>
-        </ul>
-      </nav>
-    </>
+        ))}
+        <li>
+          {signedIn ? (
+            <TabLink href="/dashboard" label="ড্যাশবোর্ড" icon={LayoutDashboard} active={false} />
+          ) : (
+            <TabLink href="/login" label="লগইন" icon={LogIn} active={path.startsWith("/login")} />
+          )}
+        </li>
+      </ul>
+    </nav>
   );
 }
 
@@ -201,12 +172,22 @@ export function TabIcon({ icon: Icon, active }: { icon: typeof Home; active: boo
   );
 }
 
-export function SiteFooter({ logo }: { logo?: string | null }) {
+export type FooterContact = {
+  address: string | null;
+  mapUrl: string;
+  numbers: { label: string; number: string; whatsapp?: boolean }[];
+};
+
+const digits = (s: string) => s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[\s-]/g, "");
+
+export function SiteFooter({ logo, contact }: { logo?: string | null; contact?: FooterContact }) {
   const signedIn = useSignedIn();
+  const phones = (contact?.numbers ?? []).slice(0, 2);
+  const whatsapp = contact?.numbers.find((n) => n.whatsapp);
   return (
     <footer className="relative mt-24 overflow-hidden bg-navy-900 pb-20 text-white lg:pb-0">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_0%_0%,rgb(37_99_235/0.35),transparent_60%),radial-gradient(50%_70%_at_100%_100%,rgb(34_211_238/0.2),transparent_60%)]" />
-      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.2fr]">
         <div>
           <Logo light src={logo} />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">
@@ -227,6 +208,35 @@ export function SiteFooter({ logo }: { logo?: string | null }) {
             <li><Link href="/login" className="hover:text-white">লগইন</Link></li>
             <li><Link href="/login?mode=signup" className="hover:text-white">নতুন অ্যাকাউন্ট</Link></li>
             <li><Link href="/contact" className="hover:text-white">সিটের জন্য আবেদন</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-white">যোগাযোগ</p>
+          <ul className="mt-3 space-y-3 text-sm text-white/75">
+            <li>
+              <a href={contact?.mapUrl ?? "/contact"} target={contact?.mapUrl ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-start gap-2.5 hover:text-white">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-cyan-300" />
+                <span>আলিফ ছাত্রাবাস, {contact?.address ?? "মির্জাপুর, দিনাজপুর"}<span className="block text-xs text-cyan-200/80 underline underline-offset-2">ম্যাপে দেখুন</span></span>
+              </a>
+            </li>
+            {phones.map((n) => (
+              <li key={n.number}>
+                <a href={`tel:${digits(n.number)}`} className="flex items-center gap-2.5 hover:text-white">
+                  <Phone className="size-4 shrink-0 text-cyan-300" />
+                  <span><span className="tabular-nums">{n.number}</span> <span className="text-xs text-white/50">· {n.label}</span></span>
+                </a>
+              </li>
+            ))}
+            {whatsapp && (
+              <li>
+                <a href={whatsappLink(digits(whatsapp.number))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-2 font-semibold text-white hover:brightness-95">
+                  <BrandIcon d={WHATSAPP_PATH} /> হোয়াটসঅ্যাপে লিখুন
+                </a>
+              </li>
+            )}
+            {!phones.length && (
+              <li><Link href="/contact" className="flex items-center gap-2.5 hover:text-white"><Phone className="size-4 text-cyan-300" /> যোগাযোগ পাতায় যান</Link></li>
+            )}
           </ul>
         </div>
       </div>

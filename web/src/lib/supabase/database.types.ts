@@ -2581,11 +2581,57 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_menu: {
+        Row: {
+          dishes: string
+          slot: string
+          updated_at: string
+          updated_by: string | null
+          weekday: number
+        }
+        Insert: {
+          dishes: string
+          slot: string
+          updated_at?: string
+          updated_by?: string | null
+          weekday: number
+        }
+        Update: {
+          dishes?: string
+          slot?: string
+          updated_at?: string
+          updated_by?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_menu_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      activity_log: {
+        Args: { p_before?: number; p_limit?: number; p_table?: string }
+        Returns: {
+          action: string
+          actor: string
+          id: number
+          new_data: Json
+          occurred_at: string
+          old_data: Json
+          reason: string
+          row_id: string
+          table_name: string
+        }[]
+      }
       assign_role: {
         Args: {
           p_from?: string
@@ -2648,6 +2694,14 @@ export type Database = {
       decide_role_request: {
         Args: { p_approve: boolean; p_from?: string; p_request: string }
         Returns: undefined
+      }
+      dev_fund_summary: {
+        Args: never
+        Returns: {
+          balance: number
+          income: number
+          spent: number
+        }[]
       }
       email_status: {
         Args: never
