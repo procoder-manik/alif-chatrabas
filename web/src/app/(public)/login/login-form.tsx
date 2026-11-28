@@ -26,6 +26,10 @@ export function LoginForm({
 
   async function oauth(provider: "google" | "facebook") {
     if (!configured) return setOauthError("ডাটাবেস এখনো যুক্ত হয়নি, তাই লগইন করা যাচ্ছে না।");
+    if (!providers[provider]) {
+      // the button is always shown; until it is switched on in Supabase, say so instead of a broken page
+      return setOauthError(`${provider === "google" ? "Google" : "Facebook"} দিয়ে লগইন এখনো চালু হয়নি — আপাতত ইমেইল ও পাসওয়ার্ড দিয়ে ${mode === "signup" ? "নিবন্ধন" : "লগইন"} করুন।`);
+    }
     setBusy(provider);
     setOauthError(undefined);
     const { error } = await createClient().auth.signInWithOAuth({
@@ -106,23 +110,15 @@ export function LoginForm({
         </button>
       </form>
 
-      {(providers.google || providers.facebook) && (
-        <>
-          <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">অথবা</p>
-          <div className={`grid gap-3 ${providers.google && providers.facebook ? "grid-cols-2" : ""}`}>
-            {providers.google && (
-              <button type="button" disabled={!!busy} onClick={() => oauth("google")} className="btn-outline h-11">
-                {busy === "google" ? <span className="spinner" aria-hidden /> : <GoogleMark />} Google দিয়ে
-              </button>
-            )}
-            {providers.facebook && (
-              <button type="button" disabled={!!busy} onClick={() => oauth("facebook")} className="btn-outline h-11">
-                {busy === "facebook" ? <span className="spinner" aria-hidden /> : <FacebookMark />} Facebook দিয়ে
-              </button>
-            )}
-          </div>
-        </>
-      )}
+      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">অথবা</p>
+      <div className="grid gap-3">
+        <button type="button" disabled={!!busy} onClick={() => oauth("google")} className="btn-outline h-12 w-full gap-3 text-[0.95rem] font-semibold">
+          {busy === "google" ? <span className="spinner" aria-hidden /> : <GoogleMark />} Google দিয়ে {signup ? "নিবন্ধন" : "লগইন"} করুন
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => oauth("facebook")} className="btn-outline h-12 w-full gap-3 text-[0.95rem] font-semibold">
+          {busy === "facebook" ? <span className="spinner" aria-hidden /> : <FacebookMark />} Facebook দিয়ে {signup ? "নিবন্ধন" : "লগইন"} করুন
+        </button>
+      </div>
     </div>
   );
 }
