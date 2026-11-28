@@ -47,11 +47,11 @@ async function ContactContent() {
                 {site.numbers.map((n) => (
                   <li key={`${n.label}-${n.number}`} className="flex flex-wrap items-center gap-3 rounded-2xl bg-canvas p-3">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-white"><Phone className="size-5" /></span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 basis-[calc(100%-3.5rem)]">
                       <span className="block font-semibold text-ink">{n.label}</span>
                       <span className="block text-sm tabular-nums text-ink-soft">{n.number}</span>
                     </span>
-                    <span className="flex gap-2">
+                    <span className="flex flex-wrap gap-2">
                       <a href={`tel:${asciiDigits(n.number)}`} className="btn-outline h-9 px-3 text-sm" aria-label={`${n.label}-কে ফোন করুন`}><Phone className="size-4" /> কল</a>
                       {n.whatsapp && (
                         <a href={whatsappLink(asciiDigits(n.number))} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#25d366] px-3 text-sm font-semibold text-white hover:brightness-95" aria-label={`${n.label}-কে হোয়াটসঅ্যাপে লিখুন`}>
