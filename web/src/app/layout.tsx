@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Inter, Manrope } from "next/font/google";
 import { LoaderPrefs } from "@/components/loading";
 import { NavProgress } from "@/components/nav-progress";
-import { getSiteInfo } from "@/lib/data/public";
 import "./globals.css";
 
 // Inter / Manrope carry Latin text and numbers; Hind Siliguri renders all Bangla.
@@ -23,11 +22,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#172554" };
 
-async function LoaderSetting() {
-  const site = await getSiteInfo();
-  return <LoaderPrefs showNames={site.showAllahNames} />;
-}
-
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="bn" className={`${inter.variable} ${manrope.variable} ${bangla.variable}`}>
@@ -35,9 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense fallback={null}>
           <NavProgress />
         </Suspense>
-        <Suspense fallback={null}>
-          <LoaderSetting />
-        </Suspense>
+        <LoaderPrefs />
         {children}
       </body>
     </html>

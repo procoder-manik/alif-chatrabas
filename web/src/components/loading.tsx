@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 /** Asma-ul-Husna and short dhikr — one is shown at random each time a page is loading. */
 const LINES: { name: string; meaning: string }[] = [
@@ -36,11 +38,20 @@ const subscribeNames = (cb: () => void) => {
   return () => listeners.delete(cb);
 };
 
-export function LoaderPrefs({ showNames: on }: { showNames: boolean }) {
+/** Reads the admin's on/off setting once in the browser (keeps the root layout free of data calls). */
+export function LoaderPrefs() {
   useEffect(() => {
-    showNames = on;
-    listeners.forEach((cb) => cb());
-  }, [on]);
+    if (!isSupabaseConfigured) return;
+    createClient()
+      .rpc("public_site_info")
+      .maybeSingle()
+      .then(({ data }) => {
+        const on = (data as { show_allah_names?: boolean } | null)?.show_allah_names ?? true;
+        if (on === showNames) return;
+        showNames = on;
+        listeners.forEach((cb) => cb());
+      });
+  }, []);
   return null;
 }
 
