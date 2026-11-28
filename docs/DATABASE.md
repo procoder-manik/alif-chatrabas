@@ -354,3 +354,7 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `admin_list_accounts()` (admin/monitor): every login with provider, last sign-in, linked member and pending request.
 - `admin_unlink_account(user)` frees the member profile; `admin_delete_account(user)` deletes the login from `auth.users` (members.user_id becomes null, requests cascade; ledger history stays). Never your own account; an admin's login only by an admin. Shown on Dashboard → সদস্য.
 
+
+## 29. Backups
+
+Daily encrypted backup by GitHub Actions (`.github/workflows/db-backup.yml`, 03:00 Dhaka, kept 90 days): `public` schema (data, functions, policies, grants), `auth.users`/`auth.identities` data, `storage.objects` records and the cron job list, encrypted with `BACKUP_PASSPHRASE`. Needs repo secrets `SUPABASE_DB_URL` (session pooler) and `BACKUP_PASSPHRASE`. Restore steps: `docs/BACKUP.md`.

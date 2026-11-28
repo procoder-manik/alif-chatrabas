@@ -1,0 +1,81 @@
+# Daily backup of the Supabase database (the free plan keeps none).
+# The dump is encrypted with BACKUP_PASSPHRASE before upload, because this repository is public.
+# Restore steps: docs/BACKUP.md
+#
+# Repository secrets needed (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL    Session-pooler connection string, password included
+#   BACKUP_PASSPHRASE  any long passphrase — keep a copy somewhere safe, without it the backups cannot be opened
+
+name: Daily database backup
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 03:00 Bangladesh time
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::SUPABASE_DB_URL and BACKUP_PASSPHRASE must be set in the repository secrets (see docs/BACKUP.md)."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          PG=/usr/lib/postgresql/17/bin
+          STAMP=$(TZ=Asia/Dhaka date +%Y-%m-%d)
+          mkdir -p out
+          # 1) everything of the app: tables, data, functions, policies, grants
+          $PG/pg_dump "$DB_URL" --schema=public --no-owner -Fc -f out/public.dump
+          # 2) the login accounts, so members keep their logins after a restore
+          $PG/pg_dump "$DB_URL" --data-only --table=auth.users --table=auth.identities --no-owner -Fc -f out/auth.dump
+          # 3) file records of the private buckets (NID, bills); the files themselves are listed in docs/BACKUP.md
+          $PG/pg_dump "$DB_URL" --data-only --table=storage.objects --no-owner -Fc -f out/storage-objects.dump
+          # 4) the scheduled jobs (fines, rent, e-mail)
+          $PG/psql "$DB_URL" -At -c "select jobname, schedule, command from cron.job order by jobname" > out/cron-jobs.txt
+          # quick check that the dump really has the data
+          $PG/pg_restore --list out/public.dump | grep -c "TABLE DATA" > out/table-count.txt
+          echo "tables with data: $(cat out/table-count.txt)"
+          test "$(cat out/table-count.txt)" -gt 20
+          tar -czf backup.tgz -C out .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" \
+              --symmetric --cipher-algo AES256 -o "alif-db-$STAMP.tgz.gpg" backup.tgz
+          rm -rf out backup.tgz
+          ls -la alif-db-*.tgz.gpg
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+
+      - name: Keep the encrypted backup (90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: alif-db-${{ env.STAMP }}
+          path: alif-db-*.tgz.gpg
+          retention-days: 90
+          if-no-files-found: error
