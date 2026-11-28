@@ -105,7 +105,7 @@ export async function getHomeData(): Promise<HomeData> {
 
   const [stats, duties, market, bill, notices, schedule] = await Promise.all([
     supabase.rpc("public_home_stats").single(),
-    supabase.rpc("public_cleaning_schedule").limit(18),
+    supabase.rpc("public_cleaning_schedule").limit(60),
     supabase.rpc("public_today_market"),
     supabase.rpc("public_electricity_bill").maybeSingle(),
     supabase.rpc("public_ticker"),

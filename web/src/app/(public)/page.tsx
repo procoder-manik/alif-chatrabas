@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight, CalendarClock, CheckCircle2, Clock3, Images, Moon, Scale, ShoppingBasket, Sparkles, Sun,
-  TrendingUp, Users, UtensilsCrossed, XCircle, Zap,
+  TrendingUp, Users, UtensilsCrossed, Zap,
 } from "lucide-react";
 import { BillCopyButton } from "@/components/bill-copy";
 import { Loading } from "@/components/loading";
 import { RentBoard } from "./rent-board";
+import { ToiletSchedule } from "./toilet-schedule";
 import { DemoBanner } from "@/components/site-header";
 import { GALLERY_CATEGORIES, getPublicAlbums } from "@/lib/data/gallery";
 import { getBills, getHomeData, getLeaders, type Duty, type MarketSlot } from "@/lib/data/public";
@@ -25,7 +26,6 @@ async function HomePageContent() {
   const todayMarket = data.market.find((m) => m.date === today);
   const weeks = groupDuties(data.duties);
   const nextWeek = weeks.find((w) => w.date >= today);
-  const otherWeeks = weeks.filter((w) => w !== nextWeek).slice(-5);
   const bill = bills[0] ?? null;
   const mealManager = leaders.find((l) => l.role === "meal_manager");
   const slot = (d: string) => data.marketSchedule.find((m) => m.date === d);
@@ -90,7 +90,7 @@ async function HomePageContent() {
       </Section>
 
       {/* ---------- Toilet cleaning ---------- */}
-      <Section id="toilet" eyebrow="পরিচ্ছন্নতা" title="টয়লেট পরিষ্কার" lead="প্রতি বৃহস্পতিবার তিনজন, তিনটি টয়লেট — পালা অনুযায়ী।">
+      <Section id="toilet" eyebrow="পরিচ্ছন্নতা" title="টয়লেট পরিষ্কার" lead="প্রতি বৃহস্পতিবার তিনজন, তিনটি টয়লেট — সবুজ মানে করেছেন, লাল মানে এখনো করেননি।">
         {nextWeek ? (
           <div className="rounded-[1.75rem] border border-white bg-white p-5 shadow-[var(--shadow-soft)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -117,29 +117,7 @@ async function HomePageContent() {
         ) : (
           <EmptyCard>এখনো টয়লেট পরিষ্কারের পালা তৈরি হয়নি।</EmptyCard>
         )}
-        {otherWeeks.length > 0 && (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {otherWeeks.map((w) => {
-              const past = w.date < today;
-              return (
-                <li key={w.date} className={`rounded-2xl border border-white bg-white/90 p-4 shadow-[var(--shadow-soft)] ${past ? "opacity-75" : ""}`}>
-                  <p className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-ink">{dateBn(w.date)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${past ? "bg-canvas text-muted" : "bg-brand-50 text-brand-600"}`}>{past ? "আগের সপ্তাহ" : "সামনে"}</span>
-                  </p>
-                  <ul className="mt-3 flex flex-wrap gap-1.5">
-                    {w.names.map((d) => (
-                      <li key={d.toilet} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${d.status === "done" ? "bg-emerald/10 text-emerald-600" : d.status === "missed" ? "bg-danger/10 text-danger" : "bg-canvas text-ink-soft"}`}>
-                        {d.status === "done" ? <CheckCircle2 className="size-3" /> : d.status === "missed" ? <XCircle className="size-3" /> : null}
-                        {d.name}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <ToiletSchedule weeks={weeks} today={today} nextDate={nextWeek?.date} />
       </Section>
 
       {/* ---------- Room rent (members only; empty for visitors) ---------- */}
@@ -275,7 +253,7 @@ function BillCard({ bill }: { bill: Awaited<ReturnType<typeof getBills>>[number]
           </p>
           <div className="mt-auto flex flex-wrap gap-2 pt-6">
             <BillCopyButton url={publicUrl("bills", bill.image)} title={`বিদ্যুৎ বিল — ${monthBn(bill.month)} ${bill.year}`} />
-            <Link href="/bills" className="btn-ghost h-9">আগের বিলগুলো <ArrowRight className="size-4" /></Link>
+            <Link href="/accounts" className="btn-ghost h-9">সব হিসাব <ArrowRight className="size-4" /></Link>
           </div>
         </>
       ) : (

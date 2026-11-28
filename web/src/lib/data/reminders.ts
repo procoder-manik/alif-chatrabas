@@ -1,13 +1,13 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentPeriod, type Viewer } from "@/lib/data/viewer";
-import { monthBn, taka, todayBD } from "@/lib/format";
+import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 
 export type Reminder = { title: string; detail: string; href: string };
 
 /**
- * Account reminders shown in the bell: from 3 days before the due day (7th) until paid —
- * this cycle's room rent and the minimum deposit to the meal manager.
+ * Account reminders shown in the bell: toilet turns not done; from 3 days before the due day
+ * (7th) until paid — this cycle's room rent and the minimum deposit to the meal manager.
  */
 export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
   if (viewer.demo) return [];
@@ -16,14 +16,31 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
   const today = todayBD();
   const day = Number(today.slice(8, 10));
   const period = await getCurrentPeriod();
-  const [{ data: rent }, { data: s }, dep] = await Promise.all([
+  const sixtyDaysAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 60 * 86_400_000).toISOString().slice(0, 10);
+  const [{ data: rent }, { data: s }, dep, { data: cleaning }] = await Promise.all([
     supabase.rpc("rent_status"),
     supabase.from("mess_settings").select("rent_due_day, deposit_due_day_1, deposit_due_amount_1").eq("id", 1).single(),
     period
       ? supabase.from("deposits").select("amount").eq("member_id", viewer.memberId).eq("period_id", period.id).is("voided_at", null)
       : Promise.resolve({ data: [] as { amount: number }[] }),
+    // my toilet turns that passed without being done
+    supabase
+      .from("cleaning_duties")
+      .select("duty_date, toilets(code)")
+      .eq("member_id", viewer.memberId)
+      .in("status", ["assigned", "missed"])
+      .lt("duty_date", today)
+      .gte("duty_date", sixtyDaysAgo)
+      .order("duty_date"),
   ]);
   const out: Reminder[] = [];
+  for (const c of cleaning ?? []) {
+    out.push({
+      title: "টয়লেট পরিষ্কার বাকি",
+      detail: `${dateBn(c.duty_date)} তারিখে টয়লেট ${String((c.toilets as unknown as { code: string } | null)?.code ?? "").slice(2)} পরিষ্কার করার কথা ছিল — এখনই করে নিন`,
+      href: "/dashboard/cleaning",
+    });
+  }
   const mine = (rent ?? []).find((r) => r.member_id === viewer.memberId);
   const rentDay = s?.rent_due_day ?? 10;
   if (mine && !mine.is_paid && (day >= rentDay - 3 || mine.late)) {

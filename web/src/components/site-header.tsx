@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Home, Images, LayoutDashboard, LogIn, Menu, Phone, School, ScrollText, Users, X, Zap } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { Home, Images, LayoutDashboard, LogIn, Menu, Phone, Receipt, School, ScrollText, Users, X } from "lucide-react";
 
-const NAV = [
+/** `members: true` = shown only after login (the page itself also checks). */
+const NAV: { href: string; bn: string; icon: typeof Home; members?: boolean }[] = [
   { href: "/", bn: "হোম", icon: Home },
   { href: "/members", bn: "সদস্য", icon: Users },
-  { href: "/bills", bn: "বিদ্যুৎ বিল", icon: Zap },
+  { href: "/accounts", bn: "খরচের হিসাব", icon: Receipt, members: true },
   { href: "/gallery", bn: "গ্যালারি", icon: Images },
   { href: "/rules", bn: "নিয়মাবলী", icon: ScrollText },
   { href: "/contact", bn: "যোগাযোগ", icon: Phone },
@@ -20,11 +23,24 @@ const TABS_LEFT = [
   { href: "/members", bn: "সদস্য", icon: Users },
 ];
 const TABS_RIGHT = [{ href: "/gallery", bn: "গ্যালারি", icon: Images }];
-const MORE = [
-  { href: "/bills", bn: "বিদ্যুৎ বিল", icon: Zap },
+const MORE: { href: string; bn: string; icon: typeof Home; members?: boolean }[] = [
+  { href: "/accounts", bn: "খরচের হিসাব", icon: Receipt, members: true },
   { href: "/rules", bn: "নিয়মাবলী", icon: ScrollText },
   { href: "/login", bn: "লগইন", icon: LogIn },
 ];
+
+/** True once the browser has a login session (pages stay cached for everyone; only the menu adapts). */
+function useSignedIn() {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => setSignedIn(Boolean(session)));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return signedIn;
+}
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -57,12 +73,13 @@ export function Logo({ light = false, src }: { light?: boolean; src?: string | n
 
 export function SiteHeader({ logo }: { logo?: string | null }) {
   const path = usePathname();
+  const signedIn = useSignedIn();
   return (
     <header className="sticky top-0 z-40 border-b border-white/60 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
         <Logo src={logo} />
         <nav aria-label="প্রধান মেনু" className="hidden items-center gap-1 rounded-full border border-white bg-white/90 p-1.5 shadow-[var(--shadow-soft)] lg:flex">
-          {NAV.map((n) => {
+          {NAV.filter((n) => signedIn || !n.members).map((n) => {
             const active = isActive(path, n.href);
             return (
               <Link
@@ -88,35 +105,37 @@ export function SiteHeader({ logo }: { logo?: string | null }) {
 
 export function MobileTabBar() {
   const path = usePathname();
-  const [more, setMore] = useState(false);
+  const signedIn = useSignedIn();
+  const more = MORE.filter((m) => (m.members ? signedIn : !(signedIn && m.href === "/login")));
+  const [sheet, setSheet] = useState(false);
   // Esc closes the "আরও" sheet; links close it on tap
   useEffect(() => {
-    if (!more) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMore(false);
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [more]);
-  const moreActive = MORE.some((m) => path.startsWith(m.href));
+  }, [sheet]);
+  const moreActive = more.some((m) => path.startsWith(m.href));
   const contactActive = path.startsWith("/contact");
 
   return (
     <>
-      {more && (
+      {sheet && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="আরও">
-          <button type="button" aria-label="বন্ধ করুন" onClick={() => setMore(false)} className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" />
+          <button type="button" aria-label="বন্ধ করুন" onClick={() => setSheet(false)} className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" />
           <div className="absolute inset-x-0 bottom-0 animate-[sheet-up_0.2s_ease-out] rounded-t-[1.75rem] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 shadow-2xl">
             <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-line" aria-hidden />
             <ul className="grid grid-cols-3 gap-3">
-              {MORE.map((n) => (
+              {more.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} onClick={() => setMore(false)} className="flex flex-col items-center gap-2 rounded-2xl bg-canvas px-2 py-4 text-sm font-medium text-ink">
+                  <Link href={n.href} onClick={() => setSheet(false)} className="flex flex-col items-center gap-2 rounded-2xl bg-canvas px-2 py-4 text-sm font-medium text-ink">
                     <span className="flex size-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#2563eb,#22d3ee)] text-white"><n.icon className="size-5" /></span>
                     {n.bn}
                   </Link>
                 </li>
               ))}
             </ul>
-            <Link href="/dashboard" onClick={() => setMore(false)} className="btn-primary mt-4 h-12 w-full text-base">
+            <Link href="/dashboard" onClick={() => setSheet(false)} className="btn-primary mt-4 h-12 w-full text-base">
               <LayoutDashboard className="size-4" /> আমার ড্যাশবোর্ড
             </Link>
           </div>
@@ -150,9 +169,9 @@ export function MobileTabBar() {
             </li>
           ))}
           <li>
-            <button type="button" onClick={() => setMore(true)} className="group flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium" aria-expanded={more}>
-              <TabIcon icon={more ? X : Menu} active={more || moreActive} />
-              <span className={more || moreActive ? "text-brand-600" : "text-muted"}>আরও</span>
+            <button type="button" onClick={() => setSheet(true)} className="group flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium" aria-expanded={sheet}>
+              <TabIcon icon={sheet ? X : Menu} active={sheet || moreActive} />
+              <span className={sheet || moreActive ? "text-brand-600" : "text-muted"}>আরও</span>
             </button>
           </li>
         </ul>
@@ -183,6 +202,7 @@ export function TabIcon({ icon: Icon, active }: { icon: typeof Home; active: boo
 }
 
 export function SiteFooter({ logo }: { logo?: string | null }) {
+  const signedIn = useSignedIn();
   return (
     <footer className="relative mt-24 overflow-hidden bg-navy-900 pb-20 text-white lg:pb-0">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_0%_0%,rgb(37_99_235/0.35),transparent_60%),radial-gradient(50%_70%_at_100%_100%,rgb(34_211_238/0.2),transparent_60%)]" />
@@ -196,7 +216,7 @@ export function SiteFooter({ logo }: { logo?: string | null }) {
         <div>
           <p className="text-sm font-semibold text-white">পাতা</p>
           <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-white/70">
-            {NAV.map((n) => (
+            {NAV.filter((n) => signedIn || !n.members).map((n) => (
               <li key={n.href}><Link href={n.href} className="hover:text-white">{n.bn}</Link></li>
             ))}
           </ul>

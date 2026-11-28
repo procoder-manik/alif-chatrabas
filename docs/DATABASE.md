@@ -291,3 +291,8 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - Room rent, kept by admin/monitor and separate from the meal account: `members.rent_amount`, `members.rent_mode` (`advance` pays the current month, `month_end` the previous month), due by `mess_settings.rent_due_day` (10). `rent_payments` ledger (void with reason). `rent_status()` (own row or everyone for admin/monitor) gives this cycle, lateness and older arrears since `rent_tracking_from`; `rent_board()` gives members a paid/unpaid list without amounts.
 - Late rent fine `impose_rent_fine` (rule `late_rent`, ৳`fine_late_rent`) — manual by default; automatic only when `rent_fine_auto`. Nightly `rent_daily()` (pg_cron 00:40 Dhaka) queues reminder emails from 3 days before the due day and applies auto fines.
 - `fines.rule_code` now also allows the 0009 deposit codes and `late_rent`.
+
+## 19. Migration 0011 — full toilet rota on the website (`20261128090000_cleaning_overdue_public.sql`)
+
+- `public_cleaning_schedule()` returns the whole current month for everyone (and the last 7 days), plus turns never done (`assigned`/`missed`) from the last 60 days, so the home page can show them in red.
+- The members-only accounts page (`/accounts`, replaces `/bills`) reads the existing tables through RLS (`compute_period`, `shared_expenses`, `fines`, `market_days`, `deposits`); the proxy sends visitors to login.
