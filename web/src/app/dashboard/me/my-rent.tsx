@@ -1,15 +1,19 @@
-import { CheckCircle2, Clock3, KeyRound } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Clock3, KeyRound, ReceiptText } from "lucide-react";
 import { Card } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, taka } from "@/lib/format";
 
 const MODE_BN: Record<string, string> = { advance: "অগ্রিম দেন", month_end: "মাস শেষে দেন" };
 
-/** The member's own room rent: this cycle and older unpaid months. Hidden when no rent is set. */
+/** The member's own room rent: this cycle, older unpaid months and receipts. Hidden when no rent is set. */
 export async function MyRent({ memberId }: { memberId: string }) {
   const supabase = await createClient();
   if (!supabase) return null;
-  const { data } = await supabase.rpc("rent_status");
+  const [{ data }, { data: payments }] = await Promise.all([
+    supabase.rpc("rent_status"),
+    supabase.from("rent_payments").select("id, year, month, amount, paid_on, status").eq("member_id", memberId).is("voided_at", null).order("paid_on", { ascending: false }).limit(4),
+  ]);
   const r = (data ?? []).find((x) => x.member_id === memberId);
   if (!r) return null;
   const left = Math.max(Number(r.rent_amount) - Number(r.paid), 0);
@@ -30,6 +34,18 @@ export async function MyRent({ memberId }: { memberId: string }) {
         <p className="mt-4 rounded-xl bg-danger/5 px-4 py-3 text-sm text-danger">
           আগের {r.arrears_months} মাসের ভাড়া বাকি আছে — মোট {taka(Number(r.arrears_amount))}।
         </p>
+      )}
+      {payments && payments.length > 0 && (
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line text-sm">
+          {payments.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+              <span className="flex-1">{monthBn(p.month)} {p.year} · {dateBn(p.paid_on)} · <b>{taka(Number(p.amount))}</b>{p.status === "due" && <span className="ml-1 text-amber-700">(বাকি)</span>}</span>
+              {p.status === "paid" && (
+                <Link href={`/dashboard/rent/receipt/${p.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"><ReceiptText className="size-3.5" /> রসিদ</Link>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );

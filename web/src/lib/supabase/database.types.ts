@@ -2138,6 +2138,7 @@ export type Database = {
           note: string | null
           paid_on: string
           recorded_by: string | null
+          status: string
           void_reason: string | null
           voided_at: string | null
           voided_by: string | null
@@ -2152,6 +2153,7 @@ export type Database = {
           note?: string | null
           paid_on?: string
           recorded_by?: string | null
+          status?: string
           void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
@@ -2166,6 +2168,7 @@ export type Database = {
           note?: string | null
           paid_on?: string
           recorded_by?: string | null
+          status?: string
           void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
@@ -2742,6 +2745,10 @@ export type Database = {
       link_member_by_email: { Args: never; Returns: string }
       mark_cleaning_done: { Args: { p_duty: string }; Returns: undefined }
       mark_missed_duties: { Args: never; Returns: number }
+      mark_rent_paid: {
+        Args: { p_id: string; p_paid_on?: string }
+        Returns: undefined
+      }
       meal_manager_suggestions: {
         Args: { p_month: number; p_year: number }
         Returns: {
@@ -2785,6 +2792,14 @@ export type Database = {
         }[]
       }
       member_email: { Args: { p_member: string }; Returns: string }
+      member_flags: {
+        Args: never
+        Returns: {
+          cleaning_due: number
+          member_id: string
+          rent_due: boolean
+        }[]
+      }
       min_stay_warning: {
         Args: { p_leave_on: string; p_member: string }
         Returns: string
@@ -2965,6 +2980,7 @@ export type Database = {
           p_month: number
           p_note: string
           p_paid_on: string
+          p_status?: string
           p_year: number
         }
         Returns: string
@@ -2978,6 +2994,18 @@ export type Database = {
         }[]
       }
       rent_daily: { Args: never; Returns: number }
+      rent_month_board: {
+        Args: { p_month: number; p_year: number }
+        Returns: {
+          arrears_months: number
+          full_name: string
+          has_due_entry: boolean
+          is_paid: boolean
+          member_id: string
+          paid_on: string
+          rent_mode: string
+        }[]
+      }
       rent_status: {
         Args: { p_today?: string }
         Returns: {

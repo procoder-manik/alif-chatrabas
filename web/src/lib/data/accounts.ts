@@ -8,6 +8,7 @@ export type ExpenseLine = { id: string; date: string; category: string; code: st
 export type FineLine = { id: string; date: string; name: string; reason: string; amount: number };
 export type MarketLine = { id: string; date: string; amount: number | null; status: string; shoppers: string[] };
 export type MonthTotal = { year: number; month: number; market: number; extra: number };
+export type RentLine = { name: string; mode: string; isPaid: boolean; paidOn: string | null; hasDue: boolean; arrears: number };
 
 export type Accounts = {
   sheet: PeriodResult;
@@ -16,15 +17,16 @@ export type Accounts = {
   market: MarketLine[];
   deposits: number;
   trend: MonthTotal[];
+  rent: RentLine[];
 };
 
 /** Everything a member may see about one month (RLS: any linked member can read these). */
 export async function getAccounts(period: Period): Promise<Accounts> {
   const sheet = await getPeriodSheet(period);
   const supabase = await createClient();
-  if (!supabase) return { sheet, expenses: [], fines: [], market: [], deposits: sheet.members.reduce((s, m) => s + m.deposits, 0), trend: [] };
+  if (!supabase) return { sheet, expenses: [], fines: [], market: [], deposits: sheet.members.reduce((s, m) => s + m.deposits, 0), trend: [], rent: [] };
 
-  const [exp, fin, mkt, dep, periods] = await Promise.all([
+  const [exp, fin, mkt, dep, periods, rentBoard] = await Promise.all([
     supabase
       .from("shared_expenses")
       .select("id, expense_date, description, amount, status, bill_image_path, expense_categories(code, name_bn)")
@@ -45,6 +47,7 @@ export async function getAccounts(period: Period): Promise<Accounts> {
       .order("market_date"),
     supabase.from("deposits").select("amount").eq("period_id", period.id).is("voided_at", null),
     supabase.from("billing_periods").select("id, year, month").order("year", { ascending: false }).order("month", { ascending: false }).limit(12),
+    supabase.rpc("rent_month_board", { p_year: period.year, p_month: period.month }),
   ]);
 
   const ids = (periods.data ?? []).map((p) => p.id);
@@ -80,6 +83,9 @@ export async function getAccounts(period: Period): Promise<Accounts> {
         .filter(Boolean),
     })),
     deposits: (dep.data ?? []).reduce((s, d) => s + Number(d.amount), 0),
+    rent: (rentBoard.data ?? []).map((r) => ({
+      name: r.full_name, mode: r.rent_mode, isPaid: r.is_paid, paidOn: r.paid_on, hasDue: r.has_due_entry, arrears: r.arrears_months,
+    })),
     trend: (periods.data ?? [])
       .map((p) => ({ year: p.year, month: p.month, market: mBy.get(p.id) ?? 0, extra: eBy.get(p.id) ?? 0 }))
       .reverse(),

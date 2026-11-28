@@ -288,3 +288,11 @@ html {
 }
 .live-dot { position: relative; display: inline-flex; width: 0.625rem; height: 0.625rem; border-radius: 999px; background: #22c55e; box-shadow: 0 0 0 3px rgb(34 197 94 / 0.25); }
 .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #22c55e; animation: live-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* Printing (receipts, reports): only the page content, no app chrome */
+@media print {
+  aside, header.sticky, nav[aria-label="নিচের মেনু"], nav[aria-label="প্রধান মেনু"], footer { display: none !important; }
+  body { background: #fff !important; }
+  .min-h-dvh { padding-left: 0 !important; }
+  .tex { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

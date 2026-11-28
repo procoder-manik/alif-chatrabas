@@ -304,3 +304,9 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `dev_fund_summary()` (income, spent, balance) for members; `activity_log(table, limit, before)` for admin/monitor with the actor's name.
 - Audit triggers added on the tables created after 0001 (rent, contacts, role/link requests, menu, rooms, feasts, grocery, notices, gallery).
 - `cash_handovers.difference` is a generated column — never insert it.
+
+## 21. Migration 0013 — rent cash/due, rent board, member flags (`20261128110000_rent_cash_due_receipts_flags.sql`)
+
+- `rent_payments.status`: `paid` (cash received) or `due` (written down, paid later). Only `paid` counts in `rent_status_all`. `record_rent_payment(…, p_status)`; `mark_rent_paid(id, date)` turns a due entry into cash. Receipts: `/dashboard/rent/receipt/[id]` (own payment or admin/monitor, via RLS).
+- `rent_month_board(year, month)` (members only): name, advance/month-end, paid or not, date, due entry, older months owed — no amounts. Shown as the "রুম ভাড়া" tab on `/accounts`.
+- `member_flags()` (members only): rent due and toilet turns not done, shown as badges on member cards.

@@ -52,16 +52,17 @@ export async function recordRent(_prev: ActionResult, form: FormData): Promise<A
       amount: z.coerce.number().positive("টাকার পরিমাণ লিখুন"),
       paid_on: z.iso.date("তারিখ দিন"),
       note: z.preprocess((v) => (v === "" ? undefined : v), z.string().trim().max(200).optional()),
+      status: z.enum(["paid", "due"]).default("paid"),
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const [y, m] = d.month.split("-").map(Number);
   const { error } = await supabase.rpc("record_rent_payment", {
-    p_member: d.member_id, p_year: y, p_month: m, p_amount: d.amount, p_paid_on: d.paid_on, p_note: d.note ?? null,
+    p_member: d.member_id, p_year: y, p_month: m, p_amount: d.amount, p_paid_on: d.paid_on, p_note: d.note ?? null, p_status: d.status,
   } as never);
   if (error) return { error: msg(error.message) };
-  return done("ভাড়া জমা হয়েছে");
+  return done(d.status === "paid" ? "ভাড়া জমা হয়েছে (নগদ)" : "বাকি হিসেবে লেখা হয়েছে");
 }
 
 export async function voidRent(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -101,4 +102,15 @@ export async function saveRentSettings(_prev: ActionResult, form: FormData): Pro
   });
   if (error) return { error: msg(error.message) };
   return done("সেটিংস সংরক্ষণ হয়েছে");
+}
+
+/** A "বাকি" entry has now been paid in cash on the given date. */
+export async function markRentPaid(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await top();
+  if (!supabase) return { error: ERR["only admin"] };
+  const parsed = z.object({ id: z.uuid(), paid_on: z.iso.date("তারিখ দিন") }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await supabase.rpc("mark_rent_paid", { p_id: parsed.data.id, p_paid_on: parsed.data.paid_on });
+  if (error) return { error: msg(error.message) };
+  return done("পরিশোধিত হিসেবে লেখা হয়েছে");
 }

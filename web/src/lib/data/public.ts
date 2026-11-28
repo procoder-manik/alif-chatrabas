@@ -37,6 +37,10 @@ export type MemberCard = {
   bloodGroup: string | null;
   homeAddress: string | null;
   joinedOn: string | null;
+  /** members-only: rent late or older months unpaid */
+  rentDue?: boolean;
+  /** members-only: toilet turns passed without being done */
+  cleaningDue?: number;
 };
 
 export type HomeData = {
@@ -157,8 +161,12 @@ export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boole
   // The member list is for verified members only: a login that an admin has not linked to a profile sees nothing.
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) return { demo: false, signedIn: false, members: [] };
-  const { data } = await supabase.rpc("member_directory");
-  return { demo: false, signedIn: true, verified: Boolean(data?.length), members: (data ?? []).map(toCard) };
+  const [{ data }, { data: flags }] = await Promise.all([supabase.rpc("member_directory"), supabase.rpc("member_flags")]);
+  const flagBy = new Map((flags ?? []).map((f) => [f.member_id, f]));
+  return {
+    demo: false, signedIn: true, verified: Boolean(data?.length),
+    members: (data ?? []).map((m) => ({ ...toCard(m), rentDue: flagBy.get(m.id)?.rent_due ?? false, cleaningDue: flagBy.get(m.id)?.cleaning_due ?? 0 })),
+  };
 }
 
 type CardRow = {

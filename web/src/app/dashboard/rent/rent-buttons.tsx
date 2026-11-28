@@ -5,7 +5,7 @@ import { Gavel, HandCoins, Pencil } from "lucide-react";
 import { ActionForm, Submit } from "@/components/forms";
 import { Modal } from "@/components/modal";
 import { Field } from "@/components/ui";
-import { fineLateRent, recordRent, setRent } from "./actions";
+import { fineLateRent, markRentPaid, recordRent, setRent } from "./actions";
 
 export type RentRowData = {
   memberId: string; name: string; amount: number | null; mode: "advance" | "month_end";
@@ -47,9 +47,17 @@ export function RentActions({ row, today, autoFine }: { row: RentRowData; today:
               <input type="number" name="amount" min={1} step="any" defaultValue={left || row.amount || ""} className="field" required />
             </Field>
           </div>
-          <Field label="জমার তারিখ">
-            <input type="date" name="paid_on" defaultValue={today} max={today} className="field" required />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="নগদ না বাকি">
+              <select name="status" defaultValue="paid" className="field">
+                <option value="paid">নগদ — টাকা পেয়েছি</option>
+                <option value="due">বাকি — পরে দেবেন</option>
+              </select>
+            </Field>
+            <Field label="তারিখ">
+              <input type="date" name="paid_on" defaultValue={today} max={today} className="field" required />
+            </Field>
+          </div>
           <Field label="নোট (ঐচ্ছিক)">
             <input name="note" maxLength={200} className="field" placeholder="যেমন: বিকাশে" />
           </Field>
@@ -73,5 +81,24 @@ export function RentActions({ row, today, autoFine }: { row: RentRowData; today:
         </ActionForm>
       </Modal>
     </span>
+  );
+}
+
+/** "পরিশোধিত করুন" for a বাকি entry: pick the date the cash came in. */
+export function MarkPaid({ id, today, label }: { id: string; today: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="btn-accent h-8 px-3 text-xs"><HandCoins className="size-3.5" /> পরিশোধিত করুন</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="বাকি ভাড়া পরিশোধ" description={label} width="max-w-sm">
+        <ActionForm action={markRentPaid} onSuccess={() => setOpen(false)} className="space-y-4">
+          <input type="hidden" name="id" value={id} />
+          <Field label="কবে টাকা পেলেন">
+            <input type="date" name="paid_on" defaultValue={today} max={today} className="field" required />
+          </Field>
+          <Submit>পরিশোধিত</Submit>
+        </ActionForm>
+      </Modal>
+    </>
   );
 }

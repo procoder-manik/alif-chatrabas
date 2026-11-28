@@ -67,6 +67,7 @@ export function MemberGrid({ members, signedIn, muted = false }: { members: Memb
                   <p className="font-bold leading-tight text-ink">{m.name}</p>
                   <p className={`text-xs font-semibold ${lead ? "text-emerald-600" : "text-muted"}`}>{roleLine(m)}</p>
                   {(m.institution || m.education) && <p className="line-clamp-2 text-xs text-ink-soft">{m.institution ?? m.education}</p>}
+                  <DueBadges m={m} />
                   <div className="mt-auto pt-2">
                     <SocialLinks socials={m.socials} stop />
                   </div>
@@ -92,6 +93,17 @@ export function MemberGrid({ members, signedIn, muted = false }: { members: Memb
   );
 }
 
+/** Members-only alerts: room rent due, toilet turns not done. */
+function DueBadges({ m }: { m: MemberCard }) {
+  if (!m.rentDue && !m.cleaningDue) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {m.rentDue && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[0.68rem] font-semibold text-danger">রুম ভাড়া বকেয়া</span>}
+      {!!m.cleaningDue && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[0.68rem] font-semibold text-danger">টয়লেট পরিষ্কার বাকি{m.cleaningDue > 1 ? ` (${m.cleaningDue})` : ""}</span>}
+    </span>
+  );
+}
+
 function MemberDetail({ m, signedIn }: { m: MemberCard; signedIn: boolean }) {
   const rows: { icon: typeof Phone; label: string; value: React.ReactNode }[] = [];
   if (m.institution || m.education) rows.push({ icon: GraduationCap, label: "পড়াশোনা", value: <>{m.institution}{m.institution && m.education && <br />}{m.education && <span className="text-muted">{m.education}</span>}</> });
@@ -113,6 +125,12 @@ function MemberDetail({ m, signedIn }: { m: MemberCard; signedIn: boolean }) {
 
   return (
     <div className="space-y-5">
+      {(m.rentDue || !!m.cleaningDue) && (
+        <div className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+          {m.rentDue && <p>• রুম ভাড়া বকেয়া আছে</p>}
+          {!!m.cleaningDue && <p>• {m.cleaningDue}টি টয়লেট পরিষ্কারের পালা এখনো করা হয়নি</p>}
+        </div>
+      )}
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0 text-center sm:text-left">
           {m.bio ? <p className="text-sm leading-relaxed text-slate">{m.bio}</p> : <p className="text-sm text-muted">নিজের সম্পর্কে এখনো কিছু লেখেননি।</p>}

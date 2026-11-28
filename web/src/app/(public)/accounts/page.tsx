@@ -198,6 +198,41 @@ async function AccountsContent({ searchParams }: { searchParams: Promise<{ m?: s
     </Panel>
   );
 
+  const rentPaid = a.rent.filter((r) => r.isPaid).length;
+  const rentPanel = (
+    <Panel title={`${monthBn(month)} ${year}-এর রুম ভাড়া`} note={a.rent.length ? `${rentPaid} / ${a.rent.length} জন দিয়েছেন` : undefined}>
+      {a.rent.length ? (
+        <div className="scroll-x">
+          <table className="w-full min-w-[34rem] text-left text-sm">
+            <thead>
+              <tr className="bg-brand-50 text-xs text-muted">
+                <th className="px-5 py-3 font-semibold">নাম</th>
+                <th className="px-5 py-3 font-semibold">কীভাবে দেন</th>
+                <th className="px-5 py-3 font-semibold">অবস্থা</th>
+                <th className="px-5 py-3 font-semibold">কবে দিয়েছেন</th>
+              </tr>
+            </thead>
+            <tbody>
+              {a.rent.map((r) => (
+                <tr key={r.name} className="border-t border-line">
+                  <th scope="row" className="px-5 py-3 font-semibold text-ink">{r.name}</th>
+                  <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${r.mode === "advance" ? "bg-brand-50 text-brand-600" : "bg-canvas text-ink-soft"}`}>{r.mode === "advance" ? "অগ্রিম" : "মাস শেষে"}</span></td>
+                  <td className="px-5 py-3">
+                    <span className="flex flex-wrap gap-1.5">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${r.isPaid ? "bg-emerald/10 text-emerald-600" : "bg-danger/10 text-danger"}`}>{r.isPaid ? "✓ পরিশোধিত" : r.hasDue ? "বাকি (লেখা আছে)" : "বাকি"}</span>
+                      {r.arrears > 0 && <span className="rounded-full bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger">আগের {r.arrears} মাস বকেয়া</span>}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3 text-ink-soft">{r.paidOn ? dateBn(r.paidOn) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <EmptyLine>এ মাসের রুম ভাড়ার হিসাব এখনো রাখা হয়নি।</EmptyLine>}
+    </Panel>
+  );
+
   const trendPanel = (
     <Panel title="মাসভিত্তিক মোট খরচ" note="বাজার (নীল) + অতিরিক্ত খরচ (সবুজ)">
       {a.trend.length ? (
@@ -231,6 +266,7 @@ async function AccountsContent({ searchParams }: { searchParams: Promise<{ m?: s
             { key: "expenses", label: "খাত অনুযায়ী খরচ", content: expensesPanel },
             { key: "market", label: "বাজার", content: marketPanel },
             { key: "fines", label: "জরিমানা", content: finesPanel },
+            { key: "rent", label: "রুম ভাড়া", content: rentPanel },
             { key: "trend", label: "মাসভিত্তিক", content: trendPanel },
           ]}
         />

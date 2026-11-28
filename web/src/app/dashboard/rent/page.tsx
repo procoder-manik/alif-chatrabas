@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { AlarmClock, CalendarCheck2, CheckCircle2, Clock3, KeyRound, Wallet } from "lucide-react";
+import { AlarmClock, CalendarCheck2, CheckCircle2, Clock3, KeyRound, ReceiptText, Wallet } from "lucide-react";
 import { ActionForm, Submit, VoidButton } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { Avatar, Badge, Card, Empty, Field, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 import { publicUrl } from "@/lib/media";
 import { saveRentSettings, voidRent } from "./actions";
-import { RentActions, type RentRowData } from "./rent-buttons";
+import { MarkPaid, RentActions, type RentRowData } from "./rent-buttons";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "রুম ভাড়া" };
 
@@ -27,7 +28,7 @@ async function RentContent() {
     supabase.rpc("rent_status"),
     supabase.from("members").select("id, full_name, photo_path, rent_amount, rent_mode").eq("member_type", "boarder").eq("status", "active").order("display_order"),
     supabase.from("mess_settings").select("rent_due_day, fine_late_rent, rent_fine_auto, rent_tracking_from").eq("id", 1).single(),
-    supabase.from("rent_payments").select("id, year, month, amount, paid_on, note, voided_at, void_reason, members!rent_payments_member_id_fkey(full_name)").order("created_at", { ascending: false }).limit(30),
+    supabase.from("rent_payments").select("id, year, month, amount, paid_on, note, status, voided_at, void_reason, members!rent_payments_member_id_fkey(full_name)").order("created_at", { ascending: false }).limit(30),
   ]);
   const byId = new Map((status ?? []).map((s) => [s.member_id, s]));
   const rows = (members ?? []).map((m) => {
@@ -103,20 +104,29 @@ async function RentContent() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <Card title="সাম্প্রতিক জমা" flush>
+        <Card title="সাম্প্রতিক জমা ও বাকি" description="নগদ জমার রসিদ প্রিন্ট বা PDF করা যায়" flush>
           {payments?.length ? (
             <ul className="divide-y divide-line">
-              {payments.map((p) => (
-                <li key={p.id} className={`flex flex-wrap items-center gap-3 px-5 py-3 text-sm ${p.voided_at ? "text-muted line-through" : ""}`}>
-                  <span className="flex size-9 items-center justify-center rounded-full bg-emerald/10 text-emerald-600"><KeyRound className="size-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-navy">{(p.members as unknown as { full_name: string } | null)?.full_name}</span>
-                    <span className="block text-xs text-muted">{monthBn(p.month)} {p.year}-এর ভাড়া · {dateBn(p.paid_on)}{p.note && ` · ${p.note}`}{p.voided_at && ` · বাতিল: ${p.void_reason}`}</span>
-                  </span>
-                  <span className="font-bold tabular-nums text-ink">{taka(Number(p.amount))}</span>
-                  {!p.voided_at && <VoidButton action={voidRent} id={p.id} />}
-                </li>
-              ))}
+              {payments.map((p) => {
+                const name = (p.members as unknown as { full_name: string } | null)?.full_name ?? "";
+                const due = p.status === "due";
+                return (
+                  <li key={p.id} className={`flex flex-wrap items-center gap-3 px-5 py-3 text-sm ${p.voided_at ? "text-muted line-through" : ""}`}>
+                    <span className={`flex size-9 items-center justify-center rounded-full ${due ? "bg-amber/15 text-amber-700" : "bg-emerald/10 text-emerald-600"}`}><KeyRound className="size-4" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 font-semibold text-navy">{name} <Badge tone={due ? "warn" : "ok"}>{due ? "বাকি" : "নগদ"}</Badge></span>
+                      <span className="block text-xs text-muted">{monthBn(p.month)} {p.year}-এর ভাড়া · {dateBn(p.paid_on)}{p.note && ` · ${p.note}`}{p.voided_at && ` · বাতিল: ${p.void_reason}`}</span>
+                    </span>
+                    <span className="font-bold tabular-nums text-ink">{taka(Number(p.amount))}</span>
+                    {!p.voided_at && (due ? (
+                      <MarkPaid id={p.id} today={today} label={`${name} — ${monthBn(p.month)} ${p.year}`} />
+                    ) : (
+                      <Link href={`/dashboard/rent/receipt/${p.id}`} className="btn-outline h-8 px-3 text-xs"><ReceiptText className="size-3.5" /> রসিদ</Link>
+                    ))}
+                    {!p.voided_at && <VoidButton action={voidRent} id={p.id} />}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="p-5"><Empty icon={KeyRound} title="এখনো কোনো ভাড়া জমা নেওয়া হয়নি" /></div>
