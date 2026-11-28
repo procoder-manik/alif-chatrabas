@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentPeriod, type Viewer } from "@/lib/data/viewer";
+import { canApproveMembers, getCurrentPeriod, type Viewer } from "@/lib/data/viewer";
 import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 
 export type Reminder = { title: string; detail: string; href: string };
@@ -34,6 +34,24 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
       .order("duty_date"),
   ]);
   const out: Reminder[] = [];
+
+  // New people waiting for approval — shown first to everyone who can approve them.
+  if (canApproveMembers(viewer)) {
+    const { data: waiting } = await supabase
+      .from("member_link_requests")
+      .select("id, email, created_at, members!member_link_requests_member_id_fkey(full_name)")
+      .eq("status", "pending")
+      .order("created_at");
+    for (const w of waiting ?? []) {
+      const name = (w.members as unknown as { full_name: string } | null)?.full_name ?? "";
+      out.push({
+        title: "নতুন সদস্য অনুমোদনের অপেক্ষায়",
+        detail: `${w.email ?? "একজন"} নিজেকে ‘${name}’ হিসেবে দাবি করেছেন — অনুমোদন দিন বা বাতিল করুন`,
+        href: "/dashboard/members",
+      });
+    }
+  }
+
   for (const c of cleaning ?? []) {
     out.push({
       title: "টয়লেট পরিষ্কার বাকি",

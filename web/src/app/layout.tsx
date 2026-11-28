@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Inter, Manrope } from "next/font/google";
 import { LoaderPrefs } from "@/components/loading";
 import { NavProgress } from "@/components/nav-progress";
+import { PwaSetup } from "@/components/pwa";
 import "./globals.css";
 
 // Inter / Manrope carry Latin text and numbers; Hind Siliguri renders all Bangla.
@@ -18,9 +19,12 @@ const bangla = Hind_Siliguri({
 export const metadata: Metadata = {
   title: { default: "আলিফ ছাত্রাবাস — মির্জাপুর, দিনাজপুর", template: "%s | আলিফ ছাত্রাবাস" },
   description: "আলিফ ছাত্রাবাসের মিল, বাজার, দায়িত্ব ও মাসিক হিসাব — এক জায়গায়।",
+  applicationName: "আলিফ ছাত্রাবাস",
+  appleWebApp: { capable: true, title: "আলিফ ছাত্রাবাস", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#172554" };
+export const viewport: Viewport = { themeColor: "#1d4ed8", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -30,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <NavProgress />
         </Suspense>
         <LoaderPrefs />
+        <PwaSetup />
         {children}
       </body>
     </html>

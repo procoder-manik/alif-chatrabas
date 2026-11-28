@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4ed8">
+<title>ইন্টারনেট নেই — আলিফ ছাত্রাবাস</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{display:flex;align-items:center;justify-content:center;background:#eef3fb;color:#0f1b3d;
+       font-family:"Hind Siliguri","Noto Sans Bengali","Segoe UI",Arial,sans-serif;padding:24px;box-sizing:border-box}
+  .card{max-width:380px;width:100%;background:#fff;border-radius:28px;padding:32px 24px;text-align:center;
+        box-shadow:0 18px 40px -20px rgba(15,27,61,.35)}
+  img{width:72px;height:72px;border-radius:20px}
+  h1{font-size:22px;margin:18px 0 6px}
+  p{color:#475569;line-height:1.7;margin:0}
+  button{margin-top:22px;border:0;border-radius:999px;padding:12px 26px;font:inherit;font-weight:700;color:#fff;
+         background:linear-gradient(135deg,#2563eb,#1d4ed8);cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="/icons/icon-192.png" alt="">
+    <h1>ইন্টারনেট সংযোগ নেই</h1>
+    <p>মেসের হিসাব সবসময় সর্বশেষ অবস্থায় দেখাতে ইন্টারনেট লাগে। সংযোগ ফিরলে আবার চেষ্টা করুন।</p>
+    <button onclick="location.reload()">আবার চেষ্টা করুন</button>
+  </div>
+  <script>addEventListener("online", () => location.reload());</script>
+</body>
+</html>
