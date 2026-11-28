@@ -322,3 +322,10 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 
 - `mess_settings.show_allah_names` (default on): the loading screen shows a random name of Allah / dhikr. Admin or monitor switches it in Dashboard → ওয়েবসাইট ও যোগাযোগ (`set_loader_names(p_on)`); `public_site_info()` now returns it.
 - `viewer_context()`: links the account by e-mail (as `link_member_by_email()`) and returns member id, name, photo and `my_roles()` in one call — the dashboard layout used to make three round trips.
+
+## 24. Migration 0016 — reliable e-mail (`20261128140000_reliable_email.sql`)
+
+- `email_outbox` gains `attempts`, `next_try_at`, `confirmed_at`, `failed_at`. `send_pending_emails()` now runs **every minute**, sends 2 at a time (Resend free plan ≈ 2 requests/second), and first calls `check_email_results()`, which reads pg_net's answers: 2xx → `confirmed_at`; anything else → retried after 5, 10, 15, 20 minutes, then `failed_at` after 5 tries, with Resend's error kept in `error`.
+- Admin/monitor set the Resend key, sender and site address from Dashboard → ওয়েবসাইট ও যোগাযোগ: `set_email_config()` writes them to Vault through `vault_put()` (not callable over the API). The key is never read back — `email_status()` returns only its last 4 characters.
+- `email_log(p_limit)` lists recent e-mails with their state (queued / sending / sent / retry / failed); `send_test_email(p_to)` queues a test e-mail and sends it at once.
+- Setup steps for Resend, Supabase SMTP, Google and Facebook: `docs/SETUP-EMAIL-LOGIN.md`.

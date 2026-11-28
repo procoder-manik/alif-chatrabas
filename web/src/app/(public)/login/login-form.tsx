@@ -8,18 +8,37 @@ import { ROLE_CHOICES } from "@/lib/roles";
 import { emailAuth, type AuthState } from "./actions";
 
 
-export function LoginForm({ next, configured, initialMode = "signin" }: { next: string; configured: boolean; initialMode?: "signin" | "signup" }) {
+export function LoginForm({
+  next,
+  configured,
+  providers,
+  initialMode = "signin",
+}: {
+  next: string;
+  configured: boolean;
+  providers: { google: boolean; facebook: boolean };
+  initialMode?: "signin" | "signup";
+}) {
   const [mode, setMode] = useState<"signin" | "signup">(initialMode);
   const [state, action, pending] = useActionState<AuthState, FormData>(emailAuth, {});
   const [oauthError, setOauthError] = useState<string>();
+  const [busy, setBusy] = useState<"google" | "facebook">();
 
   async function oauth(provider: "google" | "facebook") {
     if (!configured) return setOauthError("ডাটাবেস এখনো যুক্ত হয়নি, তাই লগইন করা যাচ্ছে না।");
+    setBusy(provider);
+    setOauthError(undefined);
     const { error } = await createClient().auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        ...(provider === "facebook" ? { scopes: "email" } : { queryParams: { prompt: "select_account" } }),
+      },
     });
-    if (error) setOauthError(error.message);
+    if (error) {
+      setBusy(undefined);
+      setOauthError("এই মুহূর্তে লগইন করা যাচ্ছে না — একটু পরে আবার চেষ্টা করুন।");
+    }
   }
 
   const error = state.error ?? oauthError;
@@ -87,11 +106,42 @@ export function LoginForm({ next, configured, initialMode = "signin" }: { next: 
         </button>
       </form>
 
-      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">অথবা</p>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => oauth("google")} className="btn-outline h-11">Google</button>
-        <button type="button" onClick={() => oauth("facebook")} className="btn-outline h-11">Facebook</button>
-      </div>
+      {(providers.google || providers.facebook) && (
+        <>
+          <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">অথবা</p>
+          <div className={`grid gap-3 ${providers.google && providers.facebook ? "grid-cols-2" : ""}`}>
+            {providers.google && (
+              <button type="button" disabled={!!busy} onClick={() => oauth("google")} className="btn-outline h-11">
+                {busy === "google" ? <span className="spinner" aria-hidden /> : <GoogleMark />} Google দিয়ে
+              </button>
+            )}
+            {providers.facebook && (
+              <button type="button" disabled={!!busy} onClick={() => oauth("facebook")} className="btn-outline h-11">
+                {busy === "facebook" ? <span className="spinner" aria-hidden /> : <FacebookMark />} Facebook দিয়ে
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <path fill="#4285F4" d="M23.5 12.27c0-.82-.07-1.6-.2-2.36H12v4.47h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.57-5.17 3.57-8.73Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.29 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4.01-3.1Z" />
+      <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.8l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.28 6.6l4.01 3.1C6.23 6.86 8.88 4.75 12 4.75Z" />
+    </svg>
+  );
+}
+
+function FacebookMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <path fill="#1877F2" d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.68.23 2.68.23v2.95h-1.51c-1.49 0-1.95.93-1.95 1.88V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12Z" />
+    </svg>
   );
 }

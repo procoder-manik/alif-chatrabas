@@ -521,12 +521,16 @@ export type Database = {
       }
       email_outbox: {
         Row: {
+          attempts: number
           body_html: string
+          confirmed_at: string | null
           created_at: string
           error: string | null
+          failed_at: string | null
           id: string
           kind: string
           member_id: string | null
+          next_try_at: string
           ref: string
           request_id: number | null
           sent_at: string | null
@@ -534,12 +538,16 @@ export type Database = {
           to_email: string
         }
         Insert: {
+          attempts?: number
           body_html: string
+          confirmed_at?: string | null
           created_at?: string
           error?: string | null
+          failed_at?: string | null
           id?: string
           kind: string
           member_id?: string | null
+          next_try_at?: string
           ref: string
           request_id?: number | null
           sent_at?: string | null
@@ -547,12 +555,16 @@ export type Database = {
           to_email: string
         }
         Update: {
+          attempts?: number
           body_html?: string
+          confirmed_at?: string | null
           created_at?: string
           error?: string | null
+          failed_at?: string | null
           id?: string
           kind?: string
           member_id?: string | null
+          next_try_at?: string
           ref?: string
           request_id?: number | null
           sent_at?: string | null
@@ -2652,6 +2664,7 @@ export type Database = {
       can_edit_period: { Args: { p_period: string }; Returns: boolean }
       can_manage_bills: { Args: never; Returns: boolean }
       cancel_role_request: { Args: { p_request: string }; Returns: undefined }
+      check_email_results: { Args: never; Returns: undefined }
       close_period: {
         Args: { p_period: string; p_reason?: string }
         Returns: number
@@ -2709,12 +2722,29 @@ export type Database = {
           spent: number
         }[]
       }
+      email_log: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          error: string
+          id: string
+          kind: string
+          state: string
+          subject: string
+          to_email: string
+        }[]
+      }
       email_status: {
         Args: never
         Returns: {
           configured: boolean
+          email_from: string
+          failed_7d: number
+          key_hint: string
           queued: number
           sent_7d: number
+          site_url: string
         }[]
       }
       generate_cleaning_schedule: {
@@ -3074,8 +3104,13 @@ export type Database = {
       }
       save_meal_day: { Args: { p_date: string; p_rows: Json }; Returns: number }
       send_pending_emails: { Args: { p_limit?: number }; Returns: number }
+      send_test_email: { Args: { p_to: string }; Returns: undefined }
       set_bill_image: {
         Args: { p_expense: string; p_path: string }
+        Returns: undefined
+      }
+      set_email_config: {
+        Args: { p_api_key: string; p_from: string; p_site_url: string }
         Returns: undefined
       }
       set_fixed_meals: {
@@ -3132,6 +3167,10 @@ export type Database = {
           p_map_url: string
           p_numbers: Json
         }
+        Returns: undefined
+      }
+      vault_put: {
+        Args: { p_name: string; p_value: string }
         Returns: undefined
       }
       viewer_context: {

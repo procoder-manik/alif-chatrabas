@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { Loading } from "@/components/loading";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getAuthProviders } from "@/lib/data/auth-providers";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "লগইন" };
@@ -15,8 +16,8 @@ const POINTS = [
   "ম্যানেজারদের জন্য মিল, বাজার ও হিসাবের খাতা",
 ];
 
-async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string }> }) {
-  const { next, mode } = await searchParams;
+async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; error?: string }> }) {
+  const [{ next, mode, error }, providers] = await Promise.all([searchParams, getAuthProviders()]);
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-[1.05fr_1fr] lg:items-stretch">
@@ -28,7 +29,12 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ next?: s
             <Link href="/dashboard" className="font-semibold text-ink underline underline-offset-4">ডেমো ড্যাশবোর্ড দেখুন</Link>
           </p>
         )}
-        <LoginForm next={safeNext} configured={isSupabaseConfigured} initialMode={mode === "signup" ? "signup" : "signin"} />
+        {error && (
+          <p role="alert" className="mb-6 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
+            লগইন শেষ করা যায়নি — লিংকের মেয়াদ শেষ হতে পারে বা অনুমতি দেওয়া হয়নি। আবার চেষ্টা করুন।
+          </p>
+        )}
+        <LoginForm next={safeNext} configured={isSupabaseConfigured} providers={providers} initialMode={mode === "signup" ? "signup" : "signin"} />
       </section>
       <section className="tex tex-blue flex flex-col justify-between rounded-[2rem] p-8 sm:p-10">
         <div>

@@ -13,7 +13,7 @@ import {
 import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
 import { Submit } from "@/components/forms";
-import { LogoMark, TabIcon, TabLink } from "@/components/site-header";
+import { BottomBar, LogoMark } from "@/components/site-header";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard, profile: UserRound, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
@@ -427,23 +427,11 @@ function DashboardTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: b
     { href: "/dashboard/profile", label: "প্রোফাইল", icon: UserRound },
   ];
   return (
-    <nav
-      aria-label="নিচের মেনু"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
-    >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
-        {tabs.map((t) => (
-          <li key={t.href}>
-            <TabLink href={t.href} label={t.label} icon={t.icon} active={path.startsWith(t.href)} />
-          </li>
-        ))}
-        <li>
-          <button type="button" onClick={onMenu} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium" aria-expanded={menuOpen}>
-            <TabIcon icon={Menu} active={menuOpen} />
-            <span className={menuOpen ? "font-semibold text-brand-600" : "text-muted"}>মেনু</span>
-          </button>
-        </li>
-      </ul>
-    </nav>
+    <BottomBar
+      items={[
+        ...tabs.map((t) => ({ key: t.href, href: t.href, label: t.label, icon: t.icon, active: !menuOpen && path.startsWith(t.href) })),
+        { key: "menu", label: "মেনু", icon: Menu, active: menuOpen, onClick: onMenu, expanded: menuOpen },
+      ]}
+    />
   );
 }

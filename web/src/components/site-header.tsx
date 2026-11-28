@@ -19,12 +19,13 @@ const NAV: { href: string; bn: string; icon: typeof Home; members?: boolean }[] 
   { href: "/contact", bn: "যোগাযোগ", icon: Phone },
 ];
 
-/** Bottom tab bar on phones (app feel): home, members, a raised contact button, gallery, login/dashboard. */
-const TABS_LEFT = [
+/** Bottom tab bar on phones (app feel): home, members, contact, gallery, login/dashboard. */
+const TABS = [
   { href: "/", bn: "হোম", icon: Home },
   { href: "/members", bn: "সদস্য", icon: Users },
+  { href: "/contact", bn: "যোগাযোগ", icon: Phone },
+  { href: "/gallery", bn: "গ্যালারি", icon: Images },
 ];
-const TABS_RIGHT = [{ href: "/gallery", bn: "গ্যালারি", icon: Images }];
 
 /** True once the browser has a login session (pages stay cached for everyone; only the menu adapts). */
 function useSignedIn() {
@@ -109,68 +110,79 @@ export function SiteHeader({ logo }: { logo?: string | null }) {
 export function MobileTabBar() {
   const path = usePathname();
   const signedIn = useSignedIn();
-  const contactActive = path.startsWith("/contact");
+  const items: BarItem[] = [
+    ...TABS.map((t) => ({ key: t.href, href: t.href, label: t.bn, icon: t.icon, active: isActive(path, t.href) })),
+    signedIn
+      ? { key: "dash", href: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, active: false }
+      : { key: "login", href: "/login", label: "লগইন", icon: LogIn, active: path.startsWith("/login") },
+  ];
+  return <BottomBar items={items} />;
+}
 
+export type BarItem = {
+  key: string;
+  label: string;
+  icon: typeof Home;
+  active: boolean;
+  href?: string;
+  onClick?: () => void;
+  expanded?: boolean;
+};
+
+/**
+ * Phone bottom bar. The bar swells up in a half-circle under the active tab; its icon rises into
+ * a blue circle there, and both glide to the next tab when you switch.
+ */
+export function BottomBar({ items, label = "নিচের মেনু" }: { items: BarItem[]; label?: string }) {
+  // Move to the tapped tab at once, without waiting for the next page to arrive.
+  const path = usePathname();
+  const [tapped, setTapped] = useState<string | null>(null);
+  const [seenPath, setSeenPath] = useState(path);
+  if (seenPath !== path) {
+    setSeenPath(path);
+    setTapped(null);
+  }
+  const isOn = (i: BarItem) => (tapped && !items.some((x) => x.onClick && x.active) ? i.key === tapped : i.active);
+  const idx = items.findIndex(isOn);
   return (
-    <nav
-      aria-label="নিচের মেনু"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
-    >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
-        {TABS_LEFT.map((t) => (
-          <li key={t.href}>
-            <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
-          </li>
-        ))}
-        <li className="flex justify-center">
-          <Link
-            href="/contact"
-            aria-current={contactActive ? "page" : undefined}
-            className="group -mt-7 flex flex-col items-center gap-1 pb-2 text-[0.7rem] font-semibold"
-          >
-            <span className="wave flex size-14 rounded-full">
-              <span className={`flex size-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_45%,#22d3ee)] text-white shadow-[0_10px_22px_-8px_rgb(37_99_235/0.9)] ring-4 ring-white transition duration-150 group-active:scale-90 ${contactActive ? "scale-105" : ""}`}>
-                <Phone className="size-6" aria-hidden />
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 [filter:drop-shadow(0_-4px_12px_rgb(15_27_61/0.10))] lg:hidden">
+      <div aria-hidden className="absolute inset-0 bg-white" />
+      <ul className="relative mx-auto grid max-w-md pb-[env(safe-area-inset-bottom)]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        <li
+          aria-hidden
+          className="pointer-events-none absolute left-0 top-0 h-16 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.36,0.64,1)]"
+          style={{ width: `${100 / items.length}%`, transform: `translateX(${Math.max(idx, 0) * 100}%)`, opacity: idx < 0 ? 0 : 1 }}
+        >
+          <span className="absolute left-1/2 top-[-22px] size-[66px] -translate-x-1/2 rounded-full bg-white" />
+          <span className="absolute left-1/2 top-[-15px] size-[50px] -translate-x-1/2 rounded-full bg-[linear-gradient(135deg,#1d4ed8,#2563eb_50%,#22d3ee)]" />
+        </li>
+        {items.map((t) => {
+          const on = isOn(t);
+          const inner = (
+            <>
+              <span
+                className={`flex size-6 items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.34,1.36,0.64,1)] ${
+                  on ? "-translate-y-[13px] text-white" : "text-muted"
+                }`}
+              >
+                <t.icon className="size-[1.2rem]" aria-hidden />
               </span>
-            </span>
-            <span className={contactActive ? "text-brand-600" : "text-ink-soft"}>যোগাযোগ</span>
-          </Link>
-        </li>
-        {TABS_RIGHT.map((t) => (
-          <li key={t.href}>
-            <TabLink href={t.href} label={t.bn} icon={t.icon} active={isActive(path, t.href)} />
-          </li>
-        ))}
-        <li>
-          {signedIn ? (
-            <TabLink href="/dashboard" label="ড্যাশবোর্ড" icon={LayoutDashboard} active={false} />
-          ) : (
-            <TabLink href="/login" label="লগইন" icon={LogIn} active={path.startsWith("/login")} />
-          )}
-        </li>
+              <span className={`transition-colors ${on ? "font-semibold text-brand-600" : "text-muted"}`}>{t.label}</span>
+            </>
+          );
+          const cls = "tap relative z-10 flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium";
+          return (
+            <li key={t.key}>
+              {t.href ? (
+                <Link href={t.href} aria-current={t.active ? "page" : undefined} onClick={() => setTapped(t.key)} className={cls}>{inner}</Link>
+              ) : (
+                <button type="button" onClick={t.onClick} aria-expanded={t.expanded} className={cls}>{inner}</button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </nav>
-  );
-}
-
-export function TabLink({ href, label, icon, active }: { href: string; label: string; icon: typeof Home; active: boolean }) {
-  return (
-    <Link href={href} aria-current={active ? "page" : undefined} className="tap flex h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium transition duration-150">
-      <TabIcon icon={icon} active={active} />
-      <span className={active ? "font-semibold text-brand-600" : "text-muted"}>{label}</span>
-    </Link>
-  );
-}
-
-export function TabIcon({ icon: Icon, active }: { icon: typeof Home; active: boolean }) {
-  return (
-    <span
-      className={`flex h-8 w-12 items-center justify-center rounded-full transition ${
-        active ? "bg-[linear-gradient(135deg,#2563eb,#0ea5e9)] text-white shadow-[0_6px_14px_-6px_rgb(37_99_235/0.8)]" : "text-muted"
-      }`}
-    >
-      <Icon className="size-[1.15rem]" aria-hidden />
-    </span>
   );
 }
 
@@ -244,7 +256,10 @@ export function SiteFooter({ logo, contact }: { logo?: string | null; contact?: 
       </div>
       <div className="relative border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-white/55 sm:flex-row">
-          <p>© আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর</p>
+          <p>
+            © আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর ·{" "}
+            <Link href="/privacy" className="underline decoration-white/30 underline-offset-4 hover:text-white">গোপনীয়তা নীতি</Link>
+          </p>
           <p>
             তৈরি করেছেন{" "}
             <a href="https://manikhossain.in/" target="_blank" rel="noopener" className="font-semibold text-white underline decoration-cyan-300/60 underline-offset-4 hover:text-cyan-200">

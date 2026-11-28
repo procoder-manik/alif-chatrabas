@@ -74,3 +74,31 @@ export async function setLoaderNames(on: boolean): Promise<ActionResult> {
   refreshSite();
   return { ok: true, message: on ? "লোডিংয়ে আল্লাহর গুণবাচক নাম দেখাবে" : "লোডিংয়ে সাধারণ লেখা দেখাবে" };
 }
+
+const EMAIL_ERRORS: Record<string, string> = {
+  "bad api key": "API key ঠিক নয় — Resend-এর key “re_” দিয়ে শুরু হয়",
+  "bad from": "প্রেরকের ঠিকানা ঠিক নয় — যেমন: আলিফ ছাত্রাবাস <noreply@আপনার-ডোমেইন>",
+  "bad site url": "ওয়েবসাইটের ঠিকানা https:// দিয়ে শুরু হবে",
+  "bad email": "সঠিক ইমেইল ঠিকানা দিন",
+};
+const emailError = (m: string) => Object.entries(EMAIL_ERRORS).find(([k]) => m.includes(k))?.[1] ?? m;
+
+/** Resend key, sender and site address — stored in the database's Vault, never shown again. */
+export async function saveEmailConfig(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await top();
+  if (!supabase) return { error: "শুধু অ্যাডমিন বা মেস মনিটর।" };
+  const get = (k: string) => String(form.get(k) ?? "").trim();
+  const { error } = await supabase.rpc("set_email_config", { p_api_key: get("api_key"), p_from: get("from"), p_site_url: get("site_url") });
+  if (error) return { error: emailError(error.message) };
+  revalidatePath("/dashboard/settings");
+  return { ok: true, message: "সংরক্ষণ হয়েছে — এবার নিচে টেস্ট ইমেইল পাঠিয়ে দেখুন" };
+}
+
+export async function sendTestEmail(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await top();
+  if (!supabase) return { error: "শুধু অ্যাডমিন বা মেস মনিটর।" };
+  const { error } = await supabase.rpc("send_test_email", { p_to: String(form.get("to") ?? "").trim() });
+  if (error) return { error: emailError(error.message) };
+  revalidatePath("/dashboard/settings");
+  return { ok: true, message: "পাঠানো হয়েছে — কয়েক সেকেন্ড পর ‘হালনাগাদ’ চাপুন, নিচের তালিকায় ফলাফল দেখাবে" };
+}
