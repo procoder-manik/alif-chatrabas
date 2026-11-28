@@ -29,7 +29,7 @@ async function RulesAdminContent() {
         {canEdit ? (
           <RuleEditor rules={rules} />
         ) : (
-          <p className="text-lg">শুধু Admin বা মেস মনিটর নিয়ম বদলাতে পারেন।</p>
+          <p className="text-lg">শুধু অ্যাডমিন বা মেস মনিটর নিয়ম বদলাতে পারেন।</p>
         )}
       </div>
     </main>

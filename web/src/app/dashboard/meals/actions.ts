@@ -29,7 +29,7 @@ export async function saveMeals(input: z.input<typeof Input>): Promise<SaveResul
   const period = await getCurrentPeriod(parsed.data.date);
   if (!period) return { ok: false, message: "এই তারিখের মাস এখনো খোলা হয়নি।" };
   if (period.status !== "open" && !viewer.roles.includes("admin")) {
-    return { ok: false, message: "এই মাস Close হয়ে গেছে; শুধু Admin বদলাতে পারবেন।" };
+    return { ok: false, message: "এই মাস বন্ধ হয়ে গেছে; শুধু অ্যাডমিন বদলাতে পারবেন।" };
   }
 
   const supabase = (await createClient())!;

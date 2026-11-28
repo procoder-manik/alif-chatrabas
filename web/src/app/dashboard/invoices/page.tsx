@@ -14,7 +14,7 @@ async function InvoicesContent({ searchParams }: { searchParams: Promise<{ m?: s
   const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);
   const { period, year, month } = await resolveMonth(m);
   const header = (
-    <PageHeader title="ইনভয়েস" subtitle={`${monthBn(month)} ${year} — মাস Close হলে প্রত্যেকের ইনভয়েস তৈরি হয়`}>
+    <PageHeader title="ইনভয়েস" subtitle={`${monthBn(month)} ${year} — মাস বন্ধ হলে প্রত্যেকের ইনভয়েস তৈরি হয়`}>
       <MonthNav year={year} month={month} basePath="/dashboard/invoices" />
     </PageHeader>
   );
@@ -67,7 +67,7 @@ async function InvoicesContent({ searchParams }: { searchParams: Promise<{ m?: s
           </div>
         ) : (
           <div className="p-5">
-            <Empty icon={FileText} title="এই মাসের ইনভয়েস এখনো তৈরি হয়নি">মাসিক হিসাব পেজ থেকে মাস Close করলে প্রত্যেকের ইনভয়েস তৈরি হবে।</Empty>
+            <Empty icon={FileText} title="এই মাসের ইনভয়েস এখনো তৈরি হয়নি">মাসিক হিসাব পেজ থেকে মাস বন্ধ করলে প্রত্যেকের ইনভয়েস তৈরি হবে।</Empty>
           </div>
         )}
       </Card>

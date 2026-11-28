@@ -69,7 +69,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
       {!viewer.demo && <MyRent memberId={viewer.memberId} />}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card title="হিসাবের বিবরণ" description="মাস শেষে Close হলে চূড়ান্ত হবে" flush>
+        <Card title="হিসাবের বিবরণ" description="মাস শেষে বন্ধ হলে চূড়ান্ত হবে" flush>
           <dl className="divide-y divide-line">
             {lines.map(([label, v, sign]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 px-5 py-3 text-sm">

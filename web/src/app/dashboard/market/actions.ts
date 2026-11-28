@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
 
 const denied = (code?: string, msg?: string) =>
-  code === "42501" ? "এই কাজের অনুমতি আপনার নেই (মাস Close বা সময়সীমা পার হয়ে থাকতে পারে)।" : `সংরক্ষণ হয়নি: ${msg}`;
+  code === "42501" ? "এই কাজের অনুমতি আপনার নেই (মাস বন্ধ বা সময়সীমা পার হয়ে থাকতে পারে)।" : `সংরক্ষণ হয়নি: ${msg}`;
 
 const num = z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().min(0).optional());
 

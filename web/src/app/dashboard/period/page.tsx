@@ -20,7 +20,7 @@ async function PeriodContent({ searchParams }: { searchParams: Promise<{ m?: str
   const [{ m }, viewer] = await Promise.all([searchParams, getViewer()]);
   const { period, year, month } = await resolveMonth(m);
   const header = (
-    <PageHeader title="মাসিক হিসাব" subtitle={`${monthBn(month)} ${year} — ${period ? (period.status === "closed" ? "চূড়ান্ত (Close হয়েছে)" : "চলমান, চূড়ান্ত নয়") : "মাস খোলা হয়নি"}`}>
+    <PageHeader title="মাসিক হিসাব" subtitle={`${monthBn(month)} ${year} — ${period ? (period.status === "closed" ? "চূড়ান্ত (বন্ধ হয়েছে)" : "চলমান, চূড়ান্ত নয়") : "মাস খোলা হয়নি"}`}>
       <MonthNav year={year} month={month} basePath="/dashboard/period" />
       {period && (
         <a href={`/dashboard/period/csv?m=${period.startsOn.slice(0, 7)}`} className="btn-outline" download>

@@ -36,7 +36,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<{ m?: s
     return (
       <div className="space-y-6">
         {header}
-        <Notice>এই মাস এখনো খোলা হয়নি। Admin নতুন মাস খুললে এখানে হিসাব দেখাবে।</Notice>
+        <Notice>এই মাস এখনো খোলা হয়নি। অ্যাডমিন নতুন মাস খুললে এখানে হিসাব দেখাবে।</Notice>
       </div>
     );
   }

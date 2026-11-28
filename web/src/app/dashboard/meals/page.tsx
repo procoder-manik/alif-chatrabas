@@ -51,7 +51,7 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
 
       {!period && <p className="mt-6 text-lg text-due">এই তারিখের মাস এখনো খোলা হয়নি।</p>}
       {period && period.status !== "open" && (
-        <p className="mt-6 rounded-card bg-highlight px-4 py-3">এই মাস Close হয়ে গেছে। {isAdmin ? "আপনি Admin, তাই বদলাতে পারবেন; Close করা হিসাব আবার Close করতে হবে।" : "পরিবর্তন শুধু Admin করতে পারবেন।"}</p>
+        <p className="mt-6 rounded-card bg-highlight px-4 py-3">এই মাস বন্ধ হয়ে গেছে। {isAdmin ? "আপনি অ্যাডমিন, তাই বদলাতে পারবেন; বদলের পর মাসটি আবার বন্ধ করতে হবে।" : "পরিবর্তন শুধু অ্যাডমিন করতে পারবেন।"}</p>
       )}
       {!isManager(viewer) && <p className="mt-6 text-muted">মিল এন্ট্রি করেন মিল ম্যানেজার। আপনি শুধু দেখতে পারবেন।</p>}
 

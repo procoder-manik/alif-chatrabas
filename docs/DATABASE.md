@@ -310,3 +310,10 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - `rent_payments.status`: `paid` (cash received) or `due` (written down, paid later). Only `paid` counts in `rent_status_all`. `record_rent_payment(…, p_status)`; `mark_rent_paid(id, date)` turns a due entry into cash. Receipts: `/dashboard/rent/receipt/[id]` (own payment or admin/monitor, via RLS).
 - `rent_month_board(year, month)` (members only): name, advance/month-end, paid or not, date, due entry, older months owed — no amounts. Shown as the "রুম ভাড়া" tab on `/accounts`.
 - `member_flags()` (members only): rent due and toilet turns not done, shown as badges on member cards.
+
+## 22. Migration 0014 — pre-launch hardening (`20261128120000_hardening_monitor_close.sql`)
+
+- `close_period`: the monitor may close an open month too (admin, monitor, or that month's meal manager). Reopening stays admin-only.
+- `pg_net` moved to the `extensions` schema (its functions stay in `net`); email sending verified after the move.
+- Email trigger functions no longer callable over the API; `member_link_requests` read policy evaluates `auth.uid()` once per query.
+- Indexes on the most-used foreign keys (deposits, fines, market shoppers, invoices, statements, gallery media, …).

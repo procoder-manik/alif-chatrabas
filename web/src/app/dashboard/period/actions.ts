@@ -7,10 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/data/viewer";
 
 const msg = (m: string) =>
-  m.includes("not allowed") ? "এই মাস Close করার অনুমতি আপনার নেই (শুধু ওই মাসের মিল ম্যানেজার বা Admin)।"
-  : m.includes("already closed") ? "মাসটি আগেই Close হয়েছে।"
-  : m.includes("reason") ? "সংশোধিত মাস Close করতে কারণ লিখুন।"
-  : m.includes("only admin") ? "শুধু Admin মাস আবার খুলতে পারেন।"
+  m.includes("not allowed") ? "এই মাস বন্ধ করার অনুমতি আপনার নেই (শুধু ওই মাসের মিল ম্যানেজার, মেস মনিটর বা অ্যাডমিন)।"
+  : m.includes("already closed") ? "মাসটি আগেই বন্ধ হয়েছে।"
+  : m.includes("reason") ? "সংশোধিত মাস বন্ধ করতে কারণ লিখুন।"
+  : m.includes("only admin") ? "শুধু অ্যাডমিন মাস আবার খুলতে পারেন।"
   : m;
 
 /** Freeze the month: snapshot, every member's statement and invoice (new version each time). */
@@ -24,7 +24,7 @@ export async function closeMonth(_prev: ActionResult, form: FormData): Promise<A
   const { data, error } = await supabase.rpc("close_period", { p_period: id.data, p_reason: reason });
   if (error) return { error: msg(error.message) };
   revalidatePath("/dashboard", "layout");
-  return { ok: true, message: `মাস Close হয়েছে — ইনভয়েস সংস্করণ ${data}` };
+  return { ok: true, message: `মাস বন্ধ হয়েছে — ইনভয়েস সংস্করণ ${data}` };
 }
 
 export async function reopenMonth(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -37,7 +37,7 @@ export async function reopenMonth(_prev: ActionResult, form: FormData): Promise<
   const { error } = await supabase.rpc("reopen_period", { p_period: id.data, p_reason: reason.data });
   if (error) return { error: msg(error.message) };
   revalidatePath("/dashboard", "layout");
-  return { ok: true, message: "মাস আবার খোলা হয়েছে। সংশোধনের পর আবার Close করুন।" };
+  return { ok: true, message: "মাস আবার খোলা হয়েছে। সংশোধনের পর আবার বন্ধ করুন।" };
 }
 
 /** The month's fixed (minimum) meals: 14 by default, fewer when the khala missed days. */
@@ -50,7 +50,7 @@ export async function setFixedMeals(_prev: ActionResult, form: FormData): Promis
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = (await createClient())!;
   const { error } = await supabase.rpc("set_fixed_meals", { p_period: parsed.data.period_id, p_meals: parsed.data.meals });
-  if (error) return { error: error.message === "not allowed" ? "শুধু এই মাসের মিল ম্যানেজার, মনিটর বা অ্যাডমিন বদলাতে পারেন।" : error.message === "month closed" ? "মাস Close হয়ে গেছে।" : error.message };
+  if (error) return { error: error.message === "not allowed" ? "শুধু এই মাসের মিল ম্যানেজার, মনিটর বা অ্যাডমিন বদলাতে পারেন।" : error.message === "month closed" ? "মাস বন্ধ হয়ে গেছে।" : error.message };
   revalidatePath("/dashboard", "layout");
   revalidatePath("/");
   return { ok: true, message: `এ মাসের নির্ধারিত মিল এখন ${parsed.data.meals}টি` };

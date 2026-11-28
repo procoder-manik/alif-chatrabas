@@ -31,7 +31,7 @@ const TABLE_BN: Record<string, string> = {
   fines: "জরিমানা", members: "সদস্য", billing_periods: "মাস", mess_rules: "নিয়ম", role_assignments: "দায়িত্ব",
   cleaning_duties: "টয়লেট", member_charges: "চার্জ", mess_settings: "সেটিংস",
 };
-const ACTION_BN: Record<string, string> = { INSERT: "যোগ", UPDATE: "বদল", DELETE: "মুছে ফেলা", CLOSE: "মাস Close", REOPEN: "মাস Reopen" };
+const ACTION_BN: Record<string, string> = { INSERT: "যোগ", UPDATE: "বদল", DELETE: "মুছে ফেলা", CLOSE: "মাস বন্ধ", REOPEN: "মাস আবার খোলা" };
 
 export const describeActivity = (a: Activity) => `${TABLE_BN[a.table] ?? a.table} — ${ACTION_BN[a.action] ?? a.action}`;
 

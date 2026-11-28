@@ -50,7 +50,7 @@ export async function saveRiceCooked(_prev: ActionResult, form: FormData): Promi
     .update({ rice_used_pots: parsed.data.rice_used_pots }, { count: "exact" })
     .eq("id", parsed.data.period_id);
   if (error) return { error: error.message };
-  if (!count) return { error: "শুধু Admin বা এই মাসের মিল ম্যানেজার এটি বদলাতে পারেন।" };
+  if (!count) return { error: "শুধু অ্যাডমিন বা এই মাসের মিল ম্যানেজার এটি বদলাতে পারেন।" };
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "সংরক্ষিত হয়েছে" };
 }

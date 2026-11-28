@@ -16,7 +16,7 @@ const Text = z.object({
 async function client() {
   const viewer = await getViewer();
   if (viewer.demo) return { error: "ডেমো মোড: ডাটাবেস যুক্ত হলে নিয়ম সংরক্ষণ হবে।" } as const;
-  if (!viewer.roles.some((r) => r === "admin" || r === "monitor")) return { error: "শুধু Admin বা মনিটর নিয়ম বদলাতে পারেন।" } as const;
+  if (!viewer.roles.some((r) => r === "admin" || r === "monitor")) return { error: "শুধু অ্যাডমিন বা মনিটর নিয়ম বদলাতে পারেন।" } as const;
   return { supabase: (await createClient())!, viewer } as const;
 }
 

@@ -53,6 +53,21 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
   if (mine && mine.arrears_months > 0) {
     out.push({ title: "আগের মাসের ভাড়া বাকি", detail: `${mine.arrears_months} মাসের মোট ${taka(Number(mine.arrears_amount))}`, href: "/dashboard/me" });
   }
+  // From the 25th: remind those who can open months if next month is not open yet (meals stop working on the 1st otherwise)
+  const canOpen = viewer.roles.some((r) => r === "admin" || r === "monitor" || r === "meal_manager");
+  if (canOpen && day >= 25) {
+    const [y, m] = today.split("-").map(Number);
+    const ny = m === 12 ? y + 1 : y;
+    const nm = m === 12 ? 1 : m + 1;
+    const { data: next } = await supabase.from("billing_periods").select("id").eq("year", ny).eq("month", nm).maybeSingle();
+    if (!next) {
+      out.unshift({
+        title: `${monthBn(nm)} মাস এখনো খোলা হয়নি`,
+        detail: `১ তারিখের আগে ‘ম্যানেজার’ পাতা থেকে মাস খুলে মিল ম্যানেজার ঠিক করুন — নইলে মিল, বাজার ও জমা লেখা যাবে না`,
+        href: "/dashboard/managers",
+      });
+    }
+  }
   const depDay = s?.deposit_due_day_1 ?? 10;
   const need = Number(s?.deposit_due_amount_1 ?? 1000);
   const paid = (dep.data ?? []).reduce((t, d) => t + Number(d.amount), 0);

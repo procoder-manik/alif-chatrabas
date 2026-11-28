@@ -11,7 +11,7 @@ export async function ClosePanel({ period, viewer, mealManagerId }: { period: Pe
   const supabase = await createClient();
   if (!supabase) return null;
   const isAdmin = viewer.roles.includes("admin");
-  const canClose = isAdmin || (period.status === "open" && mealManagerId === viewer.memberId);
+  const canClose = isAdmin || (period.status === "open" && (viewer.roles.includes("monitor") || mealManagerId === viewer.memberId));
   if (!canClose && !viewer.roles.includes("monitor")) return null;
 
   const [{ data: checks }, { data: snaps }] = await Promise.all([
@@ -23,17 +23,17 @@ export async function ClosePanel({ period, viewer, mealManagerId }: { period: Pe
 
   return (
     <Card
-      title="মাস Close"
-      description="Close করলে প্রত্যেকের হিসাব ও ইনভয়েস জমা হয়ে যায়; এরপর ম্যানেজার আর বদলাতে পারেন না"
+      title="মাস বন্ধ"
+      description="বন্ধ করলে প্রত্যেকের হিসাব ও ইনভয়েস জমা হয়ে যায়; এরপর ম্যানেজার আর বদলাতে পারেন না"
       action={
         <Badge tone={period.status === "closed" ? "ok" : period.status === "reopened" ? "warn" : "ink"}>
-          {period.status === "closed" ? <><Lock className="size-3" /> Close হয়েছে</> : period.status === "reopened" ? <><LockOpen className="size-3" /> সংশোধনের জন্য খোলা</> : "চলমান"}
+          {period.status === "closed" ? <><Lock className="size-3" /> বন্ধ হয়েছে</> : period.status === "reopened" ? <><LockOpen className="size-3" /> সংশোধনের জন্য খোলা</> : "চলমান"}
         </Badge>
       }
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-navy">Close করার আগে দেখে নিন</p>
+          <p className="text-sm font-semibold text-navy">বন্ধ করার আগে দেখে নিন</p>
           {(checks ?? []).map((c) => {
             const n = Number(c.count);
             return (
@@ -63,18 +63,18 @@ export async function ClosePanel({ period, viewer, mealManagerId }: { period: Pe
           {period.status !== "closed" && canClose && (
             <ActionForm action={closeMonth} className="space-y-3 rounded-xl border border-line p-4">
               <input type="hidden" name="period_id" value={period.id} />
-              {warnings.length > 0 && <p className="text-sm text-amber-700">উপরের সতর্কবার্তা থাকা অবস্থাতেও Close করা যাবে, তবে আগে ঠিক করে নেওয়াই ভালো।</p>}
+              {warnings.length > 0 && <p className="text-sm text-amber-700">উপরের সতর্কবার্তা থাকা অবস্থাতেও বন্ধ করা যাবে, তবে আগে ঠিক করে নেওয়াই ভালো।</p>}
               <label className="block text-sm">
                 {period.status === "reopened" ? "সংশোধনের কারণ (বাধ্যতামূলক)" : "মন্তব্য (ঐচ্ছিক)"}
                 <input name="reason" required={period.status === "reopened"} className="field mt-1" />
               </label>
-              <Submit pendingText="Close হচ্ছে…"><Lock className="size-4" /> মাস Close করুন</Submit>
+              <Submit pendingText="বন্ধ হচ্ছে…"><Lock className="size-4" /> মাস বন্ধ করুন</Submit>
             </ActionForm>
           )}
           {period.status === "closed" && isAdmin && (
             <ActionForm action={reopenMonth} className="space-y-3 rounded-xl border border-amber/40 bg-amber/5 p-4">
               <input type="hidden" name="period_id" value={period.id} />
-              <p className="text-sm text-amber-800">শুধু ভুল সংশোধনের জন্য খুলুন। আবার Close করলে নতুন ইনভয়েস সংস্করণ হবে; আগেরগুলো থেকে যাবে।</p>
+              <p className="text-sm text-amber-800">শুধু ভুল সংশোধনের জন্য খুলুন। আবার বন্ধ করলে নতুন ইনভয়েস সংস্করণ হবে; আগেরগুলো থেকে যাবে।</p>
               <label className="block text-sm">
                 কেন আবার খুলছেন?
                 <input name="reason" required minLength={5} className="field mt-1" />
@@ -82,7 +82,7 @@ export async function ClosePanel({ period, viewer, mealManagerId }: { period: Pe
               <Submit className="btn-outline" pendingText="খোলা হচ্ছে…"><LockOpen className="size-4" /> মাস আবার খুলুন</Submit>
             </ActionForm>
           )}
-          {period.status === "closed" && !isAdmin && <p className="text-sm text-muted">মাসটি Close হয়েছে। সংশোধন লাগলে Admin-কে জানান।</p>}
+          {period.status === "closed" && !isAdmin && <p className="text-sm text-muted">মাসটি বন্ধ হয়েছে। সংশোধন লাগলে অ্যাডমিনকে জানান।</p>}
         </div>
       </div>
     </Card>
