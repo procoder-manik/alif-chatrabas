@@ -33,7 +33,7 @@ https://akbtfpewucnncvoodpcq.supabase.co/auth/v1/callback
    SUPABASE_SERVICE_ROLE_KEY=Supabase → Project Settings → API Keys → service_role (secret)
    RESEND_API_KEY=re_...
    EMAIL_FROM="আলিফ ছাত্রাবাস <noreply@manikhossain.in>"
-   NEXT_PUBLIC_SITE_URL=https://alif-chatrabas.vercel.app
+   NEXT_PUBLIC_SITE_URL=https://alif-chatrabas.manikhossain.in
    ```
 6. `web` ফোল্ডারে টার্মিনালে চালান: `npm run email:sync` → সব ✓ দেখালে হয়ে গেল।
 7. ড্যাশবোর্ড → ওয়েবসাইট ও যোগাযোগ → **টেস্ট ইমেইল পাঠান** → কয়েক সেকেন্ড পর **হালনাগাদ**। “পৌঁছেছে” দেখালে কাজ শেষ।

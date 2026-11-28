@@ -20,6 +20,23 @@ const NewDay = z.object({
 });
 
 /** Assign a market day to one or more shoppers. */
+/** Put the menu's shopping list on every untouched planned market day of the month. */
+async function refillFromMenu(periodId: string) {
+  const supabase = await createClient();
+  await supabase?.rpc("fill_period_markets", { p_period: periodId });
+}
+
+/** "Apply the menu" button: refill all market days of a month that nothing was bought on yet. */
+export async function applyMenuToMonth(periodId: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { data, error } = await supabase.rpc("fill_period_markets", { p_period: periodId });
+  if (error) return { error: denied(error.code, error.message) };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: `${data ?? 0}টি বাজারে মেনুর তালিকা বসেছে` };
+}
+
 export async function createMarketDay(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await getViewer();
   if (viewer.demo) return { error: "ডেমো মোড: ডাটাবেস যুক্ত হলে সংরক্ষণ হবে।" };
@@ -51,6 +68,7 @@ export async function createMarketDay(_prev: ActionResult, form: FormData): Prom
     await supabase.from("market_days").delete().eq("id", day.id); // keep the pair consistent
     return { error: denied(e2.code, e2.message) };
   }
+  await refillFromMenu(period.id);
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "বাজারের দায়িত্ব যোগ হয়েছে" };
 }
@@ -61,6 +79,8 @@ const Line = z.object({
   qty: z.number().min(0).nullable(),
   unit: z.string().trim().nullable(),
   amount: z.number().min(0).nullable(),
+  plannedQty: z.number().min(0).nullable().optional(),
+  plannedAmount: z.number().min(0).nullable().optional(),
 });
 const Sheet = z.object({ dayId: z.uuid(), lines: z.array(Line), complete: z.boolean() });
 
@@ -74,8 +94,9 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
   const parsed = Sheet.safeParse(input);
   if (!parsed.success) return { error: "তথ্যে ভুল আছে।" };
   const { dayId, complete } = parsed.data;
-  const lines = parsed.data.lines.filter((l) => (l.amount ?? 0) > 0 || (l.qty ?? 0) > 0);
-  if (lines.some((l) => !l.groceryItemId && !l.name)) return { error: "নতুন আইটেমের নাম লিখুন।" };
+  // keep bought lines and the menu's planned lines (so the list stays for the next save)
+  const lines = parsed.data.lines.filter((l) => (l.amount ?? 0) > 0 || (l.qty ?? 0) > 0 || l.plannedQty != null || l.plannedAmount != null);
+  if (lines.some((l) => !l.groceryItemId && !l.name && ((l.amount ?? 0) > 0 || (l.qty ?? 0) > 0))) return { error: "নতুন আইটেমের নাম লিখুন।" };
   const total = Math.round(lines.reduce((s, l) => s + (l.amount ?? 0), 0) * 100) / 100;
   if (complete && total <= 0) return { error: "সম্পন্ন করার আগে অন্তত একটি আইটেমের দাম লিখুন।" };
 
@@ -88,10 +109,12 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
         market_day_id: dayId,
         grocery_item_id: l.groceryItemId,
         custom_name: l.groceryItemId ? null : l.name,
-        qty: l.qty,
+        qty: l.qty || null,
         unit: l.unit || null,
-        amount: l.amount,
-      })),
+        amount: l.amount || null,
+        planned_qty: l.plannedQty ?? null,
+        planned_amount: l.plannedAmount ?? null,
+      })).filter((l) => l.grocery_item_id || l.custom_name),
     );
     if (ins.error) return { error: denied(ins.error.code, ins.error.message) };
   }
@@ -144,9 +167,10 @@ export async function generateSchedule(_prev: ActionResult, form: FormData): Pro
     p_period: d.period_id, p_from: d.from, p_every: d.every, p_per_day: d.per_day,
   });
   if (error) return { error: denied(error.code, error.message) };
+  await refillFromMenu(d.period_id);
   revalidatePath("/dashboard", "layout");
   revalidatePath("/");
-  return { ok: true, message: data ? `${data} দিনের বাজার তালিকা তৈরি হয়েছে` : "নতুন কোনো দিন যোগ হয়নি (সব দিনে আগেই বাজার আছে)" };
+  return { ok: true, message: data ? `${data} দিনের বাজার তালিকা তৈরি হয়েছে — মেনু থেকে প্রতিটির জিনিসের তালিকাও বসে গেছে` : "নতুন কোনো দিন যোগ হয়নি (সব দিনে আগেই বাজার আছে)" };
 }
 
 const Edit = z.object({
@@ -199,6 +223,7 @@ export async function updateMarketDay(_prev: ActionResult, form: FormData): Prom
     const a = await supabase.from("market_shoppers").insert(added.map((member_id) => ({ market_day_id: d.id, member_id })));
     if (a.error) return { error: denied(a.error.code, a.error.message) };
   }
+  await refillFromMenu(day.period_id);
   revalidatePath("/dashboard", "layout");
   revalidatePath("/");
   return { ok: true, message: "বদল সংরক্ষিত হয়েছে" };

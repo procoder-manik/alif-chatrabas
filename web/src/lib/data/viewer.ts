@@ -79,4 +79,4 @@ export function canWrite(v: Viewer, p: Period | null) {
 export const isTop = (v: Viewer) => v.roles.includes("admin") || v.roles.includes("monitor");
 
 /** Who may approve a new login as a member: admin, monitor or this month's meal manager (DB: can_approve_members()). */
-export const canApproveMembers = (v: Viewer) => isTop(v) || v.roles.includes("meal_manager");
+export const canApproveMembers = (v: Viewer) => isTop(v) || v.roles.includes("meal_manager") || v.roles.includes("online_manager");

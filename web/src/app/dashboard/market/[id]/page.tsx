@@ -7,7 +7,7 @@ import { Loading } from "@/components/loading";
 import { PrintActions } from "@/components/print-actions";
 import { PrintSheet } from "@/components/print-sheet";
 import { Avatar, Badge, Card, Notice, PageHeader } from "@/components/ui";
-import { getGroceryItems, getMarketDay, MARKET_STATUS } from "@/lib/data/market";
+import { getGroceryItems, getMarketDay, getMarketMenu, MARKET_STATUS } from "@/lib/data/market";
 import { canWrite, getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
 import { dateBn, qty } from "@/lib/format";
 import { ApproveButton } from "../market-buttons";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "বাজার শিট" };
 async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, viewer] = await Promise.all([params, getViewer()]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [data, items] = await Promise.all([getMarketDay(id), getGroceryItems()]);
+  const [data, items, menu] = await Promise.all([getMarketDay(id), getGroceryItems(), getMarketMenu(id)]);
   if (!data) notFound();
   const { day, lines } = data;
   const period = await getCurrentPeriod(day.date);
@@ -35,11 +35,18 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
   const rows: SheetRow[] = [
     ...items.map((g) => {
       const l = byItem.get(g.id);
-      return { key: `g${g.id}`, groceryItemId: g.id, name: g.name, qty: fmt(l?.qty ?? null), unit: l?.unit ?? g.unit ?? "", rate: rate(l?.qty ?? null, l?.amount ?? null), amount: fmt(l?.amount ?? null) };
+      return {
+        key: `g${g.id}`, groceryItemId: g.id, name: g.name, qty: fmt(l?.qty ?? null), unit: l?.unit ?? g.unit ?? "",
+        rate: rate(l?.qty ?? null, l?.amount ?? null), amount: fmt(l?.amount ?? null),
+        plannedQty: l?.plannedQty ?? null, plannedAmount: l?.plannedAmount ?? null,
+      };
     }),
     ...lines
       .filter((l) => !l.groceryItemId)
-      .map((l, i) => ({ key: `c${i}`, groceryItemId: null, name: l.name, qty: fmt(l.qty), unit: l.unit ?? "", rate: rate(l.qty, l.amount), amount: fmt(l.amount) })),
+      .map((l, i) => ({
+        key: `c${i}`, groceryItemId: null, name: l.name, qty: fmt(l.qty), unit: l.unit ?? "", rate: rate(l.qty, l.amount), amount: fmt(l.amount),
+        plannedQty: l.plannedQty, plannedAmount: l.plannedAmount,
+      })),
   ];
 
   return (
@@ -79,6 +86,24 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
         </dl>
         {day.note && <p className="mt-4 text-sm text-slate">{day.note}</p>}
       </Card>
+
+      {menu.days.length > 0 && (
+        <Card title="এই বাজারের মেনু" description={`${menu.days.length} দিনের রান্না — নিচের তালিকা এই মেনু থেকে বানানো; না পেলে বা অন্য কিছু কিনলে বদলে লিখুন`}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {menu.days.map((m) => (
+              <div key={m.date} className={`rounded-2xl p-4 ${m.fixed ? "bg-amber/10 ring-1 ring-amber/30" : "bg-canvas"}`}>
+                <p className="font-semibold text-navy">{dateBn(m.date, true)}{m.fixed && <span className="ml-2 text-xs font-bold text-amber-700">ফিক্সড মিল</span>}</p>
+                <dl className="mt-2 space-y-1 text-sm">
+                  {m.breakfast.length > 0 && <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">সকাল</dt><dd>{m.breakfast.join(", ")}</dd></div>}
+                  <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">দুপুর</dt><dd className="font-medium">{m.lunch.join(", ") || "—"}</dd></div>
+                  <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">রাত</dt><dd className="font-medium">{m.night.join(", ") || "—"}</dd></div>
+                </dl>
+              </div>
+            ))}
+          </div>
+          {menu.daily.length > 0 && <p className="mt-3 text-xs text-muted">প্রতিদিন: {menu.daily.join(", ")}</p>}
+        </Card>
+      )}
 
       {!editable && day.status === "planned" && <Notice>শুধু এই দিনের বাজারকারী বা ম্যানেজার তালিকা লিখতে পারবেন।</Notice>}
       {day.status === "approved" && <Notice tone="ok">ম্যানেজার {day.approvedBy ?? ""} এই বাজার অনুমোদন করেছেন। আর বদলানো যাবে না।</Notice>}

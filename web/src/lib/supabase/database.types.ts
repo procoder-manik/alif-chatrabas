@@ -1190,6 +1190,7 @@ export type Database = {
           grocery_item_id: number | null
           id: string
           market_day_id: string
+          planned_amount: number | null
           planned_qty: number | null
           qty: number | null
           unit: string | null
@@ -1200,6 +1201,7 @@ export type Database = {
           grocery_item_id?: number | null
           id?: string
           market_day_id: string
+          planned_amount?: number | null
           planned_qty?: number | null
           qty?: number | null
           unit?: string | null
@@ -1210,6 +1212,7 @@ export type Database = {
           grocery_item_id?: number | null
           id?: string
           market_day_id?: string
+          planned_amount?: number | null
           planned_qty?: number | null
           qty?: number | null
           unit?: string | null
@@ -1741,6 +1744,47 @@ export type Database = {
           },
         ]
       }
+      menu_template_items: {
+        Row: {
+          amount: number
+          day_no: number
+          grocery_item_id: number
+          id: number
+          qty: number | null
+          slot: string
+          sort_order: number
+          unit: string | null
+        }
+        Insert: {
+          amount?: number
+          day_no: number
+          grocery_item_id: number
+          id?: number
+          qty?: number | null
+          slot: string
+          sort_order?: number
+          unit?: string | null
+        }
+        Update: {
+          amount?: number
+          day_no?: number
+          grocery_item_id?: number
+          id?: number
+          qty?: number | null
+          slot?: string
+          sort_order?: number
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_template_items_grocery_item_id_fkey"
+            columns: ["grocery_item_id"]
+            isOneToOne: false
+            referencedRelation: "grocery_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mess_contacts: {
         Row: {
           address: string | null
@@ -1840,6 +1884,7 @@ export type Database = {
           fine_missed_cleaning: number
           fine_missed_market: number
           fine_missed_meeting: number
+          fixed_meal_day: number
           guest_meal_surcharge: number
           hero_image_path: string | null
           id: number
@@ -1878,6 +1923,7 @@ export type Database = {
           fine_missed_cleaning?: number
           fine_missed_market?: number
           fine_missed_meeting?: number
+          fixed_meal_day?: number
           guest_meal_surcharge?: number
           hero_image_path?: string | null
           id?: number
@@ -1916,6 +1962,7 @@ export type Database = {
           fine_missed_cleaning?: number
           fine_missed_market?: number
           fine_missed_meeting?: number
+          fixed_meal_day?: number
           guest_meal_surcharge?: number
           hero_image_path?: string | null
           id?: number
@@ -2650,6 +2697,23 @@ export type Database = {
           table_name: string
         }[]
       }
+      admin_account_guard: { Args: { p_user: string }; Returns: undefined }
+      admin_delete_account: { Args: { p_user: string }; Returns: undefined }
+      admin_list_accounts: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          is_me: boolean
+          last_sign_in_at: string
+          member_id: string
+          member_name: string
+          pending_member: string
+          provider: string
+          user_id: string
+        }[]
+      }
+      admin_unlink_account: { Args: { p_user: string }; Returns: undefined }
       assign_role: {
         Args: {
           p_from?: string
@@ -2722,6 +2786,15 @@ export type Database = {
           spent: number
         }[]
       }
+      email_html: {
+        Args: {
+          p_body: string
+          p_button_label?: string
+          p_button_path?: string
+          p_title: string
+        }
+        Returns: string
+      }
       email_log: {
         Args: { p_limit?: number }
         Returns: {
@@ -2747,6 +2820,8 @@ export type Database = {
           site_url: string
         }[]
       }
+      fill_market_from_menu: { Args: { p_day: string }; Returns: number }
+      fill_period_markets: { Args: { p_period: string }; Returns: number }
       generate_cleaning_schedule: {
         Args: { p_first_date: string; p_weeks?: number }
         Returns: number
@@ -2782,6 +2857,12 @@ export type Database = {
         Args: { p_id: string; p_paid_on?: string }
         Returns: undefined
       }
+      market_day_span: {
+        Args: { p_day: string }
+        Returns: {
+          d: string
+        }[]
+      }
       meal_manager_suggestions: {
         Args: { p_month: number; p_year: number }
         Returns: {
@@ -2799,6 +2880,7 @@ export type Database = {
           member_id: string
         }[]
       }
+      member_approvers: { Args: never; Returns: string[] }
       member_directory: {
         Args: never
         Returns: {
@@ -2831,6 +2913,19 @@ export type Database = {
           cleaning_due: number
           member_id: string
           rent_due: boolean
+        }[]
+      }
+      menu_day_for: { Args: { p_date: string }; Returns: number }
+      menu_for_date: {
+        Args: { p_date: string }
+        Returns: {
+          amount: number
+          day_no: number
+          grocery_item_id: number
+          name: string
+          qty: number
+          slot: string
+          unit: string
         }[]
       }
       min_stay_warning: {
@@ -3000,8 +3095,10 @@ export type Database = {
       queue_email: {
         Args: {
           p_body: string
+          p_button?: string
           p_kind: string
           p_member: string
+          p_path?: string
           p_ref: string
           p_subject: string
         }

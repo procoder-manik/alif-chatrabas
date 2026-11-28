@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CheckCircle2, Plus, Save, Trash2 } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Plus, Save, Trash2 } from "lucide-react";
 import { saveMarketSheet } from "../actions";
 
 export type SheetRow = {
@@ -12,6 +12,9 @@ export type SheetRow = {
   unit: string;
   rate: string;
   amount: string;
+  /** from the menu: planned quantity and its estimated cost */
+  plannedQty: number | null;
+  plannedAmount: number | null;
 };
 
 const toNum = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -35,14 +38,30 @@ export function MarketSheet({
   approved: boolean;
 }) {
   const [rows, setRows] = useState(initial);
-  const [onlyBought, setOnlyBought] = useState(!editable);
+  const hasPlan = initial.some((r) => r.plannedQty != null || r.plannedAmount != null);
+  const [onlyBought, setOnlyBought] = useState(!editable || hasPlan);
   const [result, setResult] = useState<{ ok?: boolean; error?: string; message?: string }>();
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
 
   const total = useMemo(() => rows.reduce((s, r) => s + (toNum(r.amount) ?? 0), 0), [rows]);
   const bought = rows.filter((r) => (toNum(r.amount) ?? 0) > 0 || (toNum(r.qty) ?? 0) > 0).length;
-  const shown = onlyBought ? rows.filter((r) => r.amount || r.qty || !r.groceryItemId) : rows;
+  const planned = (r: SheetRow) => r.plannedQty != null || r.plannedAmount != null;
+  const shown = onlyBought ? rows.filter((r) => r.amount || r.qty || !r.groceryItemId || planned(r)) : rows;
+  const plannedTotal = rows.reduce((s, r) => s + (r.plannedAmount ?? 0), 0);
+
+  /** Copy the menu's list into the empty boxes — the shopper then fixes what was different. */
+  function fillFromPlan() {
+    setDirty(true);
+    setResult(undefined);
+    setRows((rs) =>
+      rs.map((r) =>
+        planned(r) && !r.qty && !r.amount
+          ? { ...r, qty: r.plannedQty == null ? "" : String(r.plannedQty), amount: r.plannedAmount == null ? "" : String(r.plannedAmount), rate: "" }
+          : r,
+      ),
+    );
+  }
 
   function edit(key: string, field: "qty" | "unit" | "rate" | "amount" | "name", value: string) {
     setDirty(true);
@@ -64,7 +83,7 @@ export function MarketSheet({
   function addCustom() {
     setDirty(true);
     setOnlyBought(false);
-    setRows((rs) => [...rs, { key: `new-${Date.now()}`, groceryItemId: null, name: "", qty: "", unit: "", rate: "", amount: "" }]);
+    setRows((rs) => [...rs, { key: `new-${Date.now()}`, groceryItemId: null, name: "", qty: "", unit: "", rate: "", amount: "", plannedQty: null, plannedAmount: null }]);
   }
 
   function save(complete: boolean) {
@@ -78,6 +97,8 @@ export function MarketSheet({
           qty: toNum(r.qty),
           unit: r.unit || null,
           amount: toNum(r.amount),
+          plannedQty: r.plannedQty,
+          plannedAmount: r.plannedAmount,
         })),
       });
       setResult(res);
@@ -92,9 +113,14 @@ export function MarketSheet({
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <label className="flex items-center gap-2 text-sm text-slate">
           <input type="checkbox" checked={onlyBought} onChange={(e) => setOnlyBought(e.target.checked)} className="size-4 accent-navy" />
-          শুধু কেনা আইটেম দেখান ({bought})
+          {hasPlan ? "শুধু তালিকার ও কেনা আইটেম" : `শুধু কেনা আইটেম দেখান (${bought})`}
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {editable && hasPlan && (
+            <button type="button" onClick={fillFromPlan} className="chip">
+              <ClipboardCheck className="size-4" /> তালিকা অনুযায়ী বসান
+            </button>
+          )}
           {editable && (
             <button type="button" onClick={addCustom} className="chip">
               <Plus className="size-4" /> নতুন আইটেম
@@ -152,6 +178,7 @@ export function MarketSheet({
             <tr>
               <th className="w-10">#</th>
               <th>দ্রব্যের নাম</th>
+              {hasPlan && <th className="w-32">যা কিনতে হবে</th>}
               <th className="w-24 text-right">পরিমাণ</th>
               <th className="w-24">একক</th>
               <th className="w-28 text-right">দর (৳)</th>
@@ -177,6 +204,18 @@ export function MarketSheet({
                     />
                   )}
                 </td>
+                {hasPlan && (
+                  <td data-label="যা কিনতে হবে" className="whitespace-nowrap text-sm text-slate">
+                    {planned(r) ? (
+                      <>
+                        {r.plannedQty != null && <span className="font-medium text-navy">{r.plannedQty} {r.unit}</span>}
+                        {r.plannedAmount != null && <span className="ml-1 text-muted">≈ {money(r.plannedAmount)}</span>}
+                      </>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
+                )}
                 <td data-label="পরিমাণ"><input inputMode="decimal" value={r.qty} disabled={!editable} onChange={(e) => edit(r.key, "qty", e.target.value)} aria-label={`${r.name} পরিমাণ`} className={cell} /></td>
                 <td data-label="একক"><input value={r.unit} disabled={!editable} onChange={(e) => edit(r.key, "unit", e.target.value)} placeholder="কেজি" aria-label={`${r.name} একক`} className={`${cell} text-left`} /></td>
                 <td data-label="দর (৳)"><input inputMode="decimal" value={r.rate} disabled={!editable} onChange={(e) => edit(r.key, "rate", e.target.value)} aria-label={`${r.name} দর`} className={cell} /></td>
@@ -203,13 +242,16 @@ export function MarketSheet({
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-navy/20 bg-canvas">
-              <th colSpan={5} className="px-4 py-3 text-right text-base font-bold text-navy">সর্বমোট বাজার</th>
+              <th colSpan={hasPlan ? 6 : 5} className="px-4 py-3 text-right text-base font-bold text-navy">
+                সর্বমোট বাজার
+                {hasPlan && <span className="block text-xs font-medium text-muted">মেনু অনুযায়ী আনুমানিক {money(plannedTotal)}</span>}
+              </th>
               <td className="px-4 py-3 text-right text-lg font-extrabold tabular-nums text-navy">{money(total)}</td>
               {editable && <td />}
             </tr>
             {advance != null && (
               <tr className="bg-canvas">
-                <th colSpan={5} className="px-4 pb-3 text-right text-sm font-medium text-slate">
+                <th colSpan={hasPlan ? 6 : 5} className="px-4 pb-3 text-right text-sm font-medium text-slate">
                   অগ্রিম {money(advance)} — {advance - total >= 0 ? "ফেরত দেবেন" : "বাজারকারী পাবেন"}
                 </th>
                 <td className={`px-4 pb-3 text-right font-bold tabular-nums ${advance - total >= 0 ? "text-emerald-600" : "text-danger"}`}>

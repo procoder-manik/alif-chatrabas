@@ -19,7 +19,13 @@ export type MarketDay = {
 };
 
 export type GroceryItem = { id: number; name: string; unit: string | null; estPrice: number | null };
-export type SheetLine = { groceryItemId: number | null; name: string; qty: number | null; unit: string | null; amount: number | null };
+export type SheetLine = {
+  groceryItemId: number | null; name: string; qty: number | null; unit: string | null; amount: number | null;
+  /** from the menu: what this market day should buy */
+  plannedQty: number | null; plannedAmount: number | null;
+};
+
+export type MenuDay = { date: string; fixed: boolean; breakfast: string[]; lunch: string[]; night: string[] };
 
 export const MARKET_STATUS: Record<MarketStatus, { label: string; tone: "ok" | "warn" | "due" | "muted" | "ink" }> = {
   planned: { label: "বাকি", tone: "warn" },
@@ -99,7 +105,7 @@ export async function getMarketDay(id: string): Promise<{ day: MarketDay; lines:
   if (!data) return null;
   const { data: items } = await supabase
     .from("market_items")
-    .select("grocery_item_id, custom_name, qty, unit, amount, grocery_items(name_bn)")
+    .select("grocery_item_id, custom_name, qty, unit, amount, planned_qty, planned_amount, grocery_items(name_bn)")
     .eq("market_day_id", id);
   return {
     day: toDay(data as unknown as Row),
@@ -110,8 +116,27 @@ export async function getMarketDay(id: string): Promise<{ day: MarketDay; lines:
       qty: i.qty == null ? null : Number(i.qty),
       unit: i.unit,
       amount: i.amount == null ? null : Number(i.amount),
+      plannedQty: i.planned_qty == null ? null : Number(i.planned_qty),
+      plannedAmount: i.planned_amount == null ? null : Number(i.planned_amount),
     })),
   };
+}
+
+/** The dishes of each date this market day buys for (from the menu template). */
+export async function getMarketMenu(dayId: string): Promise<{ days: MenuDay[]; daily: string[] }> {
+  const supabase = await createClient();
+  if (!supabase) return { days: [], daily: [] };
+  const { data: span } = await supabase.rpc("market_day_span", { p_day: dayId });
+  const dates = (span ?? []).map((s) => s.d);
+  const menus = await Promise.all(dates.map((d) => supabase.rpc("menu_for_date", { p_date: d })));
+  let daily: string[] = [];
+  const days = dates.map((date, i) => {
+    const rows = menus[i].data ?? [];
+    daily = rows.filter((r) => r.slot === "daily").map((r) => r.name);
+    const pick = (slot: string) => rows.filter((r) => r.slot === slot).map((r) => r.name);
+    return { date, fixed: rows.some((r) => r.day_no === 8), breakfast: pick("breakfast"), lunch: pick("lunch"), night: pick("night") };
+  });
+  return { days, daily };
 }
 
 export async function getGroceryItems(): Promise<GroceryItem[]> {

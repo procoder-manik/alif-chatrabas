@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Droplet, IdCard, Link2, UserCheck, Users } from "lucide-react";
 import { Loading } from "@/components/loading";
 import { Avatar, Badge, Card, Empty, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
-import { canApproveMembers, getViewer, isManager } from "@/lib/data/viewer";
+import { canApproveMembers, getViewer, isManager, isTop } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { publicUrl } from "@/lib/media";
 import { LinkDecision } from "./link-buttons";
+import { AccountButtons } from "./account-buttons";
 import { ContactsEditor, type ContactRow } from "./contacts-editor";
 
 const ROLE_ASK: Record<string, string> = { meal_manager: "মিল ম্যানেজার", monitor: "মেস মনিটর", online_manager: "অনলাইন ম্যানেজার", dev_manager: "ডেভেলপমেন্ট ম্যানেজার" };
@@ -38,6 +39,7 @@ async function MembersContent() {
     admin ? supabase.from("member_private").select("member_id, nid_photo_path") : Promise.resolve({ data: [] as { member_id: string; nid_photo_path: string | null }[] }),
     supabase.from("mess_contacts").select("id, kind, name, title_bn, phone, show_phone, address, note, since").order("kind").order("sort_order"),
   ]);
+  const accounts = isTop(viewer) ? ((await supabase.rpc("admin_list_accounts")).data ?? []) : [];
   const nidPaths = (priv.data ?? []).filter((p) => p.nid_photo_path);
   const signed = nidPaths.length ? (await supabase.storage.from("nid").createSignedUrls(nidPaths.map((p) => p.nid_photo_path!), 600)).data ?? [] : [];
   const nidBy = new Map(nidPaths.map((p, i) => [p.member_id, signed[i]?.signedUrl ?? null]));
@@ -128,6 +130,43 @@ async function MembersContent() {
           </table>
         </div>
       </Card>
+
+      {isTop(viewer) && (
+        <Card
+          title={`লগইন অ্যাকাউন্ট (${accounts.length})`}
+          description="যারা ওয়েবসাইটে অ্যাকাউন্ট খুলেছেন। পরীক্ষার বা ভুল অ্যাকাউন্ট মুছে দিন — মুছলে ডাটাবেস থেকেও চলে যায়, আর সদস্যের নাম আবার খালি হয়। দায়িত্ব (রোল) বদলাতে ‘ম্যানেজার’ পাতা।"
+          flush
+        >
+          <div className="scroll-x">
+            <table className="stack data-table min-w-[48rem]">
+              <thead>
+                <tr><th>ইমেইল</th><th>যেভাবে খোলা</th><th>যুক্ত সদস্য</th><th>শেষ লগইন</th><th className="text-right">কাজ</th></tr>
+              </thead>
+              <tbody>
+                {accounts.map((a) => (
+                  <tr key={a.user_id}>
+                    <td data-label="ইমেইল" className="font-medium text-navy">{a.email ?? "—"} {a.is_me && <Badge tone="ink">আপনি</Badge>}</td>
+                    <td data-label="যেভাবে খোলা">{a.provider === "google" ? "Google" : a.provider === "facebook" ? "Facebook" : "ইমেইল"}</td>
+                    <td data-label="যুক্ত সদস্য">
+                      {a.member_name ? (
+                        <span className="font-semibold text-navy">{a.member_name}</span>
+                      ) : a.pending_member ? (
+                        <Badge tone="warn">অপেক্ষায়: {a.pending_member}</Badge>
+                      ) : (
+                        <span className="text-muted">কারও সঙ্গে যুক্ত নয়</span>
+                      )}
+                    </td>
+                    <td data-label="শেষ লগইন" className="text-sm text-slate">{a.last_sign_in_at ? fmt(a.last_sign_in_at) : "—"}</td>
+                    <td className="text-right">
+                      {a.is_me ? <span className="text-xs text-muted">—</span> : <AccountButtons userId={a.user_id} email={a.email ?? ""} member={a.member_name} />}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

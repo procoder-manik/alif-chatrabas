@@ -15,7 +15,7 @@ const values = {
   resend_api_key: env.RESEND_API_KEY,
   email_from: env.EMAIL_FROM,
   // links in e-mails must open on members' phones: the live address, never localhost
-  site_url: (env.EMAIL_SITE_URL || "https://alif-chatrabas.vercel.app").replace(/\/+$/, ""),
+  site_url: (env.EMAIL_SITE_URL || "https://alif-chatrabas.manikhossain.in").replace(/\/+$/, ""),
 };
 
 const fail = (m) => (console.error(`✗ ${m}`), process.exit(1));

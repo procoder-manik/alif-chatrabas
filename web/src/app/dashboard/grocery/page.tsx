@@ -1,18 +1,18 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ChefHat, Eye, EyeOff, Moon, Plus, ShoppingBasket, Sun } from "lucide-react";
+import { Eye, EyeOff, Plus, ShoppingBasket } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionForm, Submit } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { Badge, Card, Empty, Notice, PageHeader } from "@/components/ui";
-import { getViewer, isTop } from "@/lib/data/viewer";
+import { getCurrentPeriod, getViewer, isTop } from "@/lib/data/viewer";
+import { MenuEditor, type MenuRow } from "./menu-editor";
 import { createClient } from "@/lib/supabase/server";
-import { taka, todayBD } from "@/lib/format";
-import { saveGroceryItem, saveMenu, toggleGroceryItem } from "./actions";
+import { taka } from "@/lib/format";
+import { saveGroceryItem, toggleGroceryItem } from "./actions";
 
 export const metadata: Metadata = { title: "গ্রোসারি ও মেনু" };
 
-const DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 
 async function GroceryContent() {
   const viewer = await getViewer();
@@ -20,12 +20,15 @@ async function GroceryContent() {
   const supabase = await createClient();
   if (!supabase || viewer.demo) return <div className="space-y-6"><PageHeader title="গ্রোসারি ও মেনু" /><Notice>ডেমো মোড — ডাটাবেস যুক্ত হলে দেখাবে।</Notice></div>;
 
-  const [{ data: menu }, { data: items }] = await Promise.all([
-    supabase.from("weekly_menu").select("weekday, slot, dishes"),
+  const [{ data: tpl }, { data: items }, period] = await Promise.all([
+    supabase.from("menu_template_items").select("day_no, slot, grocery_item_id, qty, unit, amount").order("sort_order").order("id"),
     supabase.from("grocery_items").select("id, name_bn, unit, est_price, is_active, sort_order").order("is_active", { ascending: false }).order("sort_order").order("id"),
+    getCurrentPeriod(),
   ]);
-  const dish = (d: number, slot: string) => menu?.find((m) => m.weekday === d && m.slot === slot)?.dishes ?? "";
-  const todayIdx = new Date(`${todayBD()}T00:00:00Z`).getUTCDay();
+  const menuByDay: Record<number, MenuRow[]> = {};
+  for (const t of tpl ?? []) {
+    (menuByDay[t.day_no] ??= []).push({ slot: t.slot, groceryItemId: t.grocery_item_id, qty: t.qty == null ? null : Number(t.qty), unit: t.unit, amount: Number(t.amount) });
+  }
   const active = (items ?? []).filter((i) => i.is_active);
   const hidden = (items ?? []).filter((i) => !i.is_active);
 
@@ -34,37 +37,11 @@ async function GroceryContent() {
       <PageHeader title="গ্রোসারি ও মেনু" subtitle="সপ্তাহের মেনু আর বাজারের তালিকার আইটেম ও আনুমানিক দাম" />
       {!canEdit && <Notice>মেনু ও তালিকা বদলান অ্যাডমিন, মেস মনিটর বা এ মাসের মিল ম্যানেজার; আপনি দেখতে পারবেন।</Notice>}
 
-      <Card title="সাপ্তাহিক মেনু" description="প্রতিদিন দুপুর ও রাতে কী রান্না হবে">
-        {canEdit ? (
-          <ActionForm action={saveMenu} keep className="space-y-3">
-            <div className="grid gap-3">
-              {DAYS.map((name, d) => (
-                <div key={d} className={`grid items-center gap-2 rounded-2xl p-3 sm:grid-cols-[8rem_1fr_1fr] ${d === todayIdx ? "bg-brand-50 ring-1 ring-brand/20" : "bg-canvas/60"}`}>
-                  <p className="font-semibold text-navy">{name}{d === todayIdx && <span className="ml-2 text-xs font-medium text-brand-600">আজ</span>}</p>
-                  <label className="relative block">
-                    <Sun className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-amber" aria-hidden />
-                    <input name={`m-${d}-lunch`} defaultValue={dish(d, "lunch")} maxLength={200} className="field pl-9" placeholder="দুপুর: যেমন ভাত, মুরগি, ডাল" aria-label={`${name} দুপুর`} />
-                  </label>
-                  <label className="relative block">
-                    <Moon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand" aria-hidden />
-                    <input name={`m-${d}-night`} defaultValue={dish(d, "night")} maxLength={200} className="field pl-9" placeholder="রাত: যেমন ভাত, মাছ, সবজি" aria-label={`${name} রাত`} />
-                  </label>
-                </div>
-              ))}
-            </div>
-            <Submit><ChefHat className="size-4" /> মেনু সংরক্ষণ করুন</Submit>
-          </ActionForm>
-        ) : (
-          <ul className="divide-y divide-line">
-            {DAYS.map((name, d) => (
-              <li key={d} className={`grid gap-1 py-3 sm:grid-cols-[8rem_1fr_1fr] ${d === todayIdx ? "font-semibold" : ""}`}>
-                <span className="text-navy">{name}</span>
-                <span className="flex items-center gap-2 text-sm"><Sun className="size-4 text-amber" /> {dish(d, "lunch") || "—"}</span>
-                <span className="flex items-center gap-2 text-sm"><Moon className="size-4 text-brand" /> {dish(d, "night") || "—"}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Card
+        title="মেনু ও প্রতিদিনের বাজারের তালিকা"
+        description="এখান থেকেই প্রতিটি বাজারের জিনিসের তালিকা নিজে থেকে তৈরি হয়। দুপুরে মাংস-মাছ পালা করে, রাতে উল্টোটা বা ডিম; ১৪ তারিখ ফিক্সড মিল। বাজারকারী তালিকা দেখে কিনবেন, না পেলে বদলে লিখবেন।"
+      >
+        <MenuEditor menu={menuByDay} items={active.map((i) => ({ id: i.id, name: i.name_bn }))} canEdit={canEdit} periodId={period?.id ?? null} />
       </Card>
 
       <Card title="বাজারের আইটেম" description={`${active.length}টি চালু আইটেম — আনুমানিক দাম দিলে বাজারের বাজেট বোঝা সহজ হয়`} flush>

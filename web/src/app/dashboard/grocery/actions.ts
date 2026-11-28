@@ -65,3 +65,33 @@ export async function toggleGroceryItem(id: number, active: boolean): Promise<Ac
   revalidatePath("/dashboard/grocery");
   return { ok: true };
 }
+
+const MenuRowIn = z.object({
+  slot: z.enum(["daily", "breakfast", "lunch", "night"]),
+  groceryItemId: z.number().int().positive(),
+  qty: z.number().positive().nullable(),
+  unit: z.string().trim().max(20).nullable(),
+  amount: z.number().min(0).max(100000),
+});
+
+/** Replace one day of the menu template (0 = every day, 1–7 = weekly days, 8 = fixed-meal day). */
+export async function saveMenuDay(dayNo: number, rows: z.input<typeof MenuRowIn>[]): Promise<ActionResult> {
+  const e = await editor();
+  if (!e) return NO;
+  if (!Number.isInteger(dayNo) || dayNo < 0 || dayNo > 8) return { error: "ভুল দিন।" };
+  const parsed = z.array(MenuRowIn).max(60).safeParse(rows);
+  if (!parsed.success) return { error: "প্রতিটি লাইনে আইটেম ও সঠিক সংখ্যা দিন।" };
+  const del = await e.supabase.from("menu_template_items").delete().eq("day_no", dayNo);
+  if (del.error) return { error: del.error.message };
+  if (parsed.data.length) {
+    const ins = await e.supabase.from("menu_template_items").insert(
+      parsed.data.map((r, i) => ({
+        day_no: dayNo, slot: dayNo === 0 ? "daily" : r.slot === "daily" ? "lunch" : r.slot,
+        grocery_item_id: r.groceryItemId, qty: r.qty, unit: r.unit, amount: r.amount, sort_order: i,
+      })),
+    );
+    if (ins.error) return { error: ins.error.message };
+  }
+  revalidatePath("/dashboard/grocery");
+  return { ok: true, message: "মেনু সংরক্ষণ হয়েছে — বাজারে বসাতে ‘এ মাসের বাজারে প্রয়োগ করুন’ চাপুন" };
+}

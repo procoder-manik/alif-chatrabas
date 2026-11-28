@@ -111,12 +111,12 @@ export function LoginForm({
       </form>
 
       <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">অথবা</p>
-      <div className="grid gap-3">
-        <button type="button" disabled={!!busy} onClick={() => oauth("google")} className="btn-outline h-12 w-full gap-3 text-[0.95rem] font-semibold">
-          {busy === "google" ? <span className="spinner" aria-hidden /> : <GoogleMark />} Google দিয়ে {signup ? "নিবন্ধন" : "লগইন"} করুন
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" disabled={!!busy} onClick={() => oauth("google")} className="btn-outline h-12 w-full gap-2 px-2 text-[0.8rem] font-semibold sm:text-sm">
+          {busy === "google" ? <span className="spinner" aria-hidden /> : <GoogleMark />} <span className="whitespace-nowrap">Google দিয়ে {signup ? "নিবন্ধন" : "লগইন"}</span>
         </button>
-        <button type="button" disabled={!!busy} onClick={() => oauth("facebook")} className="btn-outline h-12 w-full gap-3 text-[0.95rem] font-semibold">
-          {busy === "facebook" ? <span className="spinner" aria-hidden /> : <FacebookMark />} Facebook দিয়ে {signup ? "নিবন্ধন" : "লগইন"} করুন
+        <button type="button" disabled={!!busy} onClick={() => oauth("facebook")} className="btn-outline h-12 w-full gap-2 px-2 text-[0.8rem] font-semibold sm:text-sm">
+          {busy === "facebook" ? <span className="spinner" aria-hidden /> : <FacebookMark />} <span className="whitespace-nowrap">Facebook দিয়ে {signup ? "নিবন্ধন" : "লগইন"}</span>
         </button>
       </div>
     </div>

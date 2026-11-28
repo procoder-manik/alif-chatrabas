@@ -8,7 +8,7 @@ import { canApproveMembers, getViewer } from "@/lib/data/viewer";
 
 export async function decideLink(id: string, approve: boolean): Promise<ActionResult> {
   const viewer = await getViewer();
-  if (viewer.demo || !canApproveMembers(viewer)) return { error: "শুধু অ্যাডমিন, মেস মনিটর বা মিল ম্যানেজার অনুমোদন দিতে পারেন।" };
+  if (viewer.demo || !canApproveMembers(viewer)) return { error: "শুধু অ্যাডমিন, মেস মনিটর, মিল ম্যানেজার বা অনলাইন ম্যানেজার অনুমোদন দিতে পারেন।" };
   const supabase = (await createClient())!;
   const { error } = await supabase.rpc("decide_member_link", { p_request: id, p_approve: approve });
   if (error) return { error: error.message === "profile already linked" ? "এই প্রোফাইল ইতোমধ্যে অন্য লগইনের সঙ্গে যুক্ত।" : error.message };
@@ -60,4 +60,36 @@ export async function deleteContact(id: string): Promise<ActionResult> {
   revalidatePath("/dashboard/members");
   revalidatePath("/members");
   return { ok: true };
+}
+
+const ACCOUNT_ERRORS: Record<string, string> = {
+  "only admin": "শুধু অ্যাডমিন বা মেস মনিটর পারবেন।",
+  "not yourself": "নিজের অ্যাকাউন্ট এখান থেকে সরানো যায় না।",
+  "admin account": "অ্যাডমিনের অ্যাকাউন্ট শুধু অ্যাডমিন সরাতে পারেন।",
+  "account not found": "অ্যাকাউন্টটি আর নেই।",
+};
+const accountError = (m: string) => Object.entries(ACCOUNT_ERRORS).find(([k]) => m.includes(k))?.[1] ?? m;
+
+/** Free the member profile from this login (the login stays and can request again). */
+export async function unlinkAccount(userId: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("admin_unlink_account", { p_user: userId });
+  if (error) return { error: accountError(error.message) };
+  revalidatePath("/dashboard/members");
+  revalidatePath("/members");
+  return { ok: true, message: "সংযোগ খুলে দেওয়া হয়েছে — নামটি এখন আবার বেছে নেওয়া যাবে" };
+}
+
+/** Delete the login completely (database too). Ledger history of the member stays. */
+export async function deleteAccount(userId: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("admin_delete_account", { p_user: userId });
+  if (error) return { error: accountError(error.message) };
+  revalidatePath("/dashboard/members");
+  revalidatePath("/members");
+  return { ok: true, message: "অ্যাকাউন্ট মুছে ফেলা হয়েছে" };
 }

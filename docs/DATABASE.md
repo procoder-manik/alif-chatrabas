@@ -335,3 +335,22 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 - Profile photos, gallery photos/videos and the logo upload straight from the browser to Cloudinary (cloud `x5dkvr1z`, unsigned preset `alif_upload`, folder `alif`; see `web/src/lib/cloudinary.ts`). The stored path is `cld:<image|video>/<public id>`; `publicUrl()` turns it into an `f_auto,q_auto,c_limit,w_…` delivery URL. Older paths still point at Supabase Storage.
 - `set_my_photo()` and `set_site_logo()` accept `cld:image/…` paths. NID and bill photos stay private in Supabase.
 - When a Cloudinary photo is replaced or removed, `deleteFromCloudinary()` (`web/src/lib/cloudinary-server.ts`) deletes it there too, using the server-only `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` (in `.env.local` and Vercel). Without them the file just stays on Cloudinary.
+
+## 26. Migration 0021 — menu template fills the market lists (`20261129010000_menu_template_auto_market.sql`)
+
+- `menu_template_items(day_no, slot, grocery_item_id, qty, unit, amount)`: `day_no` 0 = every day (salt, chilli, oil …), 1–7 = the weekly plan, 8 = the fixed-meal day (`mess_settings.fixed_meal_day`, default the 14th). Edited on Dashboard → গ্রোসারি ও মেনু. Seeded with a winter menu: lunch meat/fish alternate (4 meat, 3 fish), night the other or egg (egg once a week), 2 vegetables at lunch and 1 at night, potato daily, breakfast chickpeas or lentils.
+- `menu_day_for(date)` picks the template day: the fixed-meal day, or the 7 days rotated by a per-week hash (lunch keeps alternating). `menu_for_date(date)` lists that day's items.
+- `market_day_span(day)` = the dates a market day buys for (its date up to the day before the next market day, at most 4 days). `fill_market_from_menu(day)` writes the summed list into `market_items.planned_qty / planned_amount` while nothing has been bought on that day; `fill_period_markets(period)` does it for every planned market day from today on. The app calls it after making the schedule, adding or editing a market day, and from the "এ মাসের বাজারে প্রয়োগ করুন" button.
+- The market sheet shows a "যা কিনতে হবে" column and the dishes per date; "তালিকা অনুযায়ী বসান" copies the plan into the bought columns; saving keeps planned lines.
+
+## 27. Migration 0022 — join-request e-mails (`20261129020000_join_request_emails.sql`)
+
+- `can_approve_members()` now also allows the online manager.
+- `queue_email(...)` takes an optional button label and path.
+- A new `member_link_requests` row e-mails every approver (`member_approvers()`: admin, monitor, online manager, this month's meal manager). Rejection e-mails the requester; approval sends the welcome e-mail, now worded "আপনার সদস্যপদ অনুমোদিত হয়েছে".
+
+## 28. Migration 0023 — login accounts for the admin (`20261129030000_admin_accounts.sql`)
+
+- `admin_list_accounts()` (admin/monitor): every login with provider, last sign-in, linked member and pending request.
+- `admin_unlink_account(user)` frees the member profile; `admin_delete_account(user)` deletes the login from `auth.users` (members.user_id becomes null, requests cascade; ledger history stays). Never your own account; an admin's login only by an admin. Shown on Dashboard → সদস্য.
+
