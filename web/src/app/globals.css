@@ -50,6 +50,8 @@ html {
 }
 
 body {
+  /* never let a stray wide element push phones into zooming out (clip keeps sticky headers working) */
+  overflow-x: clip;
   background: var(--color-canvas);
   color: var(--color-text);
   font-family: var(--font-sans);
@@ -156,6 +158,9 @@ html {
 
 /* Horizontal scroll areas (wide tables): smooth, contained, with a soft edge hint */
 .scroll-x {
+  /* containing block for absolutely positioned children (e.g. sr-only labels in table cells),
+     otherwise they escape the scroll box and widen the whole page on phones */
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;

@@ -56,8 +56,8 @@ async function HomePageContent() {
               খাতার সব হিসাব এখন এখানে, সবার চোখের সামনে।
             </p>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <Link href="/dashboard" className="btn-primary h-12 px-4 text-base sm:px-6">নিজের হিসাব দেখুন <ArrowRight className="size-4" /></Link>
-              <Link href="/contact" className="btn-outline h-12 px-4 text-base sm:px-6">সিটের খোঁজ নিন</Link>
+              <Link href="/dashboard" className="btn-primary h-12 whitespace-nowrap px-3 text-sm sm:px-6 sm:text-base">নিজের হিসাব দেখুন <ArrowRight className="size-4 shrink-0" /></Link>
+              <Link href="/contact" className="btn-outline h-12 whitespace-nowrap px-3 text-sm sm:px-6 sm:text-base">সিটের খোঁজ নিন</Link>
             </div>
             <dl className="mt-9 grid max-w-lg grid-cols-3 gap-3">
               <MiniStat icon={Users} label="সদস্য" value={`${data.stats.activeMembers} জন`} />
