@@ -1,6 +1,8 @@
 import "server-only";
 import { readSocials, type Socials } from "@/lib/media";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAnonClient } from "@/lib/supabase/anon";
 import { todayBD } from "@/lib/format";
 
 export type HomeStats = {
@@ -39,6 +41,8 @@ export type MemberCard = {
 
 export type HomeData = {
   demo: boolean;
+  /** Bangladesh date the data was read for */
+  today: string;
   stats: HomeStats;
   duties: Duty[];
   market: TodayMarket[];
@@ -68,6 +72,7 @@ function demoHome(): HomeData {
   ).filter((d) => d.date >= addDays(today, -7));
   return {
     demo: true,
+    today,
     stats: { activeMembers: 18, totalRooms: 6, monthMeals: 812.5, todayLunch: 16, todayNight: 17.5, monthMarket: 36_480, mealRate: 44.93 },
     duties,
     market: [{ date: today, status: "planned", amount: null, shoppers: ["Mahir", "Adil"] }],
@@ -90,8 +95,12 @@ function addDays(iso: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Public home data, cached for a minute and shared by every visitor (saves clear it early). */
 export async function getHomeData(): Promise<HomeData> {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
   if (!supabase) return demoHome();
 
   const [stats, duties, market, bill, notices, schedule] = await Promise.all([
@@ -105,6 +114,7 @@ export async function getHomeData(): Promise<HomeData> {
   const s = stats.data;
   return {
     demo: false,
+    today: todayBD(),
     stats: {
       activeMembers: s?.active_members ?? 0,
       totalRooms: s?.total_rooms ?? 0,
@@ -171,7 +181,10 @@ export type BillRecord = {
 
 /** Electricity bills, newest month first (the website's bill page and the home card). */
 export async function getBills(): Promise<BillRecord[]> {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
   if (!supabase) return [];
   const { data } = await supabase.rpc("public_electricity_bills");
   return (data ?? []).map((b) => ({
@@ -184,7 +197,10 @@ export type Leader = { role: string; name: string; photo: string | null; since: 
 
 /** People holding a role today: meal manager, monitor, online and development manager. */
 export async function getLeaders(): Promise<Leader[]> {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
   if (!supabase) return [];
   const { data } = await supabase.rpc("public_manager_history");
   return (data ?? []).filter((h) => h.is_current).map((h) => ({ role: h.role, name: h.full_name, photo: h.photo_path, since: h.starts_on }));
@@ -196,7 +212,10 @@ export type MessContact = {
 };
 
 export async function getMessContacts(): Promise<MessContact[]> {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
   if (!supabase) return [];
   const { data } = await supabase.rpc("public_mess_contacts");
   return (data ?? []).map((c) => ({

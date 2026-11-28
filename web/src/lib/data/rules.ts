@@ -1,5 +1,7 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAnonClient } from "@/lib/supabase/anon";
 
 export type MessRule = { id: string; order: number; textBn: string; textEn: string | null; active: boolean };
 
@@ -36,4 +38,17 @@ export async function getRules({ includeInactive = false } = {}): Promise<{ demo
     demo: false,
     rules: (data ?? []).map((r) => ({ id: r.id, order: r.sort_order, textBn: r.text_bn, textEn: r.text_en, active: r.is_active })),
   };
+}
+
+/** Active rules for the website — cached and shared by all visitors. */
+export async function getPublicRules(): Promise<{ demo: boolean; rules: MessRule[] }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
+  if (!supabase) {
+    return { demo: true, rules: POSTER_RULES.map((textBn, i) => ({ id: `demo-${i + 1}`, order: i + 1, textBn, textEn: null, active: true })) };
+  }
+  const { data } = await supabase.from("mess_rules").select("id, sort_order, text_bn, text_en, is_active").eq("is_active", true).order("sort_order");
+  return { demo: false, rules: (data ?? []).map((r) => ({ id: r.id, order: r.sort_order, textBn: r.text_bn, textEn: r.text_en, active: r.is_active })) };
 }

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { NavGroup, NavIcon } from "@/lib/nav";
 import { signOut } from "@/app/(public)/login/actions";
+import { TabIcon, TabLink } from "@/components/site-header";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard, profile: UserRound, wallet: Wallet, meals: UtensilsCrossed, market: ShoppingBasket, grocery: ClipboardList,
@@ -90,7 +91,8 @@ export function AppShell({
           ডেমো ডেটা দেখানো হচ্ছে — ডাটাবেস যুক্ত নেই, কিছু সংরক্ষণ হবে না।
         </p>
       )}
-      <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">{children}</main>
+      <DashboardTabBar onMenu={() => setOpen(true)} menuOpen={open} />
     </div>
   );
 }
@@ -411,5 +413,36 @@ function ProfileMenu({ user }: { user: ShellUser }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Phone-only bottom bar: the pages members open most, plus the full menu. */
+function DashboardTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+  const path = usePathname();
+  const tabs = [
+    { href: "/dashboard/me", label: "হিসাব", icon: Wallet },
+    { href: "/dashboard/meals", label: "মিল", icon: UtensilsCrossed },
+    { href: "/dashboard/market", label: "বাজার", icon: ShoppingBasket },
+    { href: "/dashboard/profile", label: "প্রোফাইল", icon: UserRound },
+  ];
+  return (
+    <nav
+      aria-label="নিচের মেনু"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_27_61/0.18)] backdrop-blur-xl lg:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {tabs.map((t) => (
+          <li key={t.href}>
+            <TabLink href={t.href} label={t.label} icon={t.icon} active={path.startsWith(t.href)} />
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={onMenu} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium" aria-expanded={menuOpen}>
+            <TabIcon icon={Menu} active={menuOpen} />
+            <span className={menuOpen ? "font-semibold text-brand-600" : "text-muted"}>মেনু</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Gavel, ScrollText } from "lucide-react";
 import { Loading } from "@/components/loading";
 import { DemoBanner } from "@/components/site-header";
-import { getRules } from "@/lib/data/rules";
+import { getPublicRules } from "@/lib/data/rules";
 
 export const metadata: Metadata = { title: "মেসের নিয়মাবলী" };
 
@@ -11,7 +11,7 @@ const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
 async function RulesContent() {
-  const { demo, rules } = await getRules();
+  const { demo, rules } = await getPublicRules();
   return (
     <main>
       {demo && <DemoBanner />}

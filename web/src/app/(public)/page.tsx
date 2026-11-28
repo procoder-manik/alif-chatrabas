@@ -9,7 +9,7 @@ import { Loading } from "@/components/loading";
 import { DemoBanner } from "@/components/site-header";
 import { GALLERY_CATEGORIES, getPublicAlbums } from "@/lib/data/gallery";
 import { getBills, getHomeData, getLeaders, type Duty, type MarketSlot } from "@/lib/data/public";
-import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
+import { dateBn, monthBn, qty, taka } from "@/lib/format";
 import { publicUrl } from "@/lib/media";
 
 const shift = (iso: string, n: number) => {
@@ -20,7 +20,7 @@ const shift = (iso: string, n: number) => {
 
 async function HomePageContent() {
   const [data, bills, leaders, albums] = await Promise.all([getHomeData(), getBills(), getLeaders(), getPublicAlbums()]);
-  const today = todayBD();
+  const today = data.today;
   const todayMarket = data.market.find((m) => m.date === today);
   const weeks = groupDuties(data.duties);
   const nextWeek = weeks.find((w) => w.date >= today);
@@ -54,9 +54,9 @@ async function HomePageContent() {
               {data.stats.activeMembers} জন ছাত্রের মেস। কে কবে মিল খেল, কার বাজার, কোন সপ্তাহে কে টয়লেট পরিষ্কার করবে আর মাস শেষে কে কত পাবে বা দিবে —
               খাতার সব হিসাব এখন এখানে, সবার চোখের সামনে।
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/dashboard" className="btn-primary h-12 px-6 text-base">নিজের হিসাব দেখুন <ArrowRight className="size-4" /></Link>
-              <Link href="/contact" className="btn-outline h-12 px-6 text-base">সিটের খোঁজ নিন</Link>
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <Link href="/dashboard" className="btn-primary h-12 px-4 text-base sm:px-6">নিজের হিসাব দেখুন <ArrowRight className="size-4" /></Link>
+              <Link href="/contact" className="btn-outline h-12 px-4 text-base sm:px-6">সিটের খোঁজ নিন</Link>
             </div>
             <dl className="mt-9 grid max-w-lg grid-cols-3 gap-3">
               <MiniStat icon={Users} label="সদস্য" value={`${data.stats.activeMembers} জন`} />
@@ -309,7 +309,7 @@ function TodayCard(props: {
           <p className="text-sm text-white/80">{dateBn(props.date, true)}</p>
           <h2 id="today" className="display mt-1 text-3xl font-bold">আজকের খাতা</h2>
         </div>
-        <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold ring-1 ring-white/30">লাইভ</span>
+        <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-600 shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)]"><span className="live-dot" aria-hidden /> লাইভ</span>
       </header>
 
       <div className="mt-6 grid grid-cols-2 gap-3">
@@ -317,7 +317,7 @@ function TodayCard(props: {
         <Glass icon={Moon} label="রাত ও সকালের মিল" value={`${qty(props.night)} জন`} />
       </div>
 
-      <dl className="mt-3 divide-y divide-white/15 rounded-2xl bg-white/12 px-4 ring-1 ring-white/20 backdrop-blur-sm">
+      <dl className="mt-3 divide-y divide-white/15 rounded-2xl bg-white/12 px-4 ring-1 ring-white/20">
         <Line label="আজকের বাজার" value={props.shoppers.length ? props.shoppers.join(", ") : "নির্ধারিত হয়নি"} />
         <Line label="বাজার খরচ" value={props.marketDone ? taka(props.marketAmount) : "বাজার চলছে"} />
         <Line label="চলতি মিল রেট" value={props.mealRate == null ? "—" : taka(props.mealRate)} />
@@ -330,7 +330,7 @@ function TodayCard(props: {
 
 function Glass({ icon: Icon, label, value }: { icon: typeof Sun; label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white/15 p-4 ring-1 ring-white/25 backdrop-blur-sm">
+    <div className="rounded-2xl bg-white/15 p-4 ring-1 ring-white/25">
       <p className="flex items-center gap-1.5 text-sm text-white/85"><Icon className="size-4" /> {label}</p>
       <p className="display mt-2 text-3xl font-bold">{value}</p>
     </div>
@@ -340,8 +340,8 @@ function Glass({ icon: Icon, label, value }: { icon: typeof Sun; label: string; 
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <dt className="text-white/80">{label}</dt>
-      <dd className="truncate text-right font-semibold">{value}</dd>
+      <dt className="shrink-0 text-white/80">{label}</dt>
+      <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }

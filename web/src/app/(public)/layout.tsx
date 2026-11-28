@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Logo, SiteFooter, SiteHeader } from "@/components/site-header";
+import { Logo, MobileTabBar, SiteFooter, SiteHeader } from "@/components/site-header";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +16,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </Suspense>
       {children}
       <SiteFooter />
+      <Suspense fallback={null}>
+        <MobileTabBar />
+      </Suspense>
     </>
   );
 }

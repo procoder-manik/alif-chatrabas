@@ -5,13 +5,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Images } from "lucide-react";
 import { GalleryView } from "@/components/gallery-view";
 import { Loading } from "@/components/loading";
-import { GALLERY_CATEGORIES, getAlbum } from "@/lib/data/gallery";
+import { GALLERY_CATEGORIES, getPublicAlbum } from "@/lib/data/gallery";
 
 export const metadata: Metadata = { title: "গ্যালারি" };
 
 async function AlbumContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getAlbum(id);
+  const data = await getPublicAlbum(id);
   if (!data) notFound();
   const { album, media } = data;
 

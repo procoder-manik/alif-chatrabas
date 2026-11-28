@@ -42,7 +42,7 @@ async function MembersPageContent() {
 
         <section aria-labelledby="leaders" className="mt-10">
           <h2 id="leaders" className="display text-2xl font-bold text-ink">দায়িত্বে আছেন</h2>
-          <ul className={`mt-5 grid gap-4 sm:grid-cols-2 ${leadCards.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+          <ul className={`mt-5 grid grid-cols-2 gap-3 sm:gap-4 ${leadCards.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
             {leadCards.map((l) => <LeaderCard key={l.role} label={l.label} tex={l.tex} who={l.who} />)}
           </ul>
         </section>
@@ -68,17 +68,17 @@ async function MembersPageContent() {
 function LeaderCard({ label, tex, who }: { label: string; tex: string; who?: Leader }) {
   const src = publicUrl("avatars", who?.photo);
   return (
-    <li className={`tex ${tex} rounded-[1.75rem] p-5`}>
-      <p className="flex items-center justify-between text-sm font-medium text-white/90">{label} <Crown className="size-4 text-white/80" /></p>
-      <div className="mt-5 flex items-center gap-4">
+    <li className={`tex ${tex} rounded-[1.5rem] p-4 sm:rounded-[1.75rem] sm:p-5`}>
+      <p className="flex items-start justify-between gap-1 text-xs font-medium text-white/90 sm:text-sm">{label} <Crown className="size-4 shrink-0 text-white/80" /></p>
+      <div className="mt-4 flex flex-col items-start gap-2 sm:mt-5 sm:flex-row sm:items-center sm:gap-4">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- Supabase storage URL
-          <img src={src} alt="" className="size-16 rounded-2xl object-cover ring-2 ring-white/50" />
+          <img src={src} alt="" className="size-12 rounded-2xl object-cover ring-2 ring-white/50 sm:size-16" />
         ) : (
-          <span className="display flex size-16 items-center justify-center rounded-2xl bg-white/20 text-2xl font-bold ring-2 ring-white/40">{who?.name.slice(0, 1) ?? "?"}</span>
+          <span className="display flex size-12 items-center justify-center rounded-2xl bg-white/20 text-xl font-bold ring-2 ring-white/40 sm:size-16 sm:text-2xl">{who?.name.slice(0, 1) ?? "?"}</span>
         )}
         <div>
-          <p className="display text-2xl font-bold">{who?.name ?? "ঠিক হয়নি"}</p>
+          <p className="display text-lg font-bold sm:text-2xl">{who?.name ?? "ঠিক হয়নি"}</p>
           {who && <p className="text-xs text-white/80">{dateBn(who.since)} থেকে</p>}
         </div>
       </div>

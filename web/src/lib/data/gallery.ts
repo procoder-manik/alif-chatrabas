@@ -1,5 +1,7 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAnonClient } from "@/lib/supabase/anon";
 
 export const GALLERY_CATEGORIES: Record<string, string> = {
   event: "অনুষ্ঠান",
@@ -26,7 +28,10 @@ export type Media = { id: string; kind: "image" | "video"; path: string; caption
 
 /** Published albums for the website, newest event first. */
 export async function getPublicAlbums(): Promise<Album[]> {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  const supabase = createAnonClient();
   if (!supabase) return [];
   const { data } = await supabase.rpc("public_gallery_albums");
   return (data ?? []).map((a) => ({
@@ -53,9 +58,23 @@ export async function getAllAlbums(): Promise<Album[]> {
   });
 }
 
+/** One published album for the website (cached, visitors' view). */
+export async function getPublicAlbum(id: string): Promise<{ album: Album; media: Media[] } | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public");
+  return loadAlbum(createAnonClient(), id);
+}
+
+/** One album as the signed-in viewer may see it (hidden albums too, for the gallery manager). */
 export async function getAlbum(id: string): Promise<{ album: Album; media: Media[] } | null> {
+  return loadAlbum(await createClient(), id);
+}
+
+type AnyClient = ReturnType<typeof createAnonClient> | Awaited<ReturnType<typeof createClient>>;
+
+async function loadAlbum(supabase: AnyClient, id: string): Promise<{ album: Album; media: Media[] } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const supabase = await createClient();
   if (!supabase) return null;
   const { data: a } = await supabase
     .from("gallery_albums")
