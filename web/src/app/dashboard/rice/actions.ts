@@ -67,7 +67,7 @@ const Person = z.object({
   note: z.string().trim().max(200).optional(),
 });
 
-const Pots = z.object({ member_id: z.uuid(), lunch: z.coerce.number().min(0).max(5), night: z.coerce.number().min(0).max(5) });
+const Pots = z.object({ member_id: z.uuid(), lunch: z.coerce.number().min(0).max(5), night: z.coerce.number().min(0).max(5), period_id: z.uuid().optional(), used: pots(1000) });
 
 /** Pots per meal for one person (rice totals come from the deposits page and the meal sheet). */
 export async function saveRicePots(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -78,6 +78,19 @@ export async function saveRicePots(_prev: ActionResult, form: FormData): Promise
   const supabase = (await createClient())!;
   const { error } = await supabase.rpc("set_rice_pots", { p_member: parsed.data.member_id, p_lunch: parsed.data.lunch, p_night: parsed.data.night });
   if (error) return { error: error.message.includes("not allowed") ? "শুধু অ্যাডমিন, মনিটর বা ম্যানেজার।" : error.message };
+  const d = parsed.data;
+  if (d.period_id) {
+    // this month's rice used, typed by hand (empty = from meals); keep last month's rice and deposits as they are
+    const { data: ov } = await supabase.from("rice_overrides").select("opening_pots, deposit_pots, note").eq("period_id", d.period_id).eq("member_id", d.member_id).maybeSingle();
+    const keep = d.used != null || ov?.opening_pots != null || ov?.deposit_pots != null;
+    const r = keep
+      ? await supabase.from("rice_overrides").upsert({
+          period_id: d.period_id, member_id: d.member_id, opening_pots: ov?.opening_pots ?? null, deposit_pots: ov?.deposit_pots ?? null,
+          used_pots: d.used, note: ov?.note ?? null, updated_by: viewer.memberId, updated_at: new Date().toISOString(),
+        })
+      : await supabase.from("rice_overrides").delete().eq("period_id", d.period_id).eq("member_id", d.member_id);
+    if (r.error) return { error: r.error.code === "42501" ? "এই মাস বন্ধ হয়ে গেছে বা বদলানোর অনুমতি নেই।" : r.error.message };
+  }
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "সংরক্ষিত হয়েছে" };
 }
