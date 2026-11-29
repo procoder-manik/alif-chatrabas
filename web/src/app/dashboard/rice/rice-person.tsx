@@ -23,7 +23,8 @@ export function RicePersonButton({ person }: { person: RicePerson }) {
   const [lunch, setLunch] = useState(String(person.lunch));
   const [night, setNight] = useState(String(person.night));
   const [used, setUsed] = useState(person.used == null ? "" : String(person.used));
-  const estimate = person.lunchDays * (Number(lunch) || 0) + person.nightDays * (Number(night) || 0);
+  const daily = (Number(lunch) || 0) + (Number(night) || 0);
+  const estimate = person.meals * daily;
   const spent = used === "" ? estimate : Number(used) || 0;
   const balance = person.opening + person.deposit - spent;
 
@@ -48,9 +49,9 @@ export function RicePersonButton({ person }: { person: RicePerson }) {
 
           <div className="rounded-xl bg-surface p-3 text-sm">
             <div className="flex justify-between"><span className="text-muted">এ মাসে মোট মিল</span><b>{q(person.meals)}</b></div>
-            <div className="mt-1 flex justify-between"><span className="text-muted">দুপুরে খেয়েছেন / রাতে খেয়েছেন</span><span>{person.lunchDays} দিন / {person.nightDays} দিন</span></div>
+            <div className="mt-1 flex justify-between"><span className="text-muted">প্রতিদিন চাল (দুপুর + রাত ও সকাল)</span><span>{q(daily)} পট</span></div>
             <div className="mt-1 flex justify-between"><span className="text-muted">আনুমানিক চাল খরচ</span><b className="text-navy">{q(estimate)} পট</b></div>
-            <p className="mt-1 text-xs text-muted">{person.lunchDays} × {lunch || 0} + {person.nightDays} × {night || 0}</p>
+            <p className="mt-1 text-xs text-muted">মোট মিল {q(person.meals)} × প্রতিদিন {q(daily)} পট</p>
           </div>
 
           <label className="block text-sm font-medium text-slate">এ মাসে চাল খরচ (পট)
