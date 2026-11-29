@@ -67,42 +67,51 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
   const nextDate = weeks.find((w) => w >= today);
   const lastDate = weeks[weeks.length - 1];
 
-  // Ordinary members: only their own turns (this month and the coming weeks)
+  // My own turns (with earlier months' ones still not done) and my waiting requests
+  const { data: reqs } = supabase && !viewer.demo
+    ? await supabase.from("duty_makeup_requests").select("duty_id").eq("member_id", viewer.memberId).eq("status", "pending")
+    : { data: [] as { duty_id: string }[] };
+  const { data: older } = supabase && !viewer.demo
+    ? await supabase.from("cleaning_duties").select("id, duty_date, status, approved_at, toilets(code)")
+        .eq("member_id", viewer.memberId).lt("duty_date", from).gte("duty_date", addDays(from, -92)).in("status", ["assigned", "missed"])
+    : { data: [] };
+  const myTurns = [
+    ...duties.filter((d) => d.memberId === viewer.memberId),
+    ...(older ?? []).map((o) => ({ id: o.id, date: o.duty_date, status: o.status as string, memberId: viewer.memberId, approved: o.approved_at != null, doneOn: null, toilet: (o.toilets as unknown as { code: string }).code, name: viewer.name })),
+  ]
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .map((d) => ({ id: d.id, date: d.date, toilet: d.toilet, status: d.status, approved: d.approved }));
+  const mine = (
+    <MemberToiletView
+      turns={myTurns}
+      today={today}
+      members={members.filter((x) => x.id !== viewer.memberId)}
+      suggest={weeks.filter((w) => w >= today).slice(0, 4)}
+      pending={(reqs ?? []).map((r) => r.duty_id)}
+    />
+  );
+
+  // Ordinary members: only their own turns
   if (!manager) {
-    const { data: reqs } = supabase && !viewer.demo
-      ? await supabase.from("duty_makeup_requests").select("duty_id").eq("member_id", viewer.memberId).eq("status", "pending")
-      : { data: [] as { duty_id: string }[] };
-    // earlier months' turns that are still not done
-    const { data: older } = supabase && !viewer.demo
-      ? await supabase.from("cleaning_duties").select("id, duty_date, status, approved_at, toilets(code)")
-          .eq("member_id", viewer.memberId).lt("duty_date", from).gte("duty_date", addDays(from, -92)).in("status", ["assigned", "missed"])
-      : { data: [] };
-    for (const o of older ?? []) {
-      if (!duties.some((d) => d.id === o.id)) {
-        duties.push({ id: o.id, date: o.duty_date, status: o.status, memberId: viewer.memberId, approved: o.approved_at != null, doneOn: null, toilet: (o.toilets as unknown as { code: string }).code, name: viewer.name });
-      }
-    }
     return (
       <div className="space-y-6">
         <PageHeader title="টয়লেট পরিষ্কার" subtitle={`${monthBn(month)} ${year} — আমার পালা`}>
           <MonthNav year={year} month={month} basePath="/dashboard/cleaning" />
         </PageHeader>
-        <MemberToiletView
-          turns={duties.filter((d) => d.memberId === viewer.memberId).sort((a, b) => b.date.localeCompare(a.date)).map((d) => ({ id: d.id, date: d.date, toilet: d.toilet, status: d.status, approved: d.approved }))}
-          today={today}
-          members={members.filter((x) => x.id !== viewer.memberId)}
-          suggest={weeks.filter((w) => w >= today).slice(0, 4)}
-          pending={(reqs ?? []).map((r) => r.duty_id)}
-        />
+        {mine}
       </div>
     );
   }
+  // Managers too can miss a turn: their own unfinished ones on top, with the same request button
+  const myOpen = myTurns.some((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
 
   return (
     <div className="space-y-6">
       <PageHeader title="টয়লেট পরিষ্কার" subtitle={`${monthBn(month)} ${year} — প্রতি সপ্তাহে তিনজন, তিনটি টয়লেট`}>
         <MonthNav year={year} month={month} basePath="/dashboard/cleaning" />
       </PageHeader>
+
+      {myOpen && mine}
 
       <StatGrid>
         <Stat label="এ মাসের পালা" value={`${inMonth.length} টি`} icon={Sparkles} tone="strong" />
