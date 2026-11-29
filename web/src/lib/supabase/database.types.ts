@@ -263,6 +263,7 @@ export type Database = {
           done_on: string | null
           duty_date: string
           id: string
+          is_makeup: boolean
           member_id: string
           note: string | null
           replaced_by_id: string | null
@@ -280,6 +281,7 @@ export type Database = {
           done_on?: string | null
           duty_date: string
           id?: string
+          is_makeup?: boolean
           member_id: string
           note?: string | null
           replaced_by_id?: string | null
@@ -297,6 +299,7 @@ export type Database = {
           done_on?: string | null
           duty_date?: string
           id?: string
+          is_makeup?: boolean
           member_id?: string
           note?: string | null
           replaced_by_id?: string | null
@@ -557,7 +560,7 @@ export type Database = {
           missed_on: string
           note: string | null
           replacement_id: string | null
-          requested_date: string
+          requested_date: string | null
           status: string
         }
         Insert: {
@@ -571,7 +574,7 @@ export type Database = {
           missed_on: string
           note?: string | null
           replacement_id?: string | null
-          requested_date: string
+          requested_date?: string | null
           status?: string
         }
         Update: {
@@ -585,7 +588,7 @@ export type Database = {
           missed_on?: string
           note?: string | null
           replacement_id?: string | null
-          requested_date?: string
+          requested_date?: string | null
           status?: string
         }
         Relationships: [
@@ -3097,6 +3100,10 @@ export type Database = {
       }
       fill_market_from_menu: { Args: { p_day: string }; Returns: number }
       fill_period_markets: { Args: { p_period: string }; Returns: number }
+      free_stale_member_email: {
+        Args: { p_email: string; p_keep: string }
+        Returns: undefined
+      }
       generate_cleaning_schedule: {
         Args: { p_first_date: string; p_weeks?: number }
         Returns: number

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarClock, CheckCircle2, ShoppingBasket, Sparkles, TriangleAlert } from "lucide-react";
 import { Badge, Card, Empty, Stat, StatGrid } from "@/components/ui";
 import { dateBn, taka } from "@/lib/format";
+import { MakeupButton } from "./me/makeup";
 
 /* What an ordinary member sees on the market and toilet pages: only their own turns,
    plus how many market days each person has (counts, never amounts). */
@@ -65,7 +66,7 @@ export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[];
 
 export type MyToiletTurn = { id: string; date: string; toilet: string; status: string; approved: boolean };
 
-export function MemberToiletView({ turns, today }: { turns: MyToiletTurn[]; today: string }) {
+export function MemberToiletView({ turns, today, members, suggest, pending }: { turns: MyToiletTurn[]; today: string; members: { id: string; name: string }[]; suggest: string[]; pending: string[] }) {
   const late = turns.filter((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
   const next = turns.find((d) => d.status === "assigned" && d.date >= today);
   return (
@@ -88,10 +89,17 @@ export function MemberToiletView({ turns, today }: { turns: MyToiletTurn[]; toda
                     <span className="block font-semibold text-navy">{dateBn(d.date, true)}</span>
                     <span className="block text-xs text-muted">টয়লেট {d.toilet.slice(2)}</span>
                   </span>
-                  {d.status === "done" ? (d.approved ? <Badge tone="ok">সম্পন্ন</Badge> : <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>)
-                    : behind ? <span className="text-right"><Badge tone="due">{dateBn(d.date)} তারিখে ছিল — এখনো করেননি</Badge></span>
-                    : d.date === today ? <Badge tone="ink">আজ</Badge>
-                    : <Badge tone="muted">সামনে</Badge>}
+                  <span className="flex flex-col items-end gap-1 text-right">
+                    {d.status === "done" ? (d.approved ? <Badge tone="ok">সম্পন্ন</Badge> : <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>)
+                      : behind ? <Badge tone="due">{dateBn(d.date)} তারিখে ছিল — এখনো করেননি</Badge>
+                      : d.date === today ? <Badge tone="ink">আজ</Badge>
+                      : <Badge tone="muted">সামনে</Badge>}
+                    {(d.status === "assigned" || d.status === "missed") && (
+                      pending.includes(d.id)
+                        ? <Badge tone="warn">আবেদন অপেক্ষায়</Badge>
+                        : <MakeupButton kind="cleaning" dutyId={d.id} label={`টয়লেট ${d.toilet.slice(2)}, ${dateBn(d.date, true)}`} today={today} members={members} suggest={suggest.filter((x) => x !== d.date)} upcoming={!behind} />
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -101,7 +109,7 @@ export function MemberToiletView({ turns, today }: { turns: MyToiletTurn[]; toda
         )}
         {late.length > 0 && (
           <p className="border-t border-line px-5 py-3 text-sm">
-            <Link href="/dashboard/me" className="font-semibold text-emerald-600 underline underline-offset-4">আমার হিসাব</Link> থেকে সম্পন্ন জানান বা নতুন তারিখের আবেদন করুন — অনুমোদন পেলে জরিমানা হবে না।
+            ‘আবেদন করুন’ চেপে জানান কে আপনার হয়ে করেছেন বা করবেন আর আপনি কবে করবেন — অনুমোদন পেলে জরিমানা মাফ হবে। সম্পন্ন জানাতে <Link href="/dashboard/me" className="font-semibold text-emerald-600 underline underline-offset-4">আমার হিসাব</Link>।
           </p>
         )}
       </Card>

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck2, Coins, Receipt, Scale, Sparkles, ShoppingBasket, UtensilsCrossed, Wallet, Wheat } from "lucide-react";
@@ -26,20 +26,25 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
   if (!period) return <div className="space-y-6">{header}<Notice>এই মাস এখনো খোলা হয়নি।</Notice></div>;
 
   const supabase = await createClient();
-  const [sheet, duties, toiletRows, myFines, myMakeups, mates] = await Promise.all([
+  const todayIso = todayBD();
+  const [sheet, duties, toiletRows, myFines, myMakeups, mates, nextToilet, nextMarket] = await Promise.all([
     getPeriodSheet(period),
     getMyDuties(viewer.memberId),
     supabase ? supabase.from("toilets").select("id, code").eq("is_active", true).order("code") : Promise.resolve({ data: [] as { id: number; code: string }[] }),
     supabase && !viewer.demo
-      ? supabase.from("fines").select("id, fine_date, amount, reason, voided_at, void_reason").eq("period_id", period.id).eq("member_id", viewer.memberId).order("fine_date")
-      : Promise.resolve({ data: [] as { id: string; fine_date: string; amount: number; reason: string; voided_at: string | null; void_reason: string | null }[] }),
+      ? supabase.from("fines").select("id, fine_date, amount, reason, voided_at, void_reason, rule_code").eq("period_id", period.id).eq("member_id", viewer.memberId).order("fine_date")
+      : Promise.resolve({ data: [] as { id: string; fine_date: string; amount: number; reason: string; voided_at: string | null; void_reason: string | null; rule_code: string | null }[] }),
     supabase && !viewer.demo
       ? supabase.from("duty_makeup_requests").select("duty_id, status, requested_date").eq("member_id", viewer.memberId).order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] as { duty_id: string; status: string; requested_date: string }[] }),
+      : Promise.resolve({ data: [] as { duty_id: string; status: string; requested_date: string | null }[] }),
     supabase ? supabase.from("members").select("id, full_name").eq("member_type", "boarder").eq("status", "active").order("full_name") : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
+    supabase ? supabase.from("cleaning_duties").select("duty_date").gte("duty_date", todayIso).not("status", "in", "(reassigned,cancelled)").order("duty_date").limit(40) : Promise.resolve({ data: [] as { duty_date: string }[] }),
+    supabase ? supabase.from("market_days").select("market_date").gte("market_date", todayIso).is("deleted_at", null).eq("status", "planned").order("market_date").limit(6) : Promise.resolve({ data: [] as { market_date: string }[] }),
   ]);
+  const suggestFor = (kind: "cleaning" | "market") =>
+    kind === "cleaning" ? [...new Set((nextToilet.data ?? []).map((x) => x.duty_date))].slice(0, 4) : (nextMarket.data ?? []).map((x) => x.market_date).slice(0, 4);
   const others = (mates.data ?? []).filter((x) => x.id !== viewer.memberId).map((x) => ({ id: x.id, name: x.full_name }));
-  const makeupBy = new Map<string, { status: string; requested_date: string }>();
+  const makeupBy = new Map<string, { status: string; requested_date: string | null }>();
   for (const x of myMakeups.data ?? []) if (!makeupBy.has(x.duty_id)) makeupBy.set(x.duty_id, x);
   const toilets = (toiletRows.data ?? []).map((t) => ({ id: t.id, label: `টয়লেট ${t.code.slice(2)}` }));
   const today = todayBD();
@@ -71,7 +76,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
       {missed.length > 0 && (
         <Card
           title={`মিস হওয়া দায়িত্ব: টয়লেট ${missed.filter((d) => d.kind === "cleaning").length}টি, বাজার ${missed.filter((d) => d.kind === "market").length}টি`}
-          description="কোনো কারণে করতে না পারলে নতুন তারিখে করার আবেদন করুন — ম্যানেজার অনুমোদন দিলে জরিমানা হবে না"
+          description="কে আপনার হয়ে করেছেন বা করবেন, আর আপনি কবে করবেন — আবেদন করুন; ম্যানেজার অনুমোদন দিলে জরিমানা মাফ হবে"
           flush
         >
           <ul className="divide-y divide-line">
@@ -84,14 +89,14 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-navy">{d.kind === "market" ? "বাজার" : `টয়লেট পরিষ্কার — ${d.detail}`}</span>
-                    <span className="block text-xs text-danger">{dateBn(d.date, true)} — মিস</span>
+                    <span className="block text-xs text-danger">{dateBn(d.date, true)} তারিখে ছিল — এখনো করেননি</span>
                   </span>
                   {req?.status === "pending" ? (
-                    <Badge tone="warn">{dateBn(req.requested_date)} তারিখের আবেদন অপেক্ষায়</Badge>
+                    <Badge tone="warn">আবেদন অপেক্ষায়</Badge>
                   ) : missedKey(d) ? (
                     <span className="flex flex-col items-end gap-1">
                       {req?.status === "rejected" && <span className="text-xs text-danger">আগের আবেদন বাতিল হয়েছে</span>}
-                      <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} />
+                      <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(d.kind)} />
                     </span>
                   ) : null}
                 </li>
@@ -110,7 +115,17 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                   <span className="block font-medium text-navy">{f.reason.replace(/^স্বয়ংক্রিয়: /, "")}</span>
                   <span className="block text-xs text-muted">{dateBn(f.fine_date)}{f.voided_at && ` — উঠিয়ে নেওয়া হয়েছে${f.void_reason ? `: ${f.void_reason}` : ""}`}</span>
                 </span>
-                <span className={`font-bold tabular-nums ${f.voided_at ? "text-muted line-through" : "text-danger"}`}>{taka(Number(f.amount))}</span>
+                <span className="flex flex-col items-end gap-1">
+                  <span className={`font-bold tabular-nums ${f.voided_at ? "text-muted line-through" : "text-danger"}`}>{taka(Number(f.amount))}</span>
+                  {(() => {
+                    if (f.voided_at || (f.rule_code !== "missed_cleaning" && f.rule_code !== "missed_market")) return null;
+                    const kind = f.rule_code === "missed_cleaning" ? "cleaning" : "market";
+                    const d = missed.find((x) => x.kind === kind && missedKey(x));
+                    if (!d) return null;
+                    if (makeupBy.get(missedKey(d))?.status === "pending") return <Badge tone="warn">আবেদন অপেক্ষায়</Badge>;
+                    return <MakeupButton kind={kind} dutyId={missedKey(d)} label={`${kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(kind)} buttonLabel="মাফের আবেদন" />;
+                  })()}
+                </span>
               </li>
             ))}
           </ul>
@@ -171,10 +186,14 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
             </StatGrid>
           </Card>
 
-          <Card title="আমার দায়িত্ব" description={`এ মাসে আপনার বাজার ${duties.filter((d) => d.kind === "market").length} টি, অনুমোদিত ${duties.filter((d) => d.kind === "market" && d.status === "approved").length} টি — কাজ শেষে এখান থেকেই ‘সম্পন্ন’ করুন`} flush>
+          <Card title="আমার দায়িত্ব" description="নতুনগুলো উপরে — কাজ শেষে এখান থেকেই ‘সম্পন্ন’ করুন; না পারলে বদলি দিন" flush>
             {duties.length ? (
               <ul className="divide-y divide-line">
-                {duties.map((d) => (
+                {duties.map((d, i) => (
+                  <Fragment key={`${d.kind}-${d.id ?? d.date}-${i}`}>
+                  {(i === 0 || duties[i - 1].date.slice(0, 7) !== d.date.slice(0, 7)) && (
+                    <li className="bg-canvas px-5 py-1.5 text-xs font-bold text-slate">{monthBn(Number(d.date.slice(5, 7)))} {d.date.slice(0, 4)}</li>
+                  )}
                   <li key={`${d.kind}-${d.id ?? d.date}`} className={`flex items-center gap-3 px-5 py-3 text-sm ${d.date === today && d.status === "assigned" ? "bg-amber/5" : ""}`}>
                     <span className="flex size-9 items-center justify-center rounded-lg bg-navy/5 text-navy">
                       {d.kind === "market" ? <ShoppingBasket className="size-4" /> : <Sparkles className="size-4" />}
@@ -185,11 +204,12 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                     </span>
                     <span className="text-right">
                       <span className="block font-medium text-navy">{dateBn(d.date, true)}</span>
-                      {d.status === "missed" ? <Badge tone="due">মিস</Badge>
-                        : d.status === "approved" ? <Badge tone="ok">অনুমোদিত</Badge>
+                      {d.status === "missed" ? <Badge tone="due">এখনো করেননি</Badge>
+                        : d.status === "approved" ? <Badge tone="ok">সম্পন্ন</Badge>
                         : d.status === "waiting" ? <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>
                         : d.date === today ? <Badge tone="ink">আজ</Badge>
-                        : d.date < today ? <Badge tone="due">বাকি</Badge> : null}
+                        : d.date < today ? <Badge tone="due">এখনো করেননি</Badge>
+                        : <Badge tone="muted">সামনে</Badge>}
                       {d.kind === "market" && d.id && (d.status === "assigned" || d.status === "missed") && d.date <= today && (
                         <MyMarketActions id={d.id} label={dateBn(d.date, true)} />
                       )}
@@ -199,7 +219,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                       {d.status === "assigned" && d.date >= today && missedKey(d) && (
                         makeupBy.get(missedKey(d))?.status === "pending"
                           ? <span className="mt-1 block"><Badge tone="warn">বদলের আবেদন অপেক্ষায়</Badge></span>
-                          : <span className="mt-1 block"><MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} upcoming /></span>
+                          : <span className="mt-1 block"><MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(d.kind).filter((x) => x !== d.date)} upcoming /></span>
                       )}
                       {d.kind === "market" && d.id && d.status === "assigned" && d.date > today && (
                         <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">
@@ -208,6 +228,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                       )}
                     </span>
                   </li>
+                  </Fragment>
                 ))}
               </ul>
             ) : (

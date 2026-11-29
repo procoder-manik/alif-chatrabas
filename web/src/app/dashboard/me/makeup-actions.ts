@@ -9,7 +9,7 @@ import { getViewer, isManager } from "@/lib/data/viewer";
 const Req = z.object({
   kind: z.enum(["cleaning", "market"]),
   duty_id: z.uuid(),
-  date: z.iso.date("নতুন তারিখ দিন"),
+  date: z.preprocess((v) => (v === "" ? undefined : v), z.iso.date().optional()),
   note: z.string().trim().max(200).optional(),
   replacement: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()),
 });
@@ -22,11 +22,12 @@ export async function requestMakeup(_prev: ActionResult, form: FormData): Promis
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   const supabase = (await createClient())!;
-  const { error } = await supabase.rpc("request_duty_makeup", { p_kind: d.kind, p_duty: d.duty_id, p_date: d.date, p_note: d.note ?? "", p_replacement: d.replacement });
+  const { error } = await supabase.rpc("request_duty_makeup", { p_kind: d.kind, p_duty: d.duty_id, p_date: d.date ?? null as unknown as string, p_note: d.note ?? "", p_replacement: d.replacement });
   if (error) {
     const m = error.message;
     return {
-      error: m.includes("date in the past") ? "আজ বা সামনের কোনো তারিখ দিন।"
+      error: m.includes("nothing asked") ? "বদলি কে করবেন, বা আপনি কোন তারিখে করবেন — অন্তত একটি দিন।"
+        : m.includes("date in the past") ? "আজ বা সামনের কোনো তারিখ দিন।"
         : m.includes("duplicate") ? "এই দায়িত্বের জন্য আগেই আবেদন করা আছে — অনুমোদনের অপেক্ষায়।"
         : m.includes("not open") ? "এই দায়িত্বটি আর বদলানো যায় না।"
         : m.includes("same date") ? "আগের তারিখ ছাড়া অন্য একটি তারিখ দিন।"

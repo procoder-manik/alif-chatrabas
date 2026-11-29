@@ -106,29 +106,30 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
     ];
   }
   const monthStart = `${today.slice(0, 7)}-01`;
+  const since = addDaysIso(monthStart, -92); // earlier months: kept while still not done
   const [cleaning, market] = await Promise.all([
     supabase
       .from("cleaning_duties")
       .select("id, duty_date, status, approved_at, toilet_id, toilets(code)")
       .eq("member_id", memberId)
-      .gte("duty_date", monthStart)
+      .gte("duty_date", since)
       .neq("status", "reassigned")
       .neq("status", "cancelled")
-      .order("duty_date")
-      .limit(12),
+      .order("duty_date", { ascending: false })
+      .limit(60),
     supabase
       .from("market_shoppers")
       .select("id, status, market_days!inner(id, market_date, status, deleted_at, market_shoppers(member_id, status, members!market_shoppers_member_id_fkey(full_name)))")
       .eq("member_id", memberId)
       .in("status", ["assigned", "done", "missed"])
-      .gte("market_days.market_date", monthStart)
+      .gte("market_days.market_date", since)
       .is("market_days.deleted_at", null),
   ]);
   type Day = { id: string; market_date: string; status: string; market_shoppers: { member_id: string; status: string; members: { full_name: string } | null }[] };
   const duties: MyDuty[] = [
     ...(cleaning.data ?? [])
-      // past turns only while not finished; finished ones stay visible for a week
-      .filter((c) => c.duty_date >= today || c.status !== "done" || c.approved_at == null || c.duty_date >= addDaysIso(today, -7))
+      // this month: everything; earlier months: only what is still not done
+      .filter((c) => c.duty_date >= monthStart || c.status === "missed" || c.status === "assigned")
       .map((c) => ({
         kind: "cleaning" as const,
         id: c.id as string,
@@ -147,7 +148,9 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
       return { kind: "market" as const, id: day.id, shopperId: m.id as string, date: day.market_date, detail: others.length ? `${others.join(", ")}-এর সঙ্গে` : "", status };
     }),
   ];
-  return duties.sort((a, b) => a.date.localeCompare(b.date));
+  return duties
+    .filter((d) => d.date >= monthStart || d.status === "missed" || d.status === "assigned")
+    .sort((a, b) => b.date.localeCompare(a.date)); // newest first
 }
 
 export type MealRow = {

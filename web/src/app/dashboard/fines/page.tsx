@@ -35,7 +35,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
   let proposals: Proposal[] = [];
   let members: { id: string; name: string }[] = [];
   let meetingFine = 100;
-  let makeups: { id: string; name: string; kind: string; missed: string; wanted: string; note: string | null; replacement: string | null }[] = [];
+  let makeups: { id: string; name: string; kind: string; missed: string; wanted: string | null; note: string | null; replacement: string | null }[] = [];
   let fines: { id: string; date: string; name: string; reason: string; amount: number; rule: string | null; voided: boolean; voidReason: string | null }[] = [];
   if (supabase) {
     const [cand, mem, settings, list] = await Promise.all([
@@ -85,7 +85,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
               <li key={x.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-navy">{x.name} — {x.kind === "cleaning" ? "টয়লেট পরিষ্কার" : "বাজার"}</p>
-                  <p className="text-sm text-slate">{x.missed < today ? "মিস" : "নির্ধারিত"}: {dateBn(x.missed)}{x.replacement && <> (সেদিন করবেন: <b>{x.replacement}</b>)</>} → নিজে করবেন: <b>{dateBn(x.wanted, true)}</b></p>
+                  <p className="text-sm text-slate">{x.missed < today ? "মিস" : "নির্ধারিত"}: {dateBn(x.missed)}{x.replacement && <> — বদলি: <b>{x.replacement}</b></>}{x.wanted && <> — নিজে করবেন: <b>{dateBn(x.wanted, true)}</b></>}</p>
                   {x.note && <p className="text-sm text-muted">“{x.note}”</p>}
                 </div>
                 {isManager(viewer) ? <MakeupDecision id={x.id} /> : <Badge tone="warn">অপেক্ষায়</Badge>}
