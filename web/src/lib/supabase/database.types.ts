@@ -1379,6 +1379,55 @@ export type Database = {
           },
         ]
       }
+      meal_adjustments: {
+        Row: {
+          guest_meals: number
+          member_id: string
+          own_meals: number
+          period_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          guest_meals?: number
+          member_id: string
+          own_meals?: number
+          period_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          guest_meals?: number
+          member_id?: string
+          own_meals?: number
+          period_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_adjustments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_adjustments_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "billing_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_adjustments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meal_entries: {
         Row: {
           lunch: number
@@ -3490,6 +3539,15 @@ export type Database = {
       }
       set_meal_manager: {
         Args: { p_member: string; p_period: string }
+        Returns: undefined
+      }
+      set_meal_totals: {
+        Args: {
+          p_guest_total: number
+          p_member: string
+          p_own_total: number
+          p_period: string
+        }
         Returns: undefined
       }
       set_member_rent: {

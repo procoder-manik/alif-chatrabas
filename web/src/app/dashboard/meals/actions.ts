@@ -23,6 +23,34 @@ const Input = z.object({
 
 export type SaveResult = { ok: boolean; message: string };
 
+const Totals = z.object({
+  period_id: z.uuid(), member_id: z.uuid(),
+  own: z.coerce.number().min(0, "০-এর কম হবে না").max(31, "মাসের দিনের চেয়ে বেশি হবে না"),
+  guest: z.coerce.number().min(0, "০-এর কম হবে না").max(500),
+});
+
+/** Hand fix of a member's month totals (own and guest meals). */
+export async function saveMealTotals(_prev: { ok?: boolean; error?: string; message?: string }, form: FormData) {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const parsed = Totals.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  if ((d.own * 2) % 1 !== 0 || (d.guest * 2) % 1 !== 0) return { error: "½ এর গুণিতক দিন।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("set_meal_totals", { p_period: d.period_id, p_member: d.member_id, p_own_total: d.own, p_guest_total: d.guest });
+  if (error) {
+    return {
+      error: error.code === "42501" ? "এই মাসের মিল বদলানোর অনুমতি আপনার নেই।"
+        : error.message.includes("own out of range") ? "নিজের মিল মাসের দিনের চেয়ে বেশি হতে পারে না।"
+        : error.message,
+    };
+  }
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/");
+  return { ok: true, message: "মোট মিল সংরক্ষিত হয়েছে" };
+}
+
 /**
  * Saves one day: each member's lunch/night (½ meal each) and guests per slot, in one transaction
  * (save_meal_day). RLS decides whether this user may write this month.

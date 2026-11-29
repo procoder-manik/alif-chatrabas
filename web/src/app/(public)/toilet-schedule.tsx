@@ -33,7 +33,7 @@ function Chip({ d, date, today }: { d: DutyCell; date: string; today: string }) 
  * cards (toggle) so the two layouts can be compared.
  */
 export function ToiletSchedule({ weeks, today, nextDate }: { weeks: DutyWeek[]; today: string; nextDate?: string }) {
-  const [view, setView] = useState<"table" | "cards">("table");
+  const [view, setView] = useState<"table" | "cards">("cards");
   const overdue = weeks.flatMap((w) => w.names.filter((d) => state(d, w.date, today) === "due").map((d) => ({ ...d, date: w.date })));
   const toilets = [...new Set(weeks.flatMap((w) => w.names.map((d) => d.toilet)))].sort();
 
@@ -59,7 +59,7 @@ export function ToiletSchedule({ weeks, today, nextDate }: { weeks: DutyWeek[]; 
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-line" /> সামনে</span>
         </p>
         <div role="group" aria-label="দেখার ধরন" className="flex rounded-full border border-white bg-white p-1 shadow-[var(--shadow-soft)]">
-          {([["table", "টেবিল", Table2], ["cards", "কার্ড", LayoutGrid]] as const).map(([k, label, Icon]) => (
+          {([["cards", "কার্ড", LayoutGrid], ["table", "টেবিল", Table2]] as const).map(([k, label, Icon]) => (
             <button
               key={k}
               type="button"

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMealDay } from "@/lib/data/dashboard";
+import { getMealDay, getPeriodSheet } from "@/lib/data/dashboard";
+import { createClient } from "@/lib/supabase/server";
+import { MealTotals, type MealTotal } from "./meal-totals";
 import { getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
 import { dateBn, todayBD } from "@/lib/format";
 import { MealSheet } from "./meal-sheet";
@@ -22,6 +24,23 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
   const [period, day] = await Promise.all([getCurrentPeriod(date), getMealDay(date)]);
   const isAdmin = viewer.roles.includes("admin");
   const editable = Boolean(period) && (isAdmin || (isManager(viewer) && period?.status === "open"));
+
+  // month so far, per member (own and guest apart, hand fixes included)
+  let totals: MealTotal[] = [];
+  let days = 31;
+  if (period) {
+    const supabase = await createClient();
+    const [sheet, adj] = await Promise.all([
+      getPeriodSheet(period),
+      supabase ? supabase.from("meal_adjustments").select("member_id, own_meals, guest_meals").eq("period_id", period.id) : Promise.resolve({ data: [] as { member_id: string; own_meals: number; guest_meals: number }[] }),
+    ]);
+    const adjBy = new Map((adj.data ?? []).map((a) => [a.member_id, a]));
+    days = Math.round((Date.parse(period.endsOn) - Date.parse(period.startsOn)) / 86_400_000) + 1;
+    totals = sheet.members.map((x) => ({
+      memberId: x.id, name: x.name, own: x.ownMeals, guest: x.guestMeals, billable: x.billableMeals,
+      ownAdj: Number(adjBy.get(x.id)?.own_meals ?? 0), guestAdj: Number(adjBy.get(x.id)?.guest_meals ?? 0),
+    }));
+  }
 
   return (
     <main>
@@ -58,6 +77,16 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
       <div className="mt-6 max-w-5xl">
         <MealSheet key={date} date={date} initial={day.rows} editable={editable} />
       </div>
+
+      {period && totals.length > 0 && (
+        <section aria-labelledby="month-meals" className="mt-10 max-w-6xl">
+          <h2 id="month-meals" className="display text-xl font-bold text-navy sm:text-2xl">এ মাসে এখন পর্যন্ত কে কত মিল</h2>
+          <p className="mb-4 mt-1 text-sm text-muted">
+            প্রতিদিনের খাতা থেকে নিজে থেকে গোনা — নিজের মিল ও গেস্ট মিল আলাদা।{editable && " কোনো দিন বাদ পড়লে কার্ডের ✏️ চেপে সঠিক মোট বসান; মাসের হিসাব ও মিল রেট নিজে থেকে বদলাবে।"}
+          </p>
+          <MealTotals rows={totals} periodId={period.id} days={days} editable={editable} />
+        </section>
+      )}
     </main>
   );
 }
