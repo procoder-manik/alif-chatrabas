@@ -26,7 +26,7 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
     // my toilet turns that passed without being done
     supabase
       .from("cleaning_duties")
-      .select("duty_date, toilets(code)")
+      .select("duty_date, toilets!cleaning_duties_toilet_id_fkey(code)")
       .eq("member_id", viewer.memberId)
       .in("status", ["assigned", "missed"])
       .lt("duty_date", today)

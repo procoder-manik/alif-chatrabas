@@ -83,10 +83,37 @@ export function MakeupButton({
 }
 
 export function MakeupDecision({ id }: { id: string }) {
+  const [ask, setAsk] = useState(false);
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const reject = async () => {
+    setBusy(true);
+    const r = await decideMakeup(id, false, note);
+    setBusy(false);
+    if (r.error) setErr(r.error);
+    else setAsk(false);
+  };
   return (
     <span className="flex flex-wrap justify-end gap-1.5">
       <ActionButton run={() => decideMakeup(id, true)} className="btn-primary h-8 px-3 text-xs"><Check className="size-3.5" /> অনুমোদন</ActionButton>
-      <ActionButton run={() => decideMakeup(id, false)} confirm="আবেদনটি বাতিল হবে; দায়িত্ব আগের মতোই থাকবে।" confirmLabel="হ্যাঁ, বাতিল" className="btn-ghost h-8 px-2 text-xs text-danger"><X className="size-3.5" /> বাতিল</ActionButton>
+      <button type="button" onClick={() => setAsk(true)} className="btn-ghost h-8 px-2 text-xs text-danger"><X className="size-3.5" /> বাতিল</button>
+      {ask && (
+        <Modal open onClose={() => setAsk(false)} title="আবেদন বাতিল" description="কেন গ্রহণ করা হলো না লিখুন — সদস্য তাঁর হিসাবে দেখবেন; দায়িত্ব ও জরিমানা আগের মতোই থাকবে।" width="max-w-md">
+          <div className="space-y-4">
+            <label className="block text-sm font-medium text-slate">কারণ
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={300} autoFocus className="field mt-1.5" placeholder="যেমন: বদলি সদস্য রাজি হননি" />
+            </label>
+            {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setAsk(false)} className="btn-outline">ফিরে যান</button>
+              <button type="button" onClick={reject} disabled={busy || note.trim().length < 3} className="btn-primary bg-danger hover:bg-danger/90">
+                {busy ? <><span className="spinner" aria-hidden /> হচ্ছে…</> : "বাতিল নিশ্চিত করুন"}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </span>
   );
 }

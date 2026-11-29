@@ -39,7 +39,7 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
     const [d, mem, t] = await Promise.all([
       supabase
         .from("cleaning_duties")
-        .select("id, duty_date, status, member_id, approved_at, done_on, toilets(code), members!cleaning_duties_member_id_fkey(full_name)")
+        .select("id, duty_date, status, member_id, approved_at, done_on, toilets!cleaning_duties_toilet_id_fkey(code), members!cleaning_duties_member_id_fkey(full_name)")
         .gte("duty_date", from)
         .lte("duty_date", to)
         .not("status", "in", "(reassigned,cancelled)")
@@ -69,10 +69,21 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
 
   // My own turns (with earlier months' ones still not done) and my waiting requests
   const { data: reqs } = supabase && !viewer.demo
-    ? await supabase.from("duty_makeup_requests").select("duty_id").eq("member_id", viewer.memberId).eq("status", "pending")
-    : { data: [] as { duty_id: string }[] };
+    ? await supabase.from("duty_makeup_requests").select("duty_id, status, decision_note").eq("member_id", viewer.memberId).order("created_at", { ascending: false })
+    : { data: [] as { duty_id: string; status: string; decision_note: string | null }[] };
+  const { data: myFines } = supabase && !viewer.demo
+    ? await supabase.from("fines").select("amount, ref_date, fine_date").eq("member_id", viewer.memberId).eq("rule_code", "missed_cleaning").is("voided_at", null)
+    : { data: [] as { amount: number; ref_date: string | null; fine_date: string }[] };
+  const fineByMonth: Record<string, number> = {};
+  for (const f of myFines ?? []) {
+    const k = (f.ref_date ?? f.fine_date).slice(0, 7);
+    fineByMonth[k] = (fineByMonth[k] ?? 0) + Number(f.amount);
+  }
+  const latestReq = new Map<string, { status: string; decision_note: string | null }>();
+  for (const r of reqs ?? []) if (!latestReq.has(r.duty_id)) latestReq.set(r.duty_id, r);
+  const rejected = Object.fromEntries([...latestReq].filter(([, r]) => r.status === "rejected").map(([k, r]) => [k, r.decision_note]));
   const { data: older } = supabase && !viewer.demo
-    ? await supabase.from("cleaning_duties").select("id, duty_date, status, approved_at, toilets(code)")
+    ? await supabase.from("cleaning_duties").select("id, duty_date, status, approved_at, toilets!cleaning_duties_toilet_id_fkey(code)")
         .eq("member_id", viewer.memberId).lt("duty_date", from).gte("duty_date", addDays(from, -92)).in("status", ["assigned", "missed"])
     : { data: [] };
   const myTurns = [
@@ -87,7 +98,9 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
       today={today}
       members={members.filter((x) => x.id !== viewer.memberId)}
       suggest={weeks.filter((w) => w >= today).slice(0, 4)}
-      pending={(reqs ?? []).map((r) => r.duty_id)}
+      pending={[...latestReq].filter(([, r]) => r.status === "pending").map(([k]) => k)}
+      fineByMonth={fineByMonth}
+      rejected={rejected}
     />
   );
 

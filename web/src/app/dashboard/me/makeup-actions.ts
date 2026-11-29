@@ -40,11 +40,11 @@ export async function requestMakeup(_prev: ActionResult, form: FormData): Promis
 }
 
 /** Manager approves or declines a make-up request. */
-export async function decideMakeup(id: string, approve: boolean): Promise<ActionResult> {
+export async function decideMakeup(id: string, approve: boolean, note?: string): Promise<ActionResult> {
   const viewer = await getViewer();
   if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
   const supabase = (await createClient())!;
-  const { error } = await supabase.rpc("decide_duty_makeup", { p_request: id, p_approve: approve });
+  const { error } = await supabase.rpc("decide_duty_makeup_note", { p_request: id, p_approve: approve, p_note: (note ?? "").slice(0, 300) });
   if (error) {
     const m = error.message;
     return {

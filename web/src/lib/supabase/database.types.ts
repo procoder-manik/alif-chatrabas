@@ -553,6 +553,7 @@ export type Database = {
           created_at: string
           decided_at: string | null
           decided_by: string | null
+          decision_note: string | null
           duty_id: string
           id: string
           kind: string
@@ -567,6 +568,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          decision_note?: string | null
           duty_id: string
           id?: string
           kind: string
@@ -581,6 +583,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          decision_note?: string | null
           duty_id?: string
           id?: string
           kind?: string
@@ -3046,6 +3049,10 @@ export type Database = {
       }
       decide_duty_makeup: {
         Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
+      decide_duty_makeup_note: {
+        Args: { p_approve: boolean; p_note?: string; p_request: string }
         Returns: undefined
       }
       decide_member_link: {

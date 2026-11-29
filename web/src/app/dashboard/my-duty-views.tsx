@@ -66,7 +66,7 @@ export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[];
 
 export type MyToiletTurn = { id: string; date: string; toilet: string; status: string; approved: boolean };
 
-export function MemberToiletView({ turns, today, members, suggest, pending }: { turns: MyToiletTurn[]; today: string; members: { id: string; name: string }[]; suggest: string[]; pending: string[] }) {
+export function MemberToiletView({ turns, today, members, suggest, pending, fineByMonth = {}, rejected = {} }: { turns: MyToiletTurn[]; today: string; members: { id: string; name: string }[]; suggest: string[]; pending: string[]; fineByMonth?: Record<string, number>; rejected?: Record<string, string | null> }) {
   const late = turns.filter((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
   const next = turns.find((d) => d.status === "assigned" && d.date >= today);
   return (
@@ -88,6 +88,12 @@ export function MemberToiletView({ turns, today, members, suggest, pending }: { 
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-navy">{dateBn(d.date, true)}</span>
                     <span className="block text-xs text-muted">টয়লেট {d.toilet.slice(2)}</span>
+                    {behind && fineByMonth[d.date.slice(0, 7)] ? (
+                      <span className="mt-0.5 block text-xs font-bold text-danger">জরিমানা হয়েছে: {taka(fineByMonth[d.date.slice(0, 7)])}</span>
+                    ) : null}
+                    {d.id in rejected && !pending.includes(d.id) && (
+                      <span className="mt-1 block rounded-lg bg-danger/5 px-2 py-1 text-xs text-danger">আবেদন গ্রহণ করা হয়নি{rejected[d.id] ? `: ${rejected[d.id]}` : ""}</span>
+                    )}
                   </span>
                   <span className="flex flex-col items-end gap-1 text-right">
                     {d.status === "done" ? (d.approved ? <Badge tone="ok">সম্পন্ন</Badge> : <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>)

@@ -110,7 +110,7 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
   const [cleaning, market] = await Promise.all([
     supabase
       .from("cleaning_duties")
-      .select("id, duty_date, status, approved_at, toilet_id, toilets(code)")
+      .select("id, duty_date, status, approved_at, toilet_id, toilets!cleaning_duties_toilet_id_fkey(code)")
       .eq("member_id", memberId)
       .gte("duty_date", since)
       .neq("status", "reassigned")

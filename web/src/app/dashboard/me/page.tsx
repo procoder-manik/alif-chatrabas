@@ -35,8 +35,8 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
       ? supabase.from("fines").select("id, fine_date, amount, reason, voided_at, void_reason, rule_code").eq("period_id", period.id).eq("member_id", viewer.memberId).order("fine_date")
       : Promise.resolve({ data: [] as { id: string; fine_date: string; amount: number; reason: string; voided_at: string | null; void_reason: string | null; rule_code: string | null }[] }),
     supabase && !viewer.demo
-      ? supabase.from("duty_makeup_requests").select("duty_id, status, requested_date").eq("member_id", viewer.memberId).order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] as { duty_id: string; status: string; requested_date: string | null }[] }),
+      ? supabase.from("duty_makeup_requests").select("duty_id, status, requested_date, decision_note").eq("member_id", viewer.memberId).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { duty_id: string; status: string; requested_date: string | null; decision_note: string | null }[] }),
     supabase ? supabase.from("members").select("id, full_name").eq("member_type", "boarder").eq("status", "active").order("full_name") : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
     supabase ? supabase.from("cleaning_duties").select("duty_date").gte("duty_date", todayIso).not("status", "in", "(reassigned,cancelled)").order("duty_date").limit(40) : Promise.resolve({ data: [] as { duty_date: string }[] }),
     supabase ? supabase.from("market_days").select("market_date").gte("market_date", todayIso).is("deleted_at", null).eq("status", "planned").order("market_date").limit(6) : Promise.resolve({ data: [] as { market_date: string }[] }),
@@ -44,7 +44,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
   const suggestFor = (kind: "cleaning" | "market") =>
     kind === "cleaning" ? [...new Set((nextToilet.data ?? []).map((x) => x.duty_date))].slice(0, 4) : (nextMarket.data ?? []).map((x) => x.market_date).slice(0, 4);
   const others = (mates.data ?? []).filter((x) => x.id !== viewer.memberId).map((x) => ({ id: x.id, name: x.full_name }));
-  const makeupBy = new Map<string, { status: string; requested_date: string | null }>();
+  const makeupBy = new Map<string, { status: string; requested_date: string | null; decision_note: string | null }>();
   for (const x of myMakeups.data ?? []) if (!makeupBy.has(x.duty_id)) makeupBy.set(x.duty_id, x);
   const toilets = (toiletRows.data ?? []).map((t) => ({ id: t.id, label: `টয়লেট ${t.code.slice(2)}` }));
   const today = todayBD();
@@ -95,7 +95,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                     <Badge tone="warn">আবেদন অপেক্ষায়</Badge>
                   ) : missedKey(d) ? (
                     <span className="flex flex-col items-end gap-1">
-                      {req?.status === "rejected" && <span className="text-xs text-danger">আগের আবেদন বাতিল হয়েছে</span>}
+                      {req?.status === "rejected" && <span className="max-w-60 text-right text-xs text-danger">আগের আবেদন গ্রহণ করা হয়নি{req.decision_note ? `: ${req.decision_note}` : ""}</span>}
                       <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(d.kind)} />
                     </span>
                   ) : null}
