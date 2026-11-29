@@ -11,7 +11,7 @@ import { getActiveMembers, getMarketDays, getTrashedDays, MARKET_STATUS } from "
 import { canWrite, getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { createMarketDay, generateSchedule } from "./actions";
-import { ApproveButton, EditDayButton, TrashActions, TrashButton } from "./market-buttons";
+import { ApproveButton, EditDayButton, TrashActions, TrashButton, UnapproveButton } from "./market-buttons";
 
 export const metadata: Metadata = { title: "বাজার" };
 
@@ -218,6 +218,7 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                             </Link>
                           )}
                           {manager && d.status === "done" && <ApproveButton dayId={d.id} />}
+                          {manager && writable && d.status === "approved" && <UnapproveButton dayId={d.id} />}
                           {manager && writable && d.status !== "cancelled" && (
                             <EditDayButton
                               day={{ id: d.id, date: d.date, lunchMeals: d.lunchMeals, nightMeals: d.nightMeals, advance: d.advance, note: d.note, shopperIds: d.shoppers.map((s) => s.memberId), actual: d.actual }}

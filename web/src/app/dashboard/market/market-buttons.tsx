@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { BadgeCheck, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { ActionForm, Submit, type ActionResult } from "@/components/forms";
-import { approveMarketDay, purgeMarketDay, rejectMarketDay, restoreMarketDay, trashMarketDay, updateMarketDay } from "./actions";
+import { approveMarketDay, purgeMarketDay, rejectMarketDay, restoreMarketDay, trashMarketDay, unapproveMarketDay, updateMarketDay } from "./actions";
 
 function useAction() {
   const [pending, start] = useTransition();
@@ -22,6 +22,18 @@ export function ApproveButton({ dayId }: { dayId: string }) {
       </button>
       <button type="button" disabled={pending} onClick={() => run(() => rejectMarketDay(dayId))} className="btn-ghost h-8 px-2 text-xs text-danger" title="বাজারকারীর কাছে ফেরত পাঠান">
         ফেরত
+      </button>
+      {msg && <span role="alert" className="text-xs text-danger">{msg}</span>}
+    </span>
+  );
+}
+
+export function UnapproveButton({ dayId }: { dayId: string }) {
+  const { pending, msg, run } = useAction();
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button type="button" disabled={pending} onClick={() => run(() => unapproveMarketDay(dayId))} className="btn-ghost h-8 px-2 text-xs text-amber-700" title="ঠিক করার জন্য অনুমোদন তুলে নিন">
+        <RotateCcw className="size-3.5" /> {pending ? "তোলা হচ্ছে…" : "অনুমোদন তুলুন"}
       </button>
       {msg && <span role="alert" className="text-xs text-danger">{msg}</span>}
     </span>

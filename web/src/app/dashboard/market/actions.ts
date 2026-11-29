@@ -299,3 +299,15 @@ export async function rejectMarketDay(dayId: string): Promise<ActionResult> {
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "বাজারকারীর কাছে ফেরত পাঠানো হয়েছে" };
 }
+
+/** Manager takes back an approval so the day can be fixed; approve again afterwards. */
+export async function unapproveMarketDay(dayId: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("unapprove_market_day", { p_day: dayId });
+  if (error) return { error: error.message.includes("not approved") ? "এটি অনুমোদিত অবস্থায় নেই।" : "এই মাস বন্ধ বা অনুমতি নেই।" };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/accounts");
+  return { ok: true, message: "অনুমোদন তোলা হয়েছে — ঠিক করে আবার অনুমোদন দিন" };
+}

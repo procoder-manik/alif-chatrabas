@@ -10,7 +10,7 @@ import { Avatar, Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { getGroceryItems, getMarketDay, getMarketMenu, MARKET_STATUS } from "@/lib/data/market";
 import { canWrite, getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
 import { dateBn, qty } from "@/lib/format";
-import { ApproveButton } from "../market-buttons";
+import { ApproveButton, UnapproveButton } from "../market-buttons";
 import { MarketSheet, type SheetRow } from "./market-sheet";
 
 export const metadata: Metadata = { title: "বাজার শিট" };
@@ -59,6 +59,7 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
         <PageHeader title="দৈনিক বাজার তালিকা" subtitle={`আলিফ ছাত্রাবাস, মির্জাপুর, দিনাজপুর — ${dateBn(day.date, true)}`}>
           <Badge tone={MARKET_STATUS[day.status].tone}>{MARKET_STATUS[day.status].label}</Badge>
           {isManager(viewer) && day.status === "done" && <ApproveButton dayId={day.id} />}
+          {isManager(viewer) && canWrite(viewer, period) && day.status === "approved" && <UnapproveButton dayId={day.id} />}
         </PageHeader>
         <PrintActions target="market-sheet" fileName={`bazar-${day.date}`} className="mt-3" />
       </div>
@@ -106,7 +107,12 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {!editable && day.status === "planned" && <Notice>শুধু এই দিনের বাজারকারী বা ম্যানেজার তালিকা লিখতে পারবেন।</Notice>}
-      {day.status === "approved" && <Notice tone="ok">ম্যানেজার {day.approvedBy ?? ""} এই বাজার অনুমোদন করেছেন। আর বদলানো যাবে না।</Notice>}
+      {day.status === "approved" && (
+        <Notice tone="ok">
+          ম্যানেজার {day.approvedBy ?? ""} এই বাজার অনুমোদন করেছেন।{" "}
+          {isManager(viewer) ? "বদলাতে হলে উপরে ‘অনুমোদন তুলুন’ চেপে ঠিক করুন, তারপর আবার অনুমোদন দিন।" : "কিছু ভুল থাকলে ম্যানেজারকে জানান — তিনি অনুমোদন তুলে ঠিক করবেন।"}
+        </Notice>
+      )}
 
       <MarketSheet
         dayId={day.id}

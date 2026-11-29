@@ -39,7 +39,7 @@ export function MarketSheet({
 }) {
   const [rows, setRows] = useState(initial);
   const hasPlan = initial.some((r) => r.plannedQty != null || r.plannedAmount != null);
-  const [onlyBought, setOnlyBought] = useState(!editable || hasPlan);
+  const [onlyBought, setOnlyBought] = useState(false);
   const [result, setResult] = useState<{ ok?: boolean; error?: string; message?: string }>();
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();

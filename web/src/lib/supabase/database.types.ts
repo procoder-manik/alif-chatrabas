@@ -255,6 +255,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          cleaned_toilet_id: number | null
           completed_at: string | null
           completed_by: string | null
           created_at: string
@@ -271,6 +272,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          cleaned_toilet_id?: number | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
@@ -287,6 +289,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          cleaned_toilet_id?: number | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
@@ -306,6 +309,13 @@ export type Database = {
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cleaning_duties_cleaned_toilet_id_fkey"
+            columns: ["cleaned_toilet_id"]
+            isOneToOne: false
+            referencedRelation: "toilets"
             referencedColumns: ["id"]
           },
           {
@@ -3326,6 +3336,7 @@ export type Database = {
       }
       set_site_logo: { Args: { p_path: string }; Returns: undefined }
       trash_market_day: { Args: { p_day: string }; Returns: undefined }
+      unapprove_market_day: { Args: { p_day: string }; Returns: undefined }
       unlinked_members: {
         Args: never
         Returns: {
