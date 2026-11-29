@@ -84,11 +84,11 @@ function Editor({ info, periodId, today, min, max, onClose }: { info: MemberDepo
           footer={<>মোট জমা: <b className="text-navy">৳{fmt(moneyTotal)}</b> <span className="text-muted">({money.filter((r) => n(r.value) > 0).length} বারে)</span></>}
         />
 
-        <div className="rounded-2xl bg-canvas p-4">
+        <div className="rounded-2xl bg-canvas p-3 sm:p-4">
           <p className="text-sm font-bold text-navy">চাল (পট)</p>
           <div className="mt-3">
             <p className="text-xs font-medium text-slate">আগের মাসের চাল</p>
-            <div className="mt-1.5 grid grid-cols-[1fr_7rem] gap-2">
+            <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2 sm:grid-cols-[1fr_7rem]">
               <div className="grid grid-cols-2 rounded-xl bg-white p-1 ring-1 ring-line">
                 {(["extra", "owed"] as const).map((k) => (
                   <button
@@ -101,7 +101,7 @@ function Editor({ info, periodId, today, min, max, onClose }: { info: MemberDepo
                   </button>
                 ))}
               </div>
-              <input type="number" min={0} step="0.5" inputMode="decimal" value={prev} onChange={(e) => setPrev(e.target.value)} placeholder="০" className="field text-right" aria-label="আগের মাসের পট" />
+              <input type="number" min={0} step="0.5" inputMode="decimal" value={prev} onChange={(e) => setPrev(e.target.value)} placeholder="০" className="field min-w-0 text-right" aria-label="আগের মাসের পট" />
             </div>
           </div>
           <div className="mt-4">
@@ -135,18 +135,18 @@ function Section({
 }) {
   const edit = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   return (
-    <div className={bare ? "" : "rounded-2xl bg-canvas p-4"}>
+    <div className={bare ? "" : "rounded-2xl bg-canvas p-3 sm:p-4"}>
       <p className={bare ? "text-xs font-medium text-slate" : "text-sm font-bold text-navy"}>{title}</p>
       <ul className="mt-2 space-y-2">
         {rows.map((r, i) => (
-          <li key={r.key} className="grid grid-cols-[2rem_1fr_7rem_2.25rem] items-center gap-2">
-            <span className="text-center text-xs font-semibold text-muted">{i + 1}.</span>
-            <input type="date" value={r.date} min={min} max={max} onChange={(e) => edit(r.key, { date: e.target.value })} className="field" aria-label={`${title} ${i + 1} তারিখ`} />
-            <label className="relative block">
-              <input type="number" min={0} step={step} inputMode="decimal" value={r.value} onChange={(e) => edit(r.key, { value: e.target.value })} placeholder="০" className="field pr-9 text-right" aria-label={`${title} ${i + 1} পরিমাণ`} />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{unit}</span>
+          <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_5.5rem_2rem] items-center gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_2.25rem] sm:gap-2">
+            <span className="hidden text-center text-xs font-semibold text-muted sm:block">{i + 1}.</span>
+            <input type="date" value={r.date} min={min} max={max} onChange={(e) => edit(r.key, { date: e.target.value })} className="field min-w-0 px-2 text-sm" aria-label={`${title} ${i + 1} তারিখ`} />
+            <label className="relative block min-w-0">
+              <input type="number" min={0} step={step} inputMode="decimal" value={r.value} onChange={(e) => edit(r.key, { value: e.target.value })} placeholder="০" className="field min-w-0 pl-2 pr-7 text-right" aria-label={`${title} ${i + 1} পরিমাণ`} />
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted">{unit}</span>
             </label>
-            <button type="button" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} className="btn-ghost h-9 px-0 text-muted hover:text-danger" aria-label="এই সারি মুছুন">
+            <button type="button" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} className="btn-ghost size-9 justify-self-center px-0 text-muted hover:text-danger" aria-label="এই সারি মুছুন">
               <Trash2 className="size-4" />
             </button>
           </li>
