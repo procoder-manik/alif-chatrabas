@@ -226,6 +226,7 @@ export function SiteFooter({ logo, contact }: { logo?: string | null; contact?: 
             <li><Link href="/login" className="hover:text-white">লগইন</Link></li>
             <li><Link href="/login?mode=signup" className="hover:text-white">নতুন অ্যাকাউন্ট</Link></li>
             <li><Link href="/contact" className="hover:text-white">সিটের জন্য আবেদন</Link></li>
+            <li><Link href="/electricity" className="hover:text-white">বিদ্যুৎ বিল (প্রিপেইড মিটার)</Link></li>
           </ul>
         </div>
         <div>
