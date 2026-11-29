@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ActionForm, Submit, VoidButton } from "@/components/forms";
 import { Loading } from "@/components/loading";
+import { EditDepositButton } from "./edit-deposit";
 import { Badge, Card, Empty, Field, MonthNav, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
 import { DEMO_MEMBERS } from "@/lib/data/dashboard";
 import { canWrite, getViewer, resolveMonth } from "@/lib/data/viewer";
@@ -18,6 +19,7 @@ const METHODS = { cash: "ক্যাশ", bkash: "বিকাশ", nagad: "ন
 type Row = {
   id: string; date: string; member: string; amount: number; rice: number; method: keyof typeof METHODS;
   receiver: string | null; note: string | null; voided: boolean; voidReason: string | null;
+  memberId: string; txnRef: string | null;
 };
 
 async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -32,7 +34,7 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
       supabase.from("members").select("id, full_name").eq("member_type", "boarder").eq("status", "active").order("display_order"),
       supabase
         .from("deposits")
-        .select("id, deposited_on, amount, rice_pots, method, note, voided_at, void_reason, member:members!deposits_member_id_fkey(full_name), receiver:members!deposits_received_by_fkey(full_name)")
+        .select("id, member_id, deposited_on, amount, rice_pots, method, note, txn_ref, voided_at, void_reason, member:members!deposits_member_id_fkey(full_name), receiver:members!deposits_received_by_fkey(full_name)")
         .eq("period_id", period.id)
         .order("deposited_on", { ascending: false })
         .order("created_at", { ascending: false }),
@@ -42,7 +44,7 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
       id: d.id, date: d.deposited_on, amount: Number(d.amount), rice: Number(d.rice_pots), method: d.method,
       member: (d.member as unknown as { full_name: string } | null)?.full_name ?? "",
       receiver: (d.receiver as unknown as { full_name: string } | null)?.full_name ?? null,
-      note: d.note, voided: d.voided_at != null, voidReason: d.void_reason,
+      note: d.note, voided: d.voided_at != null, voidReason: d.void_reason, memberId: d.member_id, txnRef: d.txn_ref,
     }));
   }
 
@@ -132,7 +134,19 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
                       {r.voided ? (
                         <span className="text-xs" title={r.voidReason ?? ""}>বাতিল: {r.voidReason}</span>
                       ) : (
-                        writable && <VoidButton action={voidDeposit} id={r.id} />
+                        writable && (
+                          <span className="inline-flex items-center gap-1">
+                            {period && (
+                              <EditDepositButton
+                                row={{ id: r.id, memberId: r.memberId, date: r.date, amount: r.amount, rice: r.rice, method: r.method, txnRef: r.txnRef, note: r.note }}
+                                members={members}
+                                min={period.startsOn}
+                                max={period.endsOn}
+                              />
+                            )}
+                            <VoidButton action={voidDeposit} id={r.id} />
+                          </span>
+                        )
                       )}
                     </td>
                   </tr>

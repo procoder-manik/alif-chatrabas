@@ -218,9 +218,9 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
                             </Link>
                           )}
                           {manager && d.status === "done" && <ApproveButton dayId={d.id} />}
-                          {manager && writable && d.status !== "approved" && (
+                          {manager && writable && d.status !== "cancelled" && (
                             <EditDayButton
-                              day={{ id: d.id, date: d.date, lunchMeals: d.lunchMeals, nightMeals: d.nightMeals, advance: d.advance, note: d.note, shopperIds: d.shoppers.map((s) => s.memberId) }}
+                              day={{ id: d.id, date: d.date, lunchMeals: d.lunchMeals, nightMeals: d.nightMeals, advance: d.advance, note: d.note, shopperIds: d.shoppers.map((s) => s.memberId), actual: d.actual }}
                               members={members}
                               min={period.startsOn}
                               max={period.endsOn}

@@ -8,7 +8,7 @@ import { getCurrentPeriod, getViewer, isManager } from "@/lib/data/viewer";
 
 const Day = z.object({
   date: z.iso.date(),
-  rows: z.array(z.object({ memberId: z.uuid(), count: z.number().min(0).max(3).multipleOf(0.5) })).min(1),
+  rows: z.array(z.object({ memberId: z.uuid(), count: z.number().min(0).max(6).multipleOf(0.5) })).min(1),
 });
 
 /** One day of the rice register (how many times each member ate rice). */
@@ -17,7 +17,7 @@ export async function saveRiceDay(input: z.input<typeof Day>): Promise<ActionRes
   if (viewer.demo) return { error: "ডেমো মোড: ডাটাবেস যুক্ত হলে সংরক্ষণ হবে।" };
   if (!isManager(viewer)) return { error: "শুধু ম্যানেজার চালের হিসাব লিখতে পারেন।" };
   const parsed = Day.safeParse(input);
-  if (!parsed.success) return { error: "তথ্যে ভুল আছে (০ থেকে ৩)।" };
+  if (!parsed.success) return { error: "তথ্যে ভুল আছে (০ থেকে ৬ পট)।" };
   const period = await getCurrentPeriod(parsed.data.date);
   if (!period) return { error: "এই তারিখের মাস এখনো খোলা হয়নি।" };
   const supabase = (await createClient())!;
@@ -51,6 +51,42 @@ export async function saveRiceCooked(_prev: ActionResult, form: FormData): Promi
     .eq("id", parsed.data.period_id);
   if (error) return { error: error.message };
   if (!count) return { error: "শুধু অ্যাডমিন বা এই মাসের মিল ম্যানেজার এটি বদলাতে পারেন।" };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "সংরক্ষিত হয়েছে" };
+}
+
+const pots = (max: number) => z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().min(0).max(max).nullable());
+const Person = z.object({
+  period_id: z.uuid(),
+  member_id: z.uuid(),
+  lunch: z.coerce.number().min(0).max(5),
+  night: z.coerce.number().min(0).max(5),
+  opening: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().min(-500).max(500).nullable()),
+  deposit: pots(1000),
+  used: pots(1000),
+  note: z.string().trim().max(200).optional(),
+});
+
+/** One person's rice: pots per meal (used from now on) and, if needed, this month's totals typed by hand. */
+export async function saveRicePerson(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const parsed = Person.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "সঠিক সংখ্যা দিন (পট)।" };
+  const d = parsed.data;
+  const supabase = (await createClient())!;
+  const pot = await supabase.rpc("set_rice_pots", { p_member: d.member_id, p_lunch: d.lunch, p_night: d.night });
+  if (pot.error) return { error: pot.error.message.includes("not allowed") ? "শুধু অ্যাডমিন, মনিটর বা ম্যানেজার।" : pot.error.message };
+  if (d.opening == null && d.deposit == null && d.used == null) {
+    const del = await supabase.from("rice_overrides").delete().eq("period_id", d.period_id).eq("member_id", d.member_id);
+    if (del.error) return { error: del.error.message };
+  } else {
+    const up = await supabase.from("rice_overrides").upsert({
+      period_id: d.period_id, member_id: d.member_id, opening_pots: d.opening, deposit_pots: d.deposit, used_pots: d.used,
+      note: d.note || null, updated_by: viewer.memberId, updated_at: new Date().toISOString(),
+    });
+    if (up.error) return { error: up.error.code === "42501" ? "এই মাস বন্ধ হয়ে গেছে বা বদলানোর অনুমতি নেই।" : up.error.message };
+  }
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "সংরক্ষিত হয়েছে" };
 }

@@ -8,6 +8,7 @@ import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 import { addExpense, voidExpense } from "./actions";
 import { PaidButton } from "./paid-button";
 import { BillUpload } from "./bill-upload";
+import { EditExpenseButton } from "./edit-expense";
 import { publicUrl } from "@/lib/media";
 import { PrintActions } from "@/components/print-actions";
 import { PrintSheet } from "@/components/print-sheet";
@@ -17,7 +18,7 @@ export const UTILITY_CODES = ["electricity", "gas", "water", "wifi"];
 
 type Row = {
   id: string; date: string; due: string | null; amount: number; status: "paid" | "unpaid"; paidOn: string | null;
-  description: string | null; category: string; voided: boolean; voidReason: string | null; image: string | null;
+  description: string | null; category: string; voided: boolean; voidReason: string | null; image: string | null; categoryId: number;
 };
 
 export async function ExpensesView({
@@ -42,7 +43,7 @@ export async function ExpensesView({
       supabase.from("expense_categories").select("id, code, name_bn").eq("is_active", true).order("sort_order"),
       supabase
         .from("shared_expenses")
-        .select("id, expense_date, due_date, amount, status, paid_on, description, voided_at, void_reason, bill_image_path, expense_categories(code, name_bn)")
+        .select("id, category_id, expense_date, due_date, amount, status, paid_on, description, voided_at, void_reason, bill_image_path, expense_categories(code, name_bn)")
         .eq("period_id", period.id)
         .order("expense_date", { ascending: false }),
     ]);
@@ -54,7 +55,7 @@ export async function ExpensesView({
       .map((e) => ({
         id: e.id, date: e.expense_date, due: e.due_date, amount: Number(e.amount), status: e.status, paidOn: e.paid_on,
         description: e.description, category: (e.expense_categories as unknown as { name_bn: string }).name_bn,
-        voided: e.voided_at != null, voidReason: e.void_reason, image: e.bill_image_path,
+        voided: e.voided_at != null, voidReason: e.void_reason, image: e.bill_image_path, categoryId: e.category_id,
       }));
   }
   const sheet = await getPeriodSheet(period);
@@ -161,6 +162,12 @@ export async function ExpensesView({
                         {!r.voided && writable && (
                           <div className="flex flex-wrap items-center justify-end gap-2">
                             {utilities && <BillUpload id={r.id} url={publicUrl("bills", r.image)} title={`${r.category} — ${dateBn(r.date)}`} />}
+                            <EditExpenseButton
+                              row={{ id: r.id, date: r.date, categoryId: r.categoryId, description: r.description, amount: r.amount, due: r.due, status: r.status }}
+                              categories={categories}
+                              min={period.startsOn}
+                              max={period.endsOn}
+                            />
                             {r.status === "unpaid" && <PaidButton id={r.id} />}
                             <VoidButton action={voidExpense} id={r.id} />
                           </div>

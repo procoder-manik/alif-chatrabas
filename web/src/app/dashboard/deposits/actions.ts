@@ -62,3 +62,37 @@ export async function voidDeposit(_prev: ActionResult, form: FormData): Promise<
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "বাতিল হয়েছে" };
 }
+
+/** Fix a wrong deposit in place (member, date, amount, rice, method, note). Every change is logged. */
+export async function updateDeposit(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const id = z.uuid().safeParse(form.get("id"));
+  const parsed = Deposit.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "জমা পাওয়া যায়নি।" };
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  if (d.amount <= 0 && d.rice_pots <= 0) return { error: "টাকা বা চাল, অন্তত একটি দিন।" };
+  const supabase = (await createClient())!;
+  const { data: old } = await supabase.from("deposits").select("period_id, voided_at").eq("id", id.data).single();
+  if (!old) return { error: "জমা পাওয়া যায়নি।" };
+  if (old.voided_at) return { error: "বাতিল করা জমা বদলানো যায় না।" };
+  const period = await getCurrentPeriod(d.deposited_on);
+  if (!period || period.id !== old.period_id) return { error: "তারিখ একই মাসের মধ্যে থাকতে হবে।" };
+  const { error, count } = await supabase
+    .from("deposits")
+    .update(
+      {
+        member_id: d.member_id, deposited_on: d.deposited_on, amount: d.amount, rice_pots: d.rice_pots,
+        method: d.method, txn_ref: d.txn_ref || null, note: d.note || null,
+      },
+      { count: "exact" },
+    )
+    .eq("id", id.data)
+    .is("voided_at", null);
+  if (error) return { error: error.code === "42501" ? "এই মাসে জমা বদলানোর অনুমতি আপনার নেই।" : error.message };
+  if (!count) return { error: "এই মাস বন্ধ হয়ে গেছে বা বদলানোর অনুমতি নেই।" };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/accounts");
+  return { ok: true, message: "জমা বদলানো হয়েছে" };
+}

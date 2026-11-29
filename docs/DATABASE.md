@@ -358,3 +358,8 @@ PRD §5-এর প্রতিটি সূত্র এক Query-তে। ধ�
 ## 29. Backups
 
 Daily encrypted backup by GitHub Actions (`.github/workflows/db-backup.yml`, 03:00 Dhaka, kept 90 days): `public` schema (data, functions, policies, grants), `auth.users`/`auth.identities` data, `storage.objects` records and the cron job list, encrypted with `BACKUP_PASSPHRASE`. Needs repo secrets `SUPABASE_DB_URL` (session pooler) and `BACKUP_PASSPHRASE`. Restore steps: `docs/BACKUP.md`.
+
+## 30. Migration 0024 — rice per person (`20261129040000_rice_per_member.sql`)
+
+- `members.rice_lunch_pots` / `rice_night_pots` (default 1 + 1, set with `set_rice_pots()`): rice used per day = the rice register if typed that day (now 0–6 pots), otherwise meals × the person's pots.
+- `rice_overrides(period_id, member_id, opening_pots, deposit_pots, used_pots, note)`: the manager may type a person's month totals; empty = automatic. `compute_period()` uses them. Money totals are unchanged by this migration (checked before/after).

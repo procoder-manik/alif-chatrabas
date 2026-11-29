@@ -112,8 +112,10 @@ export function SiteHeader({ logo }: { logo?: string | null }) {
 export function MobileTabBar() {
   const path = usePathname();
   const signedIn = useSignedIn();
+  // Signed-in members get the expense ledger where visitors see the gallery.
+  const tabs = signedIn ? TABS.map((t) => (t.href === "/gallery" ? { href: "/accounts", bn: "খরচ", icon: Receipt } : t)) : TABS;
   const items: BarItem[] = [
-    ...TABS.map((t) => ({ key: t.href, href: t.href, label: t.bn, icon: t.icon, active: isActive(path, t.href) })),
+    ...tabs.map((t) => ({ key: t.href, href: t.href, label: t.bn, icon: t.icon, active: isActive(path, t.href) })),
     signedIn
       ? { key: "dash", href: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, active: false }
       : { key: "login", href: "/login", label: "লগইন", icon: LogIn, active: path.startsWith("/login") },

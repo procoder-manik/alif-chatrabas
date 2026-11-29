@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, qty, todayBD } from "@/lib/format";
 import { saveRiceCooked } from "./actions";
 import { RiceSheet, type RiceRow } from "./rice-sheet";
+import { RicePersonButton, type RicePerson } from "./rice-person";
 
 export const metadata: Metadata = { title: "চাল" };
 
@@ -44,16 +45,31 @@ async function RiceContent({ searchParams }: { searchParams: Promise<{ date?: st
   const supabase = await createClient();
   let rows: RiceRow[] = [];
   let cooked: number | null = null;
+  const potsBy = new Map<string, { lunch: number; night: number }>();
+  const overBy = new Map<string, { opening: number | null; deposit: number | null; used: number | null; note: string | null }>();
   if (supabase) {
-    const [mem, rice, meals, p] = await Promise.all([
-      supabase.from("members").select("id, full_name").eq("member_type", "boarder").eq("status", "active").order("display_order"),
+    const [mem, rice, meals, p, over] = await Promise.all([
+      supabase.from("members").select("id, full_name, rice_lunch_pots, rice_night_pots").eq("member_type", "boarder").eq("status", "active").order("display_order"),
       supabase.from("rice_entries").select("member_id, count").eq("entry_date", date),
       supabase.from("meal_entries").select("member_id, lunch, night").eq("meal_date", date),
       supabase.from("billing_periods").select("rice_used_pots").eq("id", period.id).single(),
+      supabase.from("rice_overrides").select("member_id, opening_pots, deposit_pots, used_pots, note").eq("period_id", period.id),
     ]);
+    for (const x of mem.data ?? []) potsBy.set(x.id, { lunch: Number(x.rice_lunch_pots), night: Number(x.rice_night_pots) });
+    const n = (v: number | string | null) => (v == null ? null : Number(v));
+    for (const o of over.data ?? []) overBy.set(o.member_id, { opening: n(o.opening_pots), deposit: n(o.deposit_pots), used: n(o.used_pots), note: o.note });
     const riceBy = new Map((rice.data ?? []).map((r) => [r.member_id, Number(r.count)]));
-    const mealBy = new Map((meals.data ?? []).map((r) => [r.member_id, (Number(r.lunch) > 0 ? 1 : 0) + (Number(r.night) > 0 ? 1 : 0)]));
-    rows = (mem.data ?? []).map((x) => ({ memberId: x.id, name: x.full_name, count: riceBy.get(x.id) ?? 0, mealSlots: mealBy.get(x.id) ?? 0 }));
+    const autoBy = new Map(
+      (meals.data ?? []).map((r) => {
+        const pp = potsBy.get(r.member_id) ?? { lunch: 1, night: 1 };
+        return [r.member_id, (Number(r.lunch) > 0 ? pp.lunch : 0) + (Number(r.night) > 0 ? pp.night : 0)];
+      }),
+    );
+    rows = (mem.data ?? []).map((x) => {
+      const auto = autoBy.get(x.id) ?? 0;
+      const typed = riceBy.has(x.id);
+      return { memberId: x.id, name: x.full_name, count: typed ? riceBy.get(x.id)! : auto, auto, typed };
+    });
     cooked = p.data?.rice_used_pots == null ? null : Number(p.data.rice_used_pots);
   }
   const sheet = await getPeriodSheet(period);
@@ -72,28 +88,39 @@ async function RiceContent({ searchParams }: { searchParams: Promise<{ date?: st
         <Stat label="প্রতি বেলায় চাল" value={`${sheet.ricePerCount.toFixed(2)} পট`} hint={cooked == null ? "মোট রান্না দেওয়া নেই, তাই ১ বেলা = ১ পট" : "মোট রান্না ÷ মোট বেলা"} />
       </StatGrid>
 
-      <Card title="আজকের চাল" description="কে কয় বেলা ভাত খেয়েছেন (½ দেওয়া যায়)">
+      <Card title="আজকের চাল" description="কে কত পট খেয়েছেন — মিল অনুযায়ী নিজে থেকে বসে, শুধু বেশি-কম হলে বদলান (½ দেওয়া যায়)">
         <RiceSheet key={date} date={date} initial={rows} editable={writable} />
         {!writable && <p className="mt-3 text-sm text-muted">চালের হিসাব লেখেন ম্যানেজার; আপনি দেখতে পারবেন।</p>}
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card title="সদস্যদের চালের হিসাব" description="জমা দেওয়া হয় ‘জমা’ পাতায় (চাল, পট)" flush>
+        <Card title="সদস্যদের চালের হিসাব" description={writable ? "নামের পাশে ✏️ চেপে প্রতি বেলার পট বা মাসের মোট হিসাব বদলান" : "জমা দেওয়া হয় ‘জমা’ পাতায় (চাল, পট)"} flush>
           <div className="scroll-x">
             <table className="stack data-table min-w-[34rem] text-right tabular-nums">
-              <thead><tr><th className="text-left">সদস্য</th><th className="text-right">আগের</th><th className="text-right">জমা</th><th className="text-right">খরচ</th><th className="text-right">বাকি / জমা আছে</th></tr></thead>
+              <thead><tr><th className="text-left">সদস্য</th><th className="text-right">পট (দুপুর/রাত)</th><th className="text-right">আগের</th><th className="text-right">জমা</th><th className="text-right">খরচ</th><th className="text-right">বাকি / জমা আছে</th>{writable && <th />}</tr></thead>
               <tbody>
-                {sheet.members.map((x) => (
+                {sheet.members.map((x) => {
+                  const pp = potsBy.get(x.id) ?? { lunch: 1, night: 1 };
+                  const ov = overBy.get(x.id);
+                  const person: RicePerson = {
+                    memberId: x.id, name: x.name, lunch: pp.lunch, night: pp.night,
+                    opening: ov?.opening ?? null, deposit: ov?.deposit ?? null, used: ov?.used ?? null, note: ov?.note ?? null,
+                    auto: { opening: x.riceOpening, deposit: x.riceDeposit, used: x.riceUsed },
+                  };
+                  return (
                   <tr key={x.id}>
-                    <th scope="row" className="text-left font-semibold text-navy">{x.name}</th>
+                    <th scope="row" className="text-left font-semibold text-navy">{x.name}{ov && <span className="ml-1 text-xs font-normal text-amber-700" title={ov.note ?? "হাতে বসানো"}>✱</span>}</th>
+                    <td data-label="পট (দুপুর/রাত)" className="text-muted">{qty(pp.lunch)} / {qty(pp.night)}</td>
                     <td data-label="আগের">{qty(x.riceOpening)}</td>
                     <td data-label="জমা" className="text-emerald-600">{qty(x.riceDeposit)}</td>
                     <td data-label="খরচ">{qty(x.riceUsed)}</td>
                     <td data-label="বাকি / জমা আছে" className={`font-bold ${x.riceClosing < 0 ? "text-danger" : "text-emerald-600"}`}>
                       {qty(Math.abs(x.riceClosing))} {x.riceClosing < 0 ? "বাকি" : "জমা আছে"}
                     </td>
+                    {writable && <td className="text-right"><RicePersonButton person={person} periodId={period.id} /></td>}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

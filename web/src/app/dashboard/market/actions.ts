@@ -98,7 +98,7 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
   const lines = parsed.data.lines.filter((l) => (l.amount ?? 0) > 0 || (l.qty ?? 0) > 0 || l.plannedQty != null || l.plannedAmount != null);
   if (lines.some((l) => !l.groceryItemId && !l.name && ((l.amount ?? 0) > 0 || (l.qty ?? 0) > 0))) return { error: "নতুন আইটেমের নাম লিখুন।" };
   const total = Math.round(lines.reduce((s, l) => s + (l.amount ?? 0), 0) * 100) / 100;
-  if (complete && total <= 0) return { error: "সম্পন্ন করার আগে অন্তত একটি আইটেমের দাম লিখুন।" };
+  if (complete && total <= 0) return { error: "সম্পন্ন করার আগে অন্তত একটি আইটেমের দাম লিখুন — অথবা ম্যানেজার বাজারের তালিকা থেকে ✏️ চেপে মোট টাকা বসাতে পারেন।" };
 
   const supabase = (await createClient())!;
   const del = await supabase.from("market_items").delete().eq("market_day_id", dayId);
@@ -119,11 +119,14 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
     if (ins.error) return { error: denied(ins.error.code, ins.error.message) };
   }
 
+  const bought = lines.some((l) => (l.amount ?? 0) > 0);
   if (isManager(viewer)) {
-    const patch: { actual_amount: number; status?: "done"; completed_at?: string } = { actual_amount: total };
+    const patch: { actual_amount?: number; status?: "done"; completed_at?: string } = bought ? { actual_amount: total } : {};
     if (complete) Object.assign(patch, { status: "done", completed_at: new Date().toISOString() });
-    const up = await supabase.from("market_days").update(patch).eq("id", dayId).in("status", ["planned", "done"]);
-    if (up.error) return { error: denied(up.error.code, up.error.message) };
+    if (Object.keys(patch).length) {
+      const up = await supabase.from("market_days").update(patch).eq("id", dayId).in("status", ["planned", "done"]);
+      if (up.error) return { error: denied(up.error.code, up.error.message) };
+    }
   } else if (complete) {
     const rpc = await supabase.rpc("complete_market_day", { p_day: dayId, p_actual: total });
     if (rpc.error) return { error: rpc.error.message };
@@ -179,6 +182,7 @@ const Edit = z.object({
   lunch_meals: num,
   night_meals: num,
   advance_amount: num,
+  actual_amount: num,
   note: z.string().trim().optional(),
 });
 
@@ -193,19 +197,27 @@ export async function updateMarketDay(_prev: ActionResult, form: FormData): Prom
   const d = parsed.data;
 
   const supabase = (await createClient())!;
-  const { data: day } = await supabase.from("market_days").select("period_id, status").eq("id", d.id).single();
+  const { data: day } = await supabase.from("market_days").select("period_id, status, actual_amount").eq("id", d.id).single();
   if (!day) return { error: "বাজার পাওয়া যায়নি।" };
   const period = await getCurrentPeriod(d.market_date);
   if (!period || period.id !== day.period_id) return { error: "তারিখ একই মাসের মধ্যে থাকতে হবে।" };
 
+  // The total can be typed directly (no item list needed); a planned day with a total counts as done.
+  const total = d.actual_amount ?? null;
+  const totalPatch =
+    total != null && total > 0
+      ? { actual_amount: total, ...(day.status === "planned" || day.status === "missed" ? { status: "done" as const, completed_at: new Date().toISOString() } : {}) }
+      : total === 0 || (total == null && form.get("actual_amount") === "" && day.actual_amount != null)
+        ? { actual_amount: null }
+        : {};
   const up = await supabase
     .from("market_days")
     .update({
       market_date: d.market_date, lunch_meals: d.lunch_meals ?? null, night_meals: d.night_meals ?? null,
       advance_amount: d.advance_amount ?? null, note: d.note || null, paid_by: d.advance_amount ? viewer.memberId : null,
+      ...totalPatch,
     })
-    .eq("id", d.id)
-    .neq("status", "approved");
+    .eq("id", d.id);
   if (up.error) return { error: denied(up.error.code, up.error.message) };
 
   // Shoppers: keep the ones still chosen, mark removed ones as reassigned (history stays), add new ones.

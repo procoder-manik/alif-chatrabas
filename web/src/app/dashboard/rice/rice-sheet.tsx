@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { Copy } from "lucide-react";
 import { saveRiceDay } from "./actions";
 
-export type RiceRow = { memberId: string; name: string; count: number; mealSlots: number };
+/** count = saved value or, if nothing typed that day, what the meals give; auto = meals × own pots */
+export type RiceRow = { memberId: string; name: string; count: number; auto: number; typed: boolean };
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -17,7 +18,7 @@ export function RiceSheet({ date, initial, editable }: { date: string; initial: 
   const total = rows.reduce((s, r) => s + r.count, 0);
 
   const set = (id: string, v: number) => {
-    setRows((rs) => rs.map((r) => (r.memberId === id ? { ...r, count: Math.max(0, Math.min(3, v)) } : r)));
+    setRows((rs) => rs.map((r) => (r.memberId === id ? { ...r, count: Math.max(0, Math.min(6, v)) } : r)));
     setMsg(undefined);
   };
 
@@ -25,10 +26,10 @@ export function RiceSheet({ date, initial, editable }: { date: string; initial: 
     <div className="space-y-4">
       {editable && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => { setRows((rs) => rs.map((r) => ({ ...r, count: r.mealSlots }))); setMsg(undefined); }} className="chip">
-            <Copy className="size-4" /> মিল এন্ট্রি থেকে নিন
+          <button type="button" onClick={() => { setRows((rs) => rs.map((r) => ({ ...r, count: r.auto }))); setMsg(undefined); }} className="chip">
+            <Copy className="size-4" /> মিল অনুযায়ী বসান
           </button>
-          <span className="text-xs text-muted">দুপুরে ও রাতে যে যতবার খেয়েছেন, ততবার ভাত ধরা হবে — পরে বদলাতে পারবেন।</span>
+          <span className="text-xs text-muted">কিছু না লিখলেও মিল অনুযায়ী নিজে থেকে গোনা হয় (প্রত্যেকের নিজের পট হিসাবে)। কেউ বেশি-কম খেলে শুধু তারটা বদলান।</span>
         </div>
       )}
 
@@ -37,12 +38,12 @@ export function RiceSheet({ date, initial, editable }: { date: string; initial: 
           <li key={r.memberId} className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${r.count !== saved[i].count ? "border-amber/50 bg-amber/5" : "border-line bg-surface"}`}>
             <span className="min-w-0">
               <span className="block truncate font-semibold text-navy">{r.name}</span>
-              <span className="text-xs text-muted">মিল এন্ট্রিতে {r.mealSlots} বেলা</span>
+              <span className="text-xs text-muted">মিল অনুযায়ী {fmt(r.auto)} পট{r.typed ? " · হাতে লেখা" : ""}</span>
             </span>
             <span className="flex items-center gap-1">
               <button type="button" disabled={!editable || r.count <= 0} onClick={() => set(r.memberId, r.count - 0.5)} className="size-9 rounded-lg border border-line text-lg font-bold text-navy hover:bg-canvas disabled:opacity-30" aria-label={`${r.name} কমান`}>−</button>
               <span className="w-10 text-center text-lg font-bold tabular-nums text-navy" aria-live="polite">{fmt(r.count)}</span>
-              <button type="button" disabled={!editable || r.count >= 3} onClick={() => set(r.memberId, r.count + 0.5)} className="size-9 rounded-lg border border-line text-lg font-bold text-navy hover:bg-canvas disabled:opacity-30" aria-label={`${r.name} বাড়ান`}>+</button>
+              <button type="button" disabled={!editable || r.count >= 6} onClick={() => set(r.memberId, r.count + 0.5)} className="size-9 rounded-lg border border-line text-lg font-bold text-navy hover:bg-canvas disabled:opacity-30" aria-label={`${r.name} বাড়ান`}>+</button>
             </span>
           </li>
         ))}

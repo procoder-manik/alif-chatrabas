@@ -93,3 +93,42 @@ export async function setBillImage(id: string, path: string | null): Promise<Act
   revalidatePath("/");
   return { ok: true };
 }
+
+/** Fix a wrong entry in place (date, head, description, amount, due date, paid or not). Every change is logged. */
+export async function updateExpense(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  if (!isManager(viewer)) return { error: "শুধু ম্যানেজার খরচ বদলাতে পারেন।" };
+  const id = z.uuid().safeParse(form.get("id"));
+  const parsed = Expense.safeParse(Object.fromEntries(form));
+  if (!id.success) return { error: "খরচ পাওয়া যায়নি।" };
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const supabase = (await createClient())!;
+  const { data: old } = await supabase.from("shared_expenses").select("period_id, status, paid_on, voided_at").eq("id", id.data).single();
+  if (!old) return { error: "খরচ পাওয়া যায়নি।" };
+  if (old.voided_at) return { error: "বাতিল করা খরচ বদলানো যায় না।" };
+  const period = await getCurrentPeriod(d.expense_date);
+  if (!period || period.id !== old.period_id) return { error: "তারিখ একই মাসের মধ্যে থাকতে হবে — অন্য মাসে নিতে চাইলে বাতিল করে নতুন লিখুন।" };
+  const { error, count } = await supabase
+    .from("shared_expenses")
+    .update(
+      {
+        category_id: d.category_id,
+        description: d.description || null,
+        expense_date: d.expense_date,
+        amount: d.amount,
+        due_date: d.due_date ?? null,
+        status: d.status,
+        paid_on: d.status === "paid" ? (old.paid_on ?? d.expense_date) : null,
+      },
+      { count: "exact" },
+    )
+    .eq("id", id.data)
+    .is("voided_at", null);
+  if (error) return { error: denied(error.code, error.message) };
+  if (!count) return { error: "এই মাস বন্ধ হয়ে গেছে বা বদলানোর অনুমতি নেই।" };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/accounts");
+  return { ok: true, message: "খরচ বদলানো হয়েছে" };
+}

@@ -1627,6 +1627,8 @@ export type Database = {
           photo_path: string | null
           rent_amount: number | null
           rent_mode: string
+          rice_lunch_pots: number
+          rice_night_pots: number
           show_contact_public: boolean
           socials: Json
           status: Database["public"]["Enums"]["member_status"]
@@ -1653,6 +1655,8 @@ export type Database = {
           photo_path?: string | null
           rent_amount?: number | null
           rent_mode?: string
+          rice_lunch_pots?: number
+          rice_night_pots?: number
           show_contact_public?: boolean
           socials?: Json
           status?: Database["public"]["Enums"]["member_status"]
@@ -1679,6 +1683,8 @@ export type Database = {
           photo_path?: string | null
           rent_amount?: number | null
           rent_mode?: string
+          rice_lunch_pots?: number
+          rice_night_pots?: number
           show_contact_public?: boolean
           socials?: Json
           status?: Database["public"]["Enums"]["member_status"]
@@ -2302,6 +2308,61 @@ export type Database = {
           },
           {
             foreignKeyName: "rice_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rice_overrides: {
+        Row: {
+          deposit_pots: number | null
+          member_id: string
+          note: string | null
+          opening_pots: number | null
+          period_id: string
+          updated_at: string
+          updated_by: string | null
+          used_pots: number | null
+        }
+        Insert: {
+          deposit_pots?: number | null
+          member_id: string
+          note?: string | null
+          opening_pots?: number | null
+          period_id: string
+          updated_at?: string
+          updated_by?: string | null
+          used_pots?: number | null
+        }
+        Update: {
+          deposit_pots?: number | null
+          member_id?: string
+          note?: string | null
+          opening_pots?: number | null
+          period_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          used_pots?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rice_overrides_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rice_overrides_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "billing_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rice_overrides_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "members"
@@ -3224,6 +3285,10 @@ export type Database = {
         Returns: undefined
       }
       set_my_photo: { Args: { p_path: string }; Returns: undefined }
+      set_rice_pots: {
+        Args: { p_lunch: number; p_member: string; p_night: number }
+        Returns: undefined
+      }
       set_site_logo: { Args: { p_path: string }; Returns: undefined }
       trash_market_day: { Args: { p_day: string }; Returns: undefined }
       unlinked_members: {

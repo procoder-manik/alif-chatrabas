@@ -93,7 +93,7 @@ export function AppShell({
         </p>
       )}
       <main className="mx-auto w-full max-w-7xl px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">{children}</main>
-      <DashboardTabBar onMenu={() => setOpen(true)} menuOpen={open} />
+      <DashboardTabBar onMenu={() => setOpen(true)} menuOpen={open} canMeals={nav.some((g) => g.items.some((i) => i.href === "/dashboard/meals"))} />
     </div>
   );
 }
@@ -431,11 +431,13 @@ function ProfileMenu({ user }: { user: ShellUser }) {
 }
 
 /** Phone-only bottom bar: the pages members open most, plus the full menu. */
-function DashboardTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+function DashboardTabBar({ onMenu, menuOpen, canMeals }: { onMenu: () => void; menuOpen: boolean; canMeals: boolean }) {
   const path = usePathname();
   const tabs = [
     { href: "/dashboard/me", label: "হিসাব", icon: Wallet },
-    { href: "/dashboard/meals", label: "মিল", icon: UtensilsCrossed },
+    canMeals
+      ? { href: "/dashboard/meals", label: "মিল", icon: UtensilsCrossed }
+      : { href: "/dashboard/cleaning", label: "টয়লেট", icon: Sparkles },
     { href: "/dashboard/market", label: "বাজার", icon: ShoppingBasket },
     { href: "/dashboard/profile", label: "প্রোফাইল", icon: UserRound },
   ];

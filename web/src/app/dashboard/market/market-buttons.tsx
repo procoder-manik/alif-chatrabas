@@ -65,6 +65,8 @@ export function TrashActions({ id }: { id: string }) {
 export type EditableDay = {
   id: string; date: string; lunchMeals: number | null; nightMeals: number | null; advance: number | null; note: string | null;
   shopperIds: string[];
+  /** total cost of the market (typed directly or from the item list) */
+  actual: number | null;
 };
 
 /** Edit a market day in a centered modal: date, meals, money given, shoppers. */
@@ -75,7 +77,7 @@ export function EditDayButton({ day, members, min, max }: { day: EditableDay; me
       <button type="button" onClick={() => setOpen(true)} className="btn-ghost h-8 px-2 text-muted hover:text-navy" aria-label="বদলান" title="বদলান">
         <Pencil className="size-4" />
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="বাজারের তথ্য বদলান" description="তারিখ, মিল, বাজারের জন্য দেওয়া টাকা ও বাজারকারী" width="max-w-xl">
+      <Modal open={open} onClose={() => setOpen(false)} title="বাজারের তথ্য বদলান" description="তারিখ, মিল, টাকা ও বাজারকারী" width="max-w-xl">
         <ActionForm action={updateMarketDay} keep onSuccess={() => setOpen(false)} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="id" value={day.id} />
           <label className="text-sm font-medium text-slate sm:col-span-2">তারিখ
@@ -87,9 +89,15 @@ export function EditDayButton({ day, members, min, max }: { day: EditableDay; me
           <label className="text-sm font-medium text-slate">রাতের মিল (বেটি সহ)
             <input type="number" name="night_meals" min={0} step="0.5" defaultValue={day.nightMeals ?? ""} className="field mt-1.5" />
           </label>
-          <label className="text-sm font-medium text-slate sm:col-span-2">বাজারের জন্য দেওয়া টাকা (৳)
+          <label className="text-sm font-medium text-slate">বাজারের জন্য দেওয়া টাকা (৳)
             <input type="number" name="advance_amount" min={0} step="1" defaultValue={day.advance ?? ""} className="field mt-1.5" />
           </label>
+          <label className="text-sm font-medium text-slate">মোট বাজার খরচ (৳)
+            <input type="number" name="actual_amount" min={0} step="0.01" defaultValue={day.actual ?? ""} className="field mt-1.5" placeholder="আইটেম ছাড়াই মোট টাকা" />
+          </label>
+          <p className="-mt-2 text-xs text-muted sm:col-span-2">
+            বাজারকারী আইটেমের তালিকা না দিলে এখানে শুধু মোট টাকা লিখলেই চলবে — বাজারটি ‘সম্পন্ন’ হয়ে যাবে। পরে কেউ আইটেম লিখলে মোট টাকা তালিকা থেকে নেওয়া হবে।
+          </p>
           <fieldset className="sm:col-span-2">
             <legend className="text-sm font-medium text-slate">বাজারকারী</legend>
             <div className="mt-2 flex flex-wrap gap-1.5">
