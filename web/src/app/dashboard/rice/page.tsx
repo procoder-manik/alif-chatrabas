@@ -125,7 +125,7 @@ async function RiceContent({ searchParams }: { searchParams: Promise<{ date?: st
                     </th>
                     <td data-label="পট (দুপুর/রাত)" className="text-muted">{qty(pp.lunch)} / {qty(pp.night)}</td>
                     <td data-label="মিল">{qty(mm.meals)}</td>
-                    <td data-label="আনুমানিক" className="text-muted">{qty(mm.meals * (pp.lunch + pp.night))}</td>
+                    <td data-label="আনুমানিক" className="text-muted">{qty(Math.round(mm.meals * (pp.lunch + pp.night) * 2) / 2)}</td>
                     <td data-label="আগের" className={x.riceOpening < 0 ? "font-semibold text-danger" : ""}>{x.riceOpening < 0 ? `−${qty(-x.riceOpening)}` : qty(x.riceOpening)}</td>
                     <td data-label="জমা" className="text-emerald-600">{qty(x.riceDeposit)}</td>
                     <td data-label="খরচ">{qty(x.riceUsed)}{usedBy.has(x.id) && <span className="ml-1 text-xs text-muted">(হাতে)</span>}</td>

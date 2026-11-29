@@ -24,7 +24,7 @@ export function RicePersonButton({ person }: { person: RicePerson }) {
   const [night, setNight] = useState(String(person.night));
   const [used, setUsed] = useState(person.used == null ? "" : String(person.used));
   const daily = (Number(lunch) || 0) + (Number(night) || 0);
-  const estimate = person.meals * daily;
+  const estimate = Math.round(person.meals * daily * 2) / 2; // whole or half pots
   const spent = used === "" ? estimate : Number(used) || 0;
   const balance = person.opening + person.deposit - spent;
 
