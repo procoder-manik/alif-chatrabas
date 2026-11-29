@@ -52,6 +52,20 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
     }
   }
 
+  // Managers: reported duties waiting for approval, and duties nobody updated.
+  if (viewer.roles.some((r) => r === "admin" || r === "monitor" || r === "meal_manager" || r === "online_manager")) {
+    const [{ data: mWait }, { data: cWait }, { data: mLate }, { data: cLate }] = await Promise.all([
+      supabase.from("market_days").select("id, market_date").eq("status", "done").is("deleted_at", null).order("market_date"),
+      supabase.from("cleaning_duties").select("id").eq("status", "done").is("approved_at", null),
+      supabase.from("market_days").select("id").eq("status", "planned").is("deleted_at", null).lt("market_date", today).gte("market_date", sixtyDaysAgo),
+      supabase.from("cleaning_duties").select("id").eq("status", "assigned").lt("duty_date", today).gte("duty_date", sixtyDaysAgo),
+    ]);
+    if (mWait?.length) out.push({ title: `${mWait.length}টি বাজার অনুমোদনের অপেক্ষায়`, detail: "বাজারকারী সম্পন্ন করেছেন — দেখে অনুমোদন দিন বা ফেরত পাঠান", href: mWait.length === 1 ? `/dashboard/market/${mWait[0].id}` : "/dashboard/market" });
+    if (cWait?.length) out.push({ title: `${cWait.length}টি টয়লেট পরিষ্কার অনুমোদনের অপেক্ষায়`, detail: "সদস্যরা সম্পন্ন জানিয়েছেন — দেখে অনুমোদন দিন", href: "/dashboard/cleaning" });
+    if (mLate?.length) out.push({ title: `${mLate.length}টি বাজার এখনো সম্পন্ন হয়নি`, detail: "তারিখ পেরিয়ে গেছে, কিন্তু বাজারকারী বা ম্যানেজার কিছু লেখেননি", href: "/dashboard/market" });
+    if (cLate?.length) out.push({ title: `${cLate.length}টি টয়লেট পরিষ্কার চিহ্নিত হয়নি`, detail: "তারিখ পেরিয়ে গেছে — সম্পন্ন, মিস বা বদলি চিহ্নিত করুন", href: "/dashboard/cleaning" });
+  }
+
   for (const c of cleaning ?? []) {
     out.push({
       title: "টয়লেট পরিষ্কার বাকি",

@@ -121,8 +121,9 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
 
   const bought = lines.some((l) => (l.amount ?? 0) > 0);
   if (isManager(viewer)) {
-    const patch: { actual_amount?: number; status?: "done"; completed_at?: string } = bought ? { actual_amount: total } : {};
-    if (complete) Object.assign(patch, { status: "done", completed_at: new Date().toISOString() });
+    const patch: { actual_amount?: number; status?: "approved"; completed_at?: string; approved_by?: string; approved_at?: string } = bought ? { actual_amount: total } : {};
+    // a manager finishing the day approves it at the same time
+    if (complete) Object.assign(patch, { status: "approved", completed_at: new Date().toISOString(), approved_by: viewer.memberId, approved_at: new Date().toISOString() });
     if (Object.keys(patch).length) {
       const up = await supabase.from("market_days").update(patch).eq("id", dayId).in("status", ["planned", "done"]);
       if (up.error) return { error: denied(up.error.code, up.error.message) };
@@ -132,7 +133,10 @@ export async function saveMarketSheet(input: z.input<typeof Sheet>): Promise<Act
     if (rpc.error) return { error: rpc.error.message };
   }
   revalidatePath("/dashboard", "layout");
-  return { ok: true, message: complete ? "বাজার সম্পন্ন হয়েছে" : "বাজার তালিকা সংরক্ষিত হয়েছে" };
+  return {
+    ok: true,
+    message: complete ? (isManager(viewer) ? "বাজার সম্পন্ন ও অনুমোদিত হয়েছে" : "বাজার সম্পন্ন হয়েছে — ম্যানেজার অনুমোদন দিলে হিসাবে যোগ হবে") : "বাজার তালিকা সংরক্ষিত হয়েছে",
+  };
 }
 
 /** Manager verification (the "ম্যানেজারের স্বাক্ষর" on the paper form). */
@@ -206,7 +210,12 @@ export async function updateMarketDay(_prev: ActionResult, form: FormData): Prom
   const total = d.actual_amount ?? null;
   const totalPatch =
     total != null && total > 0
-      ? { actual_amount: total, ...(day.status === "planned" || day.status === "missed" ? { status: "done" as const, completed_at: new Date().toISOString() } : {}) }
+      ? {
+          actual_amount: total,
+          ...(day.status === "planned" || day.status === "missed" || day.status === "done"
+            ? { status: "approved" as const, completed_at: new Date().toISOString(), approved_by: viewer.memberId, approved_at: new Date().toISOString() }
+            : {}),
+        }
       : total === 0 || (total == null && form.get("actual_amount") === "" && day.actual_amount != null)
         ? { actual_amount: null }
         : {};
@@ -265,4 +274,28 @@ export async function purgeMarketDay(id: string): Promise<ActionResult> {
   if (!count) return { error: "মুছে ফেলা যায়নি।" };
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: "স্থায়ীভাবে মুছে ফেলা হয়েছে" };
+}
+
+/** The shopper finishes the day with just the total (no item list). Waits for a manager's approval. */
+export async function completeMyMarket(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const parsed = z.object({ id: z.uuid(), amount: z.coerce.number().positive("মোট টাকা লিখুন") }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("complete_market_day", { p_day: parsed.data.id, p_actual: parsed.data.amount });
+  if (error) return { error: error.message.includes("not open") ? "এই বাজার আগেই সম্পন্ন হয়েছে বা মাস বন্ধ।" : "শুধু এই দিনের বাজারকারী বা ম্যানেজার পারবেন।" };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: isManager(viewer) ? "সম্পন্ন ও অনুমোদিত" : "সম্পন্ন হয়েছে — ম্যানেজার অনুমোদন দিলে হিসাবে যোগ হবে" };
+}
+
+/** Send a reported market back to the shopper. */
+export async function rejectMarketDay(dayId: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("reject_market_day", { p_day: dayId });
+  if (error) return { error: "ফেরত পাঠানো যায়নি।" };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "বাজারকারীর কাছে ফেরত পাঠানো হয়েছে" };
 }

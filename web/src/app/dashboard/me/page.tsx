@@ -7,8 +7,10 @@ import { Badge, Card, Empty, MonthNav, Notice, PageHeader, Stat, StatGrid } from
 import { balanceStatus } from "@/lib/calc/period";
 import { DEMO_MEMBERS, getMyDuties, getPeriodSheet } from "@/lib/data/dashboard";
 import { getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
-import { dateBn, monthBn, qty, taka } from "@/lib/format";
+import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { MyRent } from "./my-rent";
+import { MyCleaningActions, MyMarketActions } from "./duty-actions";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "আমার হিসাব" };
 
@@ -22,7 +24,15 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
   );
   if (!period) return <div className="space-y-6">{header}<Notice>এই মাস এখনো খোলা হয়নি।</Notice></div>;
 
-  const [sheet, duties] = await Promise.all([getPeriodSheet(period), getMyDuties(viewer.memberId)]);
+  const supabase = await createClient();
+  const [sheet, duties, toiletRows] = await Promise.all([
+    getPeriodSheet(period),
+    getMyDuties(viewer.memberId),
+    supabase ? supabase.from("toilets").select("id, code").eq("is_active", true).order("code") : Promise.resolve({ data: [] as { id: number; code: string }[] }),
+  ]);
+  const toilets = (toiletRows.data ?? []).map((t) => ({ id: t.id, label: `টয়লেট ${t.code.slice(2)}` }));
+  const today = todayBD();
+  const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
   const myId = viewer.demo ? DEMO_MEMBERS.find((d) => d.name === viewer.name)?.id : viewer.memberId;
   const me = sheet.members.find((x) => x.id === myId);
 
@@ -98,11 +108,11 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
             </StatGrid>
           </Card>
 
-          <Card title="আমার দায়িত্ব" description={`এ মাসে আপনার বাজার ${duties.filter((d) => d.kind === "market").length} টি, সম্পন্ন ${duties.filter((d) => d.kind === "market" && d.status === "done").length} টি`} flush>
+          <Card title="আমার দায়িত্ব" description={`এ মাসে আপনার বাজার ${duties.filter((d) => d.kind === "market").length} টি, অনুমোদিত ${duties.filter((d) => d.kind === "market" && d.status === "approved").length} টি — কাজ শেষে এখান থেকেই ‘সম্পন্ন’ করুন`} flush>
             {duties.length ? (
               <ul className="divide-y divide-line">
                 {duties.map((d) => (
-                  <li key={`${d.kind}-${d.date}`} className="flex items-center gap-3 px-5 py-3 text-sm">
+                  <li key={`${d.kind}-${d.id ?? d.date}`} className={`flex items-center gap-3 px-5 py-3 text-sm ${d.date === today && d.status === "assigned" ? "bg-amber/5" : ""}`}>
                     <span className="flex size-9 items-center justify-center rounded-lg bg-navy/5 text-navy">
                       {d.kind === "market" ? <ShoppingBasket className="size-4" /> : <Sparkles className="size-4" />}
                     </span>
@@ -112,10 +122,20 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                     </span>
                     <span className="text-right">
                       <span className="block font-medium text-navy">{dateBn(d.date, true)}</span>
-                      {d.status === "missed" ? <Badge tone="due">মিস</Badge> : d.status === "done" ? <Badge tone="ok">সম্পন্ন</Badge> : null}
-                      {d.kind === "market" && d.id && d.status === "assigned" && (
+                      {d.status === "missed" ? <Badge tone="due">মিস</Badge>
+                        : d.status === "approved" ? <Badge tone="ok">অনুমোদিত</Badge>
+                        : d.status === "waiting" ? <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>
+                        : d.date === today ? <Badge tone="ink">আজ</Badge>
+                        : d.date < today ? <Badge tone="due">বাকি</Badge> : null}
+                      {d.kind === "market" && d.id && (d.status === "assigned" || d.status === "missed") && d.date <= today && (
+                        <MyMarketActions id={d.id} label={dateBn(d.date, true)} />
+                      )}
+                      {d.kind === "cleaning" && d.id && (d.status === "assigned" || d.status === "missed") && d.date <= today && (
+                        <MyCleaningActions id={d.id} label={`${dateBn(d.date, true)}, ${d.detail}`} toiletId={d.toiletId ?? 1} toilets={toilets} today={today} minDate={d.date < weekAgo ? d.date : weekAgo} />
+                      )}
+                      {d.kind === "market" && d.id && d.status === "assigned" && d.date > today && (
                         <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">
-                          বাজার শিট লিখে সম্পন্ন করুন
+                          কী কিনতে হবে দেখুন
                         </Link>
                       )}
                     </span>

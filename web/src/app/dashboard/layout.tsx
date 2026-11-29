@@ -31,16 +31,18 @@ async function DashboardChrome({ children }: { children: React.ReactNode }) {
 async function loadNotifications(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<ShellNotification[]> {
   const [duties, reminders] = await Promise.all([getMyDuties(viewer.memberId), getMyReminders(viewer)]);
   const today = todayBD();
-  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const plus = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const when = (d: string) => (d === today ? "আজ" : d === plus(1) ? "আগামীকাল" : "পরশু");
   return [
-    ...reminders,
+    // today, tomorrow and the day after
     ...duties
-      .filter((d) => d.date >= today && d.date <= soon && d.status === "assigned")
+      .filter((d) => d.date >= today && d.date <= plus(2) && d.status === "assigned")
       .map((d) => ({
-        title: d.kind === "market" ? "আপনার বাজারের দায়িত্ব" : "আপনার টয়লেট পরিষ্কারের দায়িত্ব",
+        title: `${when(d.date)} আপনার ${d.kind === "market" ? "বাজার" : "টয়লেট পরিষ্কার"}`,
         detail: `${dateBn(d.date, true)}${d.detail ? ` — ${d.detail}` : ""}`,
-        href: "/dashboard/me",
+        href: d.kind === "market" && d.id ? `/dashboard/market/${d.id}` : "/dashboard/me",
       })),
+    ...reminders,
   ];
 }
 

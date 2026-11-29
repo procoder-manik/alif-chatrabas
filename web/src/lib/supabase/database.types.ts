@@ -253,10 +253,13 @@ export type Database = {
       }
       cleaning_duties: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           completed_at: string | null
           completed_by: string | null
           created_at: string
           created_by: string | null
+          done_on: string | null
           duty_date: string
           id: string
           member_id: string
@@ -266,10 +269,13 @@ export type Database = {
           toilet_id: number
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
           created_by?: string | null
+          done_on?: string | null
           duty_date: string
           id?: string
           member_id: string
@@ -279,10 +285,13 @@ export type Database = {
           toilet_id: number
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
           created_by?: string | null
+          done_on?: string | null
           duty_date?: string
           id?: string
           member_id?: string
@@ -292,6 +301,13 @@ export type Database = {
           toilet_id?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "cleaning_duties_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cleaning_duties_completed_by_fkey"
             columns: ["completed_by"]
@@ -2837,6 +2853,10 @@ export type Database = {
         }[]
       }
       current_member_id: { Args: never; Returns: string }
+      decide_cleaning: {
+        Args: { p_approve: boolean; p_duty: string }
+        Returns: undefined
+      }
       decide_member_link: {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
@@ -3159,6 +3179,7 @@ export type Database = {
           status: Database["public"]["Enums"]["market_status"]
         }[]
       }
+      queue_duty_reminders: { Args: never; Returns: number }
       queue_email: {
         Args: {
           p_body: string
@@ -3182,6 +3203,10 @@ export type Database = {
           p_year: number
         }
         Returns: string
+      }
+      reject_market_day: {
+        Args: { p_day: string; p_reason?: string }
+        Returns: undefined
       }
       rent_board: {
         Args: never
@@ -3244,6 +3269,10 @@ export type Database = {
       }
       reopen_period: {
         Args: { p_period: string; p_reason: string }
+        Returns: undefined
+      }
+      report_cleaning_done: {
+        Args: { p_done_on?: string; p_duty: string; p_toilet?: number }
         Returns: undefined
       }
       request_member_link: {

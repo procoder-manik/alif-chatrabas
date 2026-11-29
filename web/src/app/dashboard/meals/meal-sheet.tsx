@@ -125,10 +125,12 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
                 <Stepper label="গেস্ট দুপুর" value={r.guestLunch} disabled={!editable} onChange={(v) => update(r.memberId, { guestLunch: v })} name={r.name} />
                 <Stepper label="গেস্ট রাত" value={r.guestNight} disabled={!editable} onChange={(v) => update(r.memberId, { guestNight: v })} name={r.name} />
               </div>
-              <div className="col-span-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber/5 px-2 py-1.5 md:order-last md:col-span-6">
-                <span className="text-sm font-semibold text-amber-800">চাল</span>
-                <RiceStepper label="দুপুর" value={r.riceLunch} usual={r.lunch ? r.potLunch : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceLunch: v })} name={r.name} />
-                <RiceStepper label="রাত ও সকাল" value={r.riceNight} usual={r.night ? r.potNight : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceNight: v })} name={r.name} />
+              <div className="col-span-2 rounded-lg bg-amber/5 p-2 md:order-last md:col-span-6">
+                <p className="mb-1.5 text-sm font-semibold text-amber-800">চাল (পট)</p>
+                <div className="grid grid-cols-2 gap-2 md:max-w-md">
+                  <RiceStepper label="দুপুর" value={r.riceLunch} usual={r.lunch ? r.potLunch : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceLunch: v })} name={r.name} />
+                  <RiceStepper label="রাত ও সকাল" value={r.riceNight} usual={r.night ? r.potNight : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceNight: v })} name={r.name} />
+                </div>
               </div>
             </li>
           );
@@ -217,16 +219,17 @@ function RiceStepper(props: { label: string; value: number; usual: number; disab
   const set = (v: number) => props.onChange(Math.max(0, Math.min(5, Math.round(v * 2) / 2)));
   const off = props.value !== props.usual;
   return (
-    <div className={`flex h-9 items-center gap-1 rounded-lg border px-1 ${off ? "border-amber/60 bg-amber/10" : "border-rule bg-paper"}`}>
-      <span className="pl-1 text-xs text-muted">{props.label}</span>
-      <button type="button" disabled={props.disabled || props.value <= 0} onClick={() => set(props.value - 0.5)} aria-label={`${props.name}: ${props.label} চাল কমান`} className="size-7 rounded-md font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
+    <div className={`flex h-11 items-center justify-between rounded-lg border px-1 ${off ? "border-amber/60 bg-amber/10" : "border-rule bg-paper"}`}>
+      <button type="button" disabled={props.disabled || props.value <= 0} onClick={() => set(props.value - 0.5)} aria-label={`${props.name}: ${props.label} চাল কমান`} className="size-9 rounded-md text-lg font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
         −
       </button>
-      <span className="w-8 text-center font-bold tabular-nums text-ink" aria-live="polite">{potFmt(props.value)}</span>
-      <button type="button" disabled={props.disabled || props.value >= 5} onClick={() => set(props.value + 0.5)} aria-label={`${props.name}: ${props.label} চাল বাড়ান`} className="size-7 rounded-md font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
+      <span className="flex flex-col items-center leading-tight">
+        <span className="text-[0.7rem] text-muted">{props.label}</span>
+        <span className="font-bold tabular-nums text-ink" aria-live="polite">{potFmt(props.value)}</span>
+      </span>
+      <button type="button" disabled={props.disabled || props.value >= 5} onClick={() => set(props.value + 0.5)} aria-label={`${props.name}: ${props.label} চাল বাড়ান`} className="size-9 rounded-md text-lg font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
         +
       </button>
-      <span className="pr-1 text-xs text-muted">পট</span>
     </div>
   );
 }

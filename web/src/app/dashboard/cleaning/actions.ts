@@ -70,3 +70,28 @@ export async function generateCleaning(_prev: ActionResult, form: FormData): Pro
   if (error) return { error: error.message };
   return done(data ? `${data} টি পালা তৈরি হয়েছে` : "নতুন কোনো পালা যোগ হয়নি (ওই দিনগুলোতে আগেই আছে)");
 }
+
+/** The member reports a cleaned toilet (date and toilet number). A manager approves it later. */
+export async function reportCleaned(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const parsed = z
+    .object({ id: z.uuid(), done_on: z.iso.date("তারিখ দিন"), toilet_id: z.coerce.number().int().min(1) })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("report_cleaning_done", {
+    p_duty: parsed.data.id, p_done_on: parsed.data.done_on, p_toilet: parsed.data.toilet_id,
+  });
+  if (error) return { error: error.message.includes("future") ? "ভবিষ্যতের তারিখ দেওয়া যাবে না।" : "শুধু যাঁর দায়িত্ব তিনি বা ম্যানেজার পারবেন।" };
+  return done(isManager(viewer) ? "সম্পন্ন ও অনুমোদিত" : "সম্পন্ন হয়েছে — ম্যানেজার অনুমোদন দেবেন");
+}
+
+export async function decideCleaning(id: string, approve: boolean): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("decide_cleaning", { p_duty: id, p_approve: approve });
+  if (error) return { error: "আগেই সিদ্ধান্ত হয়ে গেছে।" };
+  return done(approve ? "অনুমোদিত" : "ফেরত পাঠানো হয়েছে");
+}

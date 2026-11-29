@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { BadgeCheck, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { ActionForm, Submit, type ActionResult } from "@/components/forms";
-import { approveMarketDay, purgeMarketDay, restoreMarketDay, trashMarketDay, updateMarketDay } from "./actions";
+import { approveMarketDay, purgeMarketDay, rejectMarketDay, restoreMarketDay, trashMarketDay, updateMarketDay } from "./actions";
 
 function useAction() {
   const [pending, start] = useTransition();
@@ -19,6 +19,9 @@ export function ApproveButton({ dayId }: { dayId: string }) {
     <span className="inline-flex items-center gap-2">
       <button type="button" disabled={pending} onClick={() => run(() => approveMarketDay(dayId))} className="btn-accent h-8 px-3 text-xs">
         <BadgeCheck className="size-3.5" /> {pending ? "অনুমোদন হচ্ছে…" : "অনুমোদন"}
+      </button>
+      <button type="button" disabled={pending} onClick={() => run(() => rejectMarketDay(dayId))} className="btn-ghost h-8 px-2 text-xs text-danger" title="বাজারকারীর কাছে ফেরত পাঠান">
+        ফেরত
       </button>
       {msg && <span role="alert" className="text-xs text-danger">{msg}</span>}
     </span>

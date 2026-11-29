@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, Repeat, X } from "lucide-react";
 import { ActionForm, Submit, type ActionResult } from "@/components/forms";
 import { Modal } from "@/components/modal";
-import { markCleaned, markMissed, reassignDuty } from "./actions";
+import { decideCleaning, markCleaned, markMissed, reassignDuty } from "./actions";
 
 export function DutyActions({
   id, name, date, toilet, canDone, canManage, members,
@@ -53,6 +53,24 @@ export function DutyActions({
         </>
       )}
       {msg && <span role="alert" className="w-full text-xs text-danger">{msg}</span>}
+    </span>
+  );
+}
+
+/** Manager: approve a reported turn, or send it back to the member. */
+export function CleaningDecision({ id }: { id: string }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<string>();
+  const go = (ok: boolean) => start(async () => setMsg((await decideCleaning(id, ok)).error));
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <button type="button" disabled={pending} onClick={() => go(true)} className="btn-accent h-7 px-2 text-xs">
+        <Check className="size-3.5" /> অনুমোদন
+      </button>
+      <button type="button" disabled={pending} onClick={() => go(false)} className="btn-ghost h-7 px-2 text-xs text-danger">
+        <X className="size-3.5" /> ফেরত
+      </button>
+      {msg && <span role="alert" className="text-xs text-danger">{msg}</span>}
     </span>
   );
 }

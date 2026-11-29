@@ -8,13 +8,13 @@ import { getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, todayBD } from "@/lib/format";
 import { generateCleaning } from "./actions";
-import { DutyActions } from "./duty-buttons";
+import { CleaningDecision, DutyActions } from "./duty-buttons";
 import { PrintActions } from "@/components/print-actions";
 import { PrintSheet } from "@/components/print-sheet";
 
 export const metadata: Metadata = { title: "টয়লেট পরিষ্কার" };
 
-type Duty = { id: string; date: string; toilet: string; memberId: string; name: string; status: string };
+type Duty = { id: string; date: string; toilet: string; memberId: string; name: string; status: string; approved: boolean; doneOn: string | null };
 
 function addDays(iso: string, n: number) {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -38,7 +38,7 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
     const [d, mem, t] = await Promise.all([
       supabase
         .from("cleaning_duties")
-        .select("id, duty_date, status, member_id, toilets(code), members!cleaning_duties_member_id_fkey(full_name)")
+        .select("id, duty_date, status, member_id, approved_at, done_on, toilets(code), members!cleaning_duties_member_id_fkey(full_name)")
         .gte("duty_date", from)
         .lte("duty_date", to)
         .not("status", "in", "(reassigned,cancelled)")
@@ -47,7 +47,7 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
       supabase.from("toilets").select("code").eq("is_active", true).order("code"),
     ]);
     duties = (d.data ?? []).map((x) => ({
-      id: x.id, date: x.duty_date, status: x.status, memberId: x.member_id,
+      id: x.id, date: x.duty_date, status: x.status, memberId: x.member_id, approved: x.approved_at != null, doneOn: x.done_on,
       toilet: (x.toilets as unknown as { code: string }).code,
       name: (x.members as unknown as { full_name: string }).full_name,
     }));
@@ -106,7 +106,12 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
                             <span className={`font-semibold ${mine ? "text-emerald-600" : "text-navy"}`}>
                               {d.name} {mine && <span className="text-xs font-normal">(আপনি)</span>}
                             </span>
-                            {d.status === "done" ? <Badge tone="ok">সম্পন্ন</Badge> : d.status === "missed" ? <Badge tone="due">মিস</Badge> : late ? <Badge tone="warn">চিহ্নিত হয়নি</Badge> : null}
+                            {d.status === "done" && !d.approved ? (
+                              <>
+                                <Badge tone="warn">অনুমোদনের অপেক্ষায়{d.doneOn && d.doneOn !== d.date ? ` · ${dateBn(d.doneOn)}` : ""}</Badge>
+                                {manager && <CleaningDecision id={d.id} />}
+                              </>
+                            ) : d.status === "done" ? <Badge tone="ok">সম্পন্ন</Badge> : d.status === "missed" ? <Badge tone="due">মিস</Badge> : late ? <Badge tone="warn">চিহ্নিত হয়নি</Badge> : null}
                             {(d.status === "assigned" || d.status === "missed") && (mine || manager) && (
                               <DutyActions
                                 id={d.id} name={d.name} date={dateBn(d.date)} toilet={`টয়লেট ${t.slice(2)}`}

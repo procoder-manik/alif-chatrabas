@@ -75,14 +75,22 @@ export async function getPeriodSheet(period: Period): Promise<PeriodResult> {
   };
 }
 
+function addDaysIso(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export type MyDuty = {
   kind: "cleaning" | "market";
   date: string;
   detail: string;
-  /** assigned | done | missed (for market: the day's progress) */
+  /** assigned | waiting (reported, not yet approved) | approved | missed */
   status: string;
-  /** market day id, to open its sheet */
+  /** market day id or cleaning duty id */
   id?: string;
+  /** toilet id (cleaning) */
+  toiletId?: number;
 };
 
 /** Upcoming toilet duties, and every market day of this month for the member (done ones included). */
@@ -99,13 +107,13 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
   const [cleaning, market] = await Promise.all([
     supabase
       .from("cleaning_duties")
-      .select("duty_date, status, toilets(code)")
+      .select("id, duty_date, status, approved_at, toilet_id, toilets(code)")
       .eq("member_id", memberId)
-      .gte("duty_date", today)
+      .gte("duty_date", monthStart)
       .neq("status", "reassigned")
       .neq("status", "cancelled")
       .order("duty_date")
-      .limit(5),
+      .limit(12),
     supabase
       .from("market_shoppers")
       .select("status, market_days!inner(id, market_date, status, deleted_at, market_shoppers(member_id, status, members!market_shoppers_member_id_fkey(full_name)))")
@@ -116,19 +124,24 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
   ]);
   type Day = { id: string; market_date: string; status: string; market_shoppers: { member_id: string; status: string; members: { full_name: string } | null }[] };
   const duties: MyDuty[] = [
-    ...(cleaning.data ?? []).map((c) => ({
-      kind: "cleaning" as const,
-      date: c.duty_date as string,
-      detail: `টয়লেট ${String((c.toilets as unknown as { code: string } | null)?.code ?? "").slice(2)}`,
-      status: c.status as string,
-    })),
+    ...(cleaning.data ?? [])
+      // past turns only while not finished; finished ones stay visible for a week
+      .filter((c) => c.duty_date >= today || c.status !== "done" || c.approved_at == null || c.duty_date >= addDaysIso(today, -7))
+      .map((c) => ({
+        kind: "cleaning" as const,
+        id: c.id as string,
+        toiletId: c.toilet_id as number,
+        date: c.duty_date as string,
+        detail: `টয়লেট ${String((c.toilets as unknown as { code: string } | null)?.code ?? "").slice(2)}`,
+        status: c.status === "done" ? (c.approved_at ? "approved" : "waiting") : (c.status as string),
+      })),
     ...(market.data ?? []).map((m) => {
       const day = m.market_days as unknown as Day;
       const others = day.market_shoppers
         .filter((s) => s.member_id !== memberId && ["assigned", "done"].includes(s.status))
         .map((s) => s.members?.full_name)
         .filter(Boolean);
-      const status = day.status === "done" || day.status === "approved" ? "done" : m.status === "missed" ? "missed" : "assigned";
+      const status = day.status === "approved" ? "approved" : day.status === "done" ? "waiting" : m.status === "missed" ? "missed" : "assigned";
       return { kind: "market" as const, id: day.id, date: day.market_date, detail: others.length ? `${others.join(", ")}-এর সঙ্গে` : "", status };
     }),
   ];

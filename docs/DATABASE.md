@@ -367,3 +367,9 @@ Daily encrypted backup by GitHub Actions (`.github/workflows/db-backup.yml`, 03:
 ## 31. Migration 0025 — rice split by meal (`20261129050000_rice_lunch_night.sql`)
 
 `rice_entries.lunch_pots` / `night_pots`: the meal page shows a rice row under each person (filled from their usual pots when a meal is ticked) and stores a day only when it differs from meals × pots; `count` stays the day total.
+
+## 32. Migration 0026 — members report duties, managers approve, reminders (`20261129060000_duty_approval_reminders.sql`)
+
+- Market: `compute_period()` counts only `approved` days. A shopper finishing (`complete_market_day`) leaves it `done` (waiting); a manager finishing approves at once. `reject_market_day()` sends it back. Existing `done` days were approved so no balance changed.
+- Toilet: `report_cleaning_done(duty, date, toilet)` (the toilet actually cleaned goes to `cleaned_toilet_id`); `decide_cleaning(duty, approve)`; staff reports are approved at once.
+- `queue_duty_reminders()` (cron `alif-duty-reminders`, 19:00 Dhaka) e-mails tomorrow's shoppers and cleaners. The bell shows today/tomorrow/day-after duties and, for managers, waiting approvals and overdue duties; new bell items play a short sound and vibrate.

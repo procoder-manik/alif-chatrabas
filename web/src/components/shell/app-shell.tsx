@@ -347,7 +347,50 @@ function Notifications({ items }: { items: Promise<ShellNotification[]> }) {
 }
 
 function ResolvedNotifications({ items }: { items: Promise<ShellNotification[]> }) {
-  return <NotificationList items={use(items)} />;
+  const list = use(items);
+  useAlertOnNew(list);
+  return <NotificationList items={list} />;
+}
+
+const SEEN_KEY = "alif-seen-notifications";
+
+/** A short "ding" and a vibration when the bell has something it did not have before. */
+function useAlertOnNew(items: ShellNotification[]) {
+  useEffect(() => {
+    const keys = items.map((i) => `${i.title}|${i.detail}`);
+    let seen: string[] = [];
+    try {
+      seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
+    } catch {}
+    const fresh = keys.filter((k) => !seen.includes(k));
+    localStorage.setItem(SEEN_KEY, JSON.stringify(keys.slice(0, 50)));
+    if (!fresh.length || seen.length === 0 && localStorage.getItem(`${SEEN_KEY}-init`) === null) {
+      localStorage.setItem(`${SEEN_KEY}-init`, "1"); // first visit: remember quietly
+      return;
+    }
+    try {
+      navigator.vibrate?.([140, 70, 140]);
+    } catch {}
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const tone = (freq: number, at: number) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.35);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + at);
+        o.stop(ctx.currentTime + at + 0.4);
+      };
+      tone(880, 0);
+      tone(1320, 0.16);
+      setTimeout(() => ctx.close(), 900);
+    } catch {}
+  }, [items]);
 }
 
 function NotificationList({ items }: { items: ShellNotification[] }) {
