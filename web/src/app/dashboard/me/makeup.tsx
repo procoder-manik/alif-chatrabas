@@ -15,13 +15,18 @@ const bnDate = (iso: string) =>
  * (approval withdraws its fine) and for a coming one.
  */
 export function MakeupButton({
-  kind, dutyId, label, today, members, upcoming = false, suggest = [], buttonLabel,
+  kind, dutyId, label, today, members, upcoming = false, suggest = [], buttonLabel, swaps = [],
 }: {
   kind: "cleaning" | "market"; dutyId: string; label: string; today: string; members: { id: string; name: string }[];
   upcoming?: boolean; suggest?: string[]; buttonLabel?: string;
+  /** everyone's coming turns of this kind, to swap dates with the chosen person */
+  swaps?: { dutyId: string; memberId: string; date: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
+  const [who, setWho] = useState("");
+  const [swap, setSwap] = useState("");
+  const theirs = swaps.filter((x) => x.memberId === who && x.dutyId !== dutyId);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="btn-outline h-8 px-3 text-xs">
@@ -44,12 +49,31 @@ export function MakeupButton({
             <input type="hidden" name="duty_id" value={dutyId} />
             <label className="block text-sm font-medium text-slate">
               {upcoming ? "সেদিন আপনার জায়গায় কে করবেন" : "সেদিন আপনার হয়ে কে করেছেন / করবেন"}
-              <select name="replacement" defaultValue="" className="field mt-1.5">
+              <select name="replacement" value={who} onChange={(e) => { setWho(e.target.value); setSwap(""); }} className="field mt-1.5">
                 <option value="">— কেউ না —</option>
                 {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </label>
-            <div className="text-sm font-medium text-slate">
+            <input type="hidden" name="swap" value={swap} />
+            {who && theirs.length > 0 && (
+              <div className="rounded-xl bg-emerald-50 p-3 text-sm">
+                <p className="font-semibold text-emerald-800">তাঁর {kind === "market" ? "বাজারের" : "টয়লেটের"} তারিখ — একটি বাছলে অদলবদল হবে</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {theirs.map((x) => (
+                    <button
+                      key={x.dutyId}
+                      type="button"
+                      onClick={() => { setSwap(swap === x.dutyId ? "" : x.dutyId); setDate(""); }}
+                      className={`chip h-8 text-xs ${swap === x.dutyId ? "border-emerald-600 bg-emerald-600 text-white" : "bg-white"}`}
+                    >
+                      {bnDate(x.date)}
+                    </button>
+                  ))}
+                </div>
+                {swap && <p className="mt-2 text-xs text-emerald-800">অনুমোদন পেলে তিনি আপনার দিনে, আর আপনি তাঁর এই দিনে করবেন।</p>}
+              </div>
+            )}
+            {!swap && <div className="text-sm font-medium text-slate">
               আপনি নিজে কোন তারিখে করবেন (ঐচ্ছিক)
               {suggest.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -66,7 +90,7 @@ export function MakeupButton({
                 </div>
               )}
               <input type="date" name="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="field mt-1.5" />
-            </div>
+            </div>}
             <label className="block text-sm font-medium text-slate">কারণ (ঐচ্ছিক)
               <input name="note" maxLength={200} className="field mt-1.5" placeholder="যেমন: বাড়িতে ছিলাম" />
             </label>

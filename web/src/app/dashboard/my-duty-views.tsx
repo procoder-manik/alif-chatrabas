@@ -7,9 +7,10 @@ import { MakeupButton } from "./me/makeup";
 /* What an ordinary member sees on the market and toilet pages: only their own turns,
    plus how many market days each person has (counts, never amounts). */
 
-export type MyMarketDay = { id: string; date: string; status: string; amount: number | null; with: string[] };
+export type MyMarketDay = { id: string; shopperId: string; date: string; status: string; amount: number | null; with: string[] };
+type Swap = { dutyId: string; memberId: string; date: string };
 
-export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[]; counts: { name: string; total: number; done: number }[]; today: string }) {
+export function MemberMarketView({ days, counts, today, members = [], swaps = [], pending = [] }: { days: MyMarketDay[]; counts: { name: string; total: number; done: number }[]; today: string; members?: { id: string; name: string }[]; swaps?: Swap[]; pending?: string[] }) {
   const done = days.filter((d) => d.status === "done" || d.status === "approved");
   const upcoming = days.filter((d) => d.status === "planned" && d.date >= today);
   const late = days.filter((d) => d.status === "planned" && d.date < today);
@@ -42,6 +43,13 @@ export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[];
                   {d.status === "planned" && d.date >= today && (
                     <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">কী কিনতে হবে</Link>
                   )}
+                  {d.status === "planned" && (
+                    <span className="mt-1 block">
+                      {pending.includes(d.shopperId)
+                        ? <Badge tone="warn">আবেদন অপেক্ষায়</Badge>
+                        : <MakeupButton kind="market" dutyId={d.shopperId} label={`বাজার, ${dateBn(d.date, true)}`} today={today} members={members} swaps={swaps} suggest={swaps.filter((x) => x.date !== d.date).map((x) => x.date).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4)} upcoming={d.date >= today} />}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -66,7 +74,7 @@ export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[];
 
 export type MyToiletTurn = { id: string; date: string; toilet: string; status: string; approved: boolean };
 
-export function MemberToiletView({ turns, today, members, suggest, pending, fineByMonth = {}, rejected = {} }: { turns: MyToiletTurn[]; today: string; members: { id: string; name: string }[]; suggest: string[]; pending: string[]; fineByMonth?: Record<string, number>; rejected?: Record<string, string | null> }) {
+export function MemberToiletView({ turns, today, members, suggest, pending, fineByMonth = {}, rejected = {}, swaps = [] }: { turns: MyToiletTurn[]; today: string; members: { id: string; name: string }[]; suggest: string[]; pending: string[]; fineByMonth?: Record<string, number>; rejected?: Record<string, string | null>; swaps?: Swap[] }) {
   const late = turns.filter((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
   const next = turns.find((d) => d.status === "assigned" && d.date >= today);
   return (
@@ -103,7 +111,7 @@ export function MemberToiletView({ turns, today, members, suggest, pending, fine
                     {(d.status === "assigned" || d.status === "missed") && (
                       pending.includes(d.id)
                         ? <Badge tone="warn">আবেদন অপেক্ষায়</Badge>
-                        : <MakeupButton kind="cleaning" dutyId={d.id} label={`টয়লেট ${d.toilet.slice(2)}, ${dateBn(d.date, true)}`} today={today} members={members} suggest={suggest.filter((x) => x !== d.date)} upcoming={!behind} />
+                        : <MakeupButton kind="cleaning" dutyId={d.id} label={`টয়লেট ${d.toilet.slice(2)}, ${dateBn(d.date, true)}`} today={today} members={members} swaps={swaps} suggest={suggest.filter((x) => x !== d.date)} upcoming={!behind} />
                     )}
                   </span>
                 </li>

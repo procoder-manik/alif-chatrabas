@@ -41,6 +41,11 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
     supabase ? supabase.from("cleaning_duties").select("duty_date").gte("duty_date", todayIso).not("status", "in", "(reassigned,cancelled)").order("duty_date").limit(40) : Promise.resolve({ data: [] as { duty_date: string }[] }),
     supabase ? supabase.from("market_days").select("market_date").gte("market_date", todayIso).is("deleted_at", null).eq("status", "planned").order("market_date").limit(6) : Promise.resolve({ data: [] as { market_date: string }[] }),
   ]);
+  const [swapC, swapM] = supabase && !viewer.demo
+    ? await Promise.all([supabase.rpc("swappable_turns", { p_kind: "cleaning" }), supabase.rpc("swappable_turns", { p_kind: "market" })])
+    : [{ data: [] }, { data: [] }];
+  const swapsFor = (kind: "cleaning" | "market") =>
+    ((kind === "cleaning" ? swapC.data : swapM.data) ?? []).map((x: { duty_id: string; member_id: string; on_date: string }) => ({ dutyId: x.duty_id, memberId: x.member_id, date: x.on_date }));
   const suggestFor = (kind: "cleaning" | "market") =>
     kind === "cleaning" ? [...new Set((nextToilet.data ?? []).map((x) => x.duty_date))].slice(0, 4) : (nextMarket.data ?? []).map((x) => x.market_date).slice(0, 4);
   const others = (mates.data ?? []).filter((x) => x.id !== viewer.memberId).map((x) => ({ id: x.id, name: x.full_name }));
@@ -96,7 +101,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                   ) : missedKey(d) ? (
                     <span className="flex flex-col items-end gap-1">
                       {req?.status === "rejected" && <span className="max-w-60 text-right text-xs text-danger">আগের আবেদন গ্রহণ করা হয়নি{req.decision_note ? `: ${req.decision_note}` : ""}</span>}
-                      <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(d.kind)} />
+                      <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} swaps={swapsFor(d.kind)} suggest={suggestFor(d.kind)} />
                     </span>
                   ) : null}
                 </li>
@@ -123,7 +128,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                     const d = missed.find((x) => x.kind === kind && missedKey(x));
                     if (!d) return null;
                     if (makeupBy.get(missedKey(d))?.status === "pending") return <Badge tone="warn">আবেদন অপেক্ষায়</Badge>;
-                    return <MakeupButton kind={kind} dutyId={missedKey(d)} label={`${kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(kind)} buttonLabel="মাফের আবেদন" />;
+                    return <MakeupButton kind={kind} dutyId={missedKey(d)} label={`${kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} swaps={swapsFor(kind)} suggest={suggestFor(kind)} buttonLabel="মাফের আবেদন" />;
                   })()}
                 </span>
               </li>
@@ -219,7 +224,7 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                       {d.status === "assigned" && d.date >= today && missedKey(d) && (
                         makeupBy.get(missedKey(d))?.status === "pending"
                           ? <span className="mt-1 block"><Badge tone="warn">বদলের আবেদন অপেক্ষায়</Badge></span>
-                          : <span className="mt-1 block"><MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} suggest={suggestFor(d.kind).filter((x) => x !== d.date)} upcoming /></span>
+                          : <span className="mt-1 block"><MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} swaps={swapsFor(d.kind)} suggest={suggestFor(d.kind).filter((x) => x !== d.date)} upcoming /></span>
                       )}
                       {d.kind === "market" && d.id && d.status === "assigned" && d.date > today && (
                         <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">

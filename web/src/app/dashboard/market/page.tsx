@@ -11,6 +11,7 @@ import { getActiveMembers, getMarketDays, getTrashedDays, MARKET_STATUS } from "
 import { canWrite, getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { createMarketDay, generateSchedule } from "./actions";
+import { createClient } from "@/lib/supabase/server";
 import { MemberMarketView } from "../my-duty-views";
 import { ApproveButton, EditDayButton, TrashActions, TrashButton, UnapproveButton } from "./market-buttons";
 
@@ -42,16 +43,31 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
 
   // Ordinary members: only their own market days, and counts (no amounts) for everyone
   if (!manager) {
+    const supa = await createClient();
+    const [{ data: swapRows }, { data: reqs }] = supa && !viewer.demo
+      ? await Promise.all([
+          supa.rpc("swappable_turns", { p_kind: "market" }),
+          supa.from("duty_makeup_requests").select("duty_id").eq("member_id", viewer.memberId).eq("status", "pending"),
+        ])
+      : [{ data: [] }, { data: [] }];
     const mine = days
       .filter((d) => d.status !== "cancelled" && d.shoppers.some((s) => s.memberId === viewer.memberId && s.status !== "reassigned" && s.status !== "cancelled"))
       .map((d) => ({
-        id: d.id, date: d.date, status: d.status, amount: d.actual,
+        id: d.id, shopperId: d.shoppers.find((s) => s.memberId === viewer.memberId && s.status !== "reassigned" && s.status !== "cancelled")!.id,
+        date: d.date, status: d.status, amount: d.actual,
         with: d.shoppers.filter((s) => s.memberId !== viewer.memberId && (s.status === "assigned" || s.status === "done")).map((s) => s.name),
       }));
     return (
       <div className="space-y-6">
         {header}
-        <MemberMarketView days={mine} counts={perPerson.map((p) => ({ name: p.name, total: p.total, done: p.done }))} today={today} />
+        <MemberMarketView
+          days={mine}
+          counts={perPerson.map((p) => ({ name: p.name, total: p.total, done: p.done }))}
+          today={today}
+          members={members.filter((x) => x.id !== viewer.memberId).map((x) => ({ id: x.id, name: x.name }))}
+          swaps={((swapRows ?? []) as { duty_id: string; member_id: string; on_date: string }[]).map((x) => ({ dutyId: x.duty_id, memberId: x.member_id, date: x.on_date }))}
+          pending={((reqs ?? []) as { duty_id: string }[]).map((r) => r.duty_id)}
+        />
       </div>
     );
   }

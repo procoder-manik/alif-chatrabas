@@ -92,6 +92,8 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
   ]
     .sort((x, y) => y.date.localeCompare(x.date))
     .map((d) => ({ id: d.id, date: d.date, toilet: d.toilet, status: d.status, approved: d.approved }));
+  const { data: swapRows } = supabase && !viewer.demo ? await supabase.rpc("swappable_turns", { p_kind: "cleaning" }) : { data: [] };
+  const swapList = (swapRows ?? []).map((x: { duty_id: string; member_id: string; on_date: string }) => ({ dutyId: x.duty_id, memberId: x.member_id, date: x.on_date }));
   const mine = (
     <MemberToiletView
       turns={myTurns}
@@ -101,6 +103,7 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
       pending={[...latestReq].filter(([, r]) => r.status === "pending").map(([k]) => k)}
       fineByMonth={fineByMonth}
       rejected={rejected}
+      swaps={swapList}
     />
   );
 

@@ -563,6 +563,7 @@ export type Database = {
           replacement_id: string | null
           requested_date: string | null
           status: string
+          swap_duty_id: string | null
         }
         Insert: {
           created_at?: string
@@ -578,6 +579,7 @@ export type Database = {
           replacement_id?: string | null
           requested_date?: string | null
           status?: string
+          swap_duty_id?: string | null
         }
         Update: {
           created_at?: string
@@ -593,6 +595,7 @@ export type Database = {
           replacement_id?: string | null
           requested_date?: string | null
           status?: string
+          swap_duty_id?: string | null
         }
         Relationships: [
           {
@@ -3511,6 +3514,7 @@ export type Database = {
           p_kind: string
           p_note?: string
           p_replacement?: string
+          p_swap?: string
         }
         Returns: string
       }
@@ -3582,6 +3586,14 @@ export type Database = {
         Returns: undefined
       }
       set_site_logo: { Args: { p_path: string }; Returns: undefined }
+      swappable_turns: {
+        Args: { p_kind: string }
+        Returns: {
+          duty_id: string
+          member_id: string
+          on_date: string
+        }[]
+      }
       trash_market_day: { Args: { p_day: string }; Returns: undefined }
       unapprove_market_day: { Args: { p_day: string }; Returns: undefined }
       unlinked_members: {
