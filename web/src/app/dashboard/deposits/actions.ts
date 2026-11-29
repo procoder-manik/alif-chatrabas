@@ -96,3 +96,91 @@ export async function updateDeposit(_prev: ActionResult, form: FormData): Promis
   revalidatePath("/accounts");
   return { ok: true, message: "জমা বদলানো হয়েছে" };
 }
+
+const MoneyRow = z.object({ id: z.uuid().nullable(), date: z.iso.date("প্রতিটি সারিতে তারিখ দিন"), amount: z.number().positive("টাকার পরিমাণ দিন") });
+const RiceRow = z.object({ id: z.uuid().nullable(), date: z.iso.date("প্রতিটি সারিতে তারিখ দিন"), pots: z.number().positive("পটের সংখ্যা দিন") });
+const MemberDeposits = z.object({
+  periodId: z.uuid(),
+  memberId: z.uuid(),
+  money: z.array(MoneyRow).max(40),
+  rice: z.array(RiceRow).max(40),
+  /** previous month's rice: + = had extra, − = owed; null = leave it to the system */
+  riceOpening: z.number().min(-500).max(500).nullable(),
+});
+
+/**
+ * One member's whole month of deposits at once: every money and rice entry (add, change, remove)
+ * and last month's rice. Removed entries are voided, not deleted, so the history stays.
+ */
+export async function saveMemberDeposits(input: z.input<typeof MemberDeposits>): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { error: "ডেমো মোড।" };
+  const parsed = MemberDeposits.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+  const supabase = (await createClient())!;
+  const { data: period } = await supabase.from("billing_periods").select("starts_on, ends_on, status").eq("id", d.periodId).single();
+  if (!period) return { error: "মাস পাওয়া যায়নি।" };
+  const outside = [...d.money, ...d.rice].find((r) => r.date < (period.starts_on ?? "") || r.date > (period.ends_on ?? "9999"));
+  if (outside) return { error: "সব তারিখ এই মাসের মধ্যে হতে হবে।" };
+
+  const { data: existing, error: readErr } = await supabase
+    .from("deposits")
+    .select("id, deposited_on, amount, rice_pots")
+    .eq("period_id", d.periodId)
+    .eq("member_id", d.memberId)
+    .is("voided_at", null);
+  if (readErr) return { error: readErr.message };
+
+  const money = new Map(d.money.filter((r) => r.id).map((r) => [r.id!, r]));
+  const rice = new Map(d.rice.filter((r) => r.id).map((r) => [r.id!, r]));
+  const now = new Date().toISOString();
+  const denied = (code?: string, msg?: string) => (code === "42501" ? "এই মাসে জমা বদলানোর অনুমতি আপনার নেই।" : msg ?? "সংরক্ষণ হয়নি।");
+
+  // existing entries: keep, change or remove
+  for (const e of existing ?? []) {
+    const m = money.get(e.id);
+    const r = rice.get(e.id);
+    const amount = m?.amount ?? 0;
+    const pots = r?.pots ?? 0;
+    if (amount <= 0 && pots <= 0) {
+      const v = await supabase.from("deposits").update({ voided_at: now, voided_by: viewer.memberId, void_reason: "জমার হিসাব থেকে সরানো" }).eq("id", e.id);
+      if (v.error) return { error: denied(v.error.code, v.error.message) };
+      continue;
+    }
+    const date = m?.date ?? r?.date ?? e.deposited_on;
+    if (date !== e.deposited_on || amount !== Number(e.amount) || pots !== Number(e.rice_pots)) {
+      const u = await supabase.from("deposits").update({ deposited_on: date, amount, rice_pots: pots }).eq("id", e.id);
+      if (u.error) return { error: denied(u.error.code, u.error.message) };
+    }
+  }
+
+  // new entries
+  const fresh = [
+    ...d.money.filter((r) => !r.id).map((r) => ({ deposited_on: r.date, amount: r.amount, rice_pots: 0 })),
+    ...d.rice.filter((r) => !r.id).map((r) => ({ deposited_on: r.date, amount: 0, rice_pots: r.pots })),
+  ];
+  if (fresh.length) {
+    const ins = await supabase.from("deposits").insert(
+      fresh.map((f) => ({ ...f, period_id: d.periodId, member_id: d.memberId, method: "cash" as const, received_by: viewer.memberId, created_by: viewer.memberId })),
+    );
+    if (ins.error) return { error: denied(ins.error.code, ins.error.message) };
+  }
+
+  // last month's rice (and stop any hand-typed deposit total, the entries above are the deposits now)
+  const { data: ov } = await supabase.from("rice_overrides").select("used_pots, note").eq("period_id", d.periodId).eq("member_id", d.memberId).maybeSingle();
+  if (d.riceOpening != null || ov) {
+    const keep = d.riceOpening != null || ov?.used_pots != null;
+    const op = keep
+      ? await supabase.from("rice_overrides").upsert({
+          period_id: d.periodId, member_id: d.memberId, opening_pots: d.riceOpening, deposit_pots: null,
+          used_pots: ov?.used_pots ?? null, note: ov?.note ?? null, updated_by: viewer.memberId, updated_at: now,
+        })
+      : await supabase.from("rice_overrides").delete().eq("period_id", d.periodId).eq("member_id", d.memberId);
+    if (op.error) return { error: denied(op.error.code, op.error.message) };
+  }
+
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/accounts");
+  return { ok: true, message: "জমার হিসাব সংরক্ষিত হয়েছে" };
+}

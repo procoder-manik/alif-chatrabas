@@ -4,7 +4,8 @@ import { ActionForm, Submit, VoidButton } from "@/components/forms";
 import { Loading } from "@/components/loading";
 import { EditDepositButton } from "./edit-deposit";
 import { Badge, Card, Empty, Field, MonthNav, Notice, PageHeader, Stat, StatGrid } from "@/components/ui";
-import { DEMO_MEMBERS } from "@/lib/data/dashboard";
+import { DEMO_MEMBERS, getPeriodSheet } from "@/lib/data/dashboard";
+import { MemberDepositsButton, type MemberDepositInfo } from "./member-deposits";
 import { canWrite, getViewer, resolveMonth } from "@/lib/data/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
@@ -55,6 +56,24 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
   const writable = canWrite(viewer, period) || viewer.demo;
   const today = todayBD();
 
+  // per person: money deposits, last month's rice, rice deposits and use (from the month calculation)
+  const sheet = period ? await getPeriodSheet(period) : null;
+  const typedOpening = new Set<string>();
+  if (supabase && period) {
+    const { data: ov } = await supabase.from("rice_overrides").select("member_id, opening_pots").eq("period_id", period.id);
+    for (const o of ov ?? []) if (o.opening_pots != null) typedOpening.add(o.member_id);
+  }
+  const people: (MemberDepositInfo & { money: number; times: number; riceIn: number; riceLeft: number })[] = (sheet?.members ?? []).map((x) => {
+    const mine = live.filter((r) => r.memberId === x.id);
+    return {
+      memberId: x.id, name: x.name,
+      entries: mine.map((r) => ({ id: r.id, date: r.date, amount: r.amount, rice: r.rice })),
+      riceOpening: x.riceOpening, riceOpeningTyped: typedOpening.has(x.id), riceUsed: x.riceUsed,
+      money: mine.reduce((t, r) => t + r.amount, 0), times: mine.filter((r) => r.amount > 0).length,
+      riceIn: x.riceDeposit, riceLeft: x.riceClosing,
+    };
+  });
+
   return (
     <main className="space-y-6">
       <PageHeader title="জমা" subtitle="কে কবে কত টাকা ও চাল জমা দিল">
@@ -70,8 +89,48 @@ async function DepositsContent({ searchParams }: { searchParams: Promise<{ m?: s
         <Stat label="এখনো দেননি" value={`${Math.max(members.length - payers, 0)} জন`} tone={members.length - payers > 0 ? "due" : "plain"} />
       </StatGrid>
 
+      {period && people.length > 0 && (
+        <Card title="সদস্যভিত্তিক জমা" description={writable ? "নামের পাশে ‘জমা’ চেপে কয়বারে কত টাকা, আগের মাসের চাল ও এ মাসের চাল লিখুন বা বদলান" : "কে কত টাকা ও চাল জমা দিয়েছেন"} flush>
+          <div className="scroll-x">
+            <table className="stack data-table min-w-[46rem] text-right tabular-nums">
+              <thead>
+                <tr>
+                  <th className="text-left">সদস্য</th><th className="text-right">টাকা জমা</th>
+                  <th className="text-right">আগের চাল</th><th className="text-right">এ মাসে চাল</th><th className="text-right">চাল খরচ</th>
+                  <th className="text-right">চাল বাকি / জমা</th>{writable && <th />}
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((x) => (
+                  <tr key={x.memberId}>
+                    <th scope="row" className="text-left font-semibold text-navy">{x.name}</th>
+                    <td data-label="টাকা জমা">
+                      <span className="font-semibold text-emerald-700">{taka(x.money)}</span>
+                      {x.times > 0 && <span className="block text-xs text-muted">{x.times} বারে</span>}
+                    </td>
+                    <td data-label="আগের চাল" className={x.riceOpening < 0 ? "text-danger" : ""}>
+                      {x.riceOpening === 0 ? "—" : `${qty(Math.abs(x.riceOpening))} ${x.riceOpening < 0 ? "বকেয়া" : "জমা"}`}
+                    </td>
+                    <td data-label="এ মাসে চাল">{x.riceIn ? `${qty(x.riceIn)} পট` : "—"}</td>
+                    <td data-label="চাল খরচ">{qty(x.riceUsed)}</td>
+                    <td data-label="চাল বাকি / জমা" className={`font-bold ${x.riceLeft < 0 ? "text-danger" : "text-emerald-700"}`}>
+                      {qty(Math.abs(x.riceLeft))} {x.riceLeft < 0 ? "বাকি" : "জমা আছে"}
+                    </td>
+                    {writable && (
+                      <td className="text-right">
+                        <MemberDepositsButton info={x} periodId={period.id} today={today >= period.startsOn && today <= period.endsOn ? today : period.startsOn} min={period.startsOn} max={period.endsOn} />
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       {writable && period && (
-        <Card title="নতুন জমা">
+        <Card title="নতুন জমা" description="একজনের একটি জমা দ্রুত লিখতে — কয়েকবারের জমা একসঙ্গে দেখতে ও বদলাতে উপরের ‘জমা’ বাটন">
           <ActionForm action={addDeposit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="সদস্য">
               <select name="member_id" required className="field" defaultValue="">
