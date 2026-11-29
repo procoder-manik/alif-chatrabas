@@ -94,9 +94,9 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
               <div key={m.date} className={`rounded-2xl p-4 ${m.fixed ? "bg-amber/10 ring-1 ring-amber/30" : "bg-canvas"}`}>
                 <p className="font-semibold text-navy">{dateBn(m.date, true)}{m.fixed && <span className="ml-2 text-xs font-bold text-amber-700">ফিক্সড মিল</span>}</p>
                 <dl className="mt-2 space-y-1 text-sm">
-                  {m.breakfast.length > 0 && <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">সকাল</dt><dd>{m.breakfast.join(", ")}</dd></div>}
-                  <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">দুপুর</dt><dd className="font-medium">{m.lunch.join(", ") || "—"}</dd></div>
-                  <div className="flex gap-2"><dt className="w-12 shrink-0 text-muted">রাত</dt><dd className="font-medium">{m.night.join(", ") || "—"}</dd></div>
+                  <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">দুপুর</dt><dd className="font-medium">{m.lunch.join(", ") || "—"}</dd></div>
+                  <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">রাত</dt><dd className="font-medium">{m.night.join(", ") || "—"}</dd></div>
+                  {m.breakfast.length > 0 && <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">পরদিন সকাল</dt><dd>{m.breakfast.join(", ")}</dd></div>}
                 </dl>
               </div>
             ))}

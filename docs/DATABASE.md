@@ -363,3 +363,7 @@ Daily encrypted backup by GitHub Actions (`.github/workflows/db-backup.yml`, 03:
 
 - `members.rice_lunch_pots` / `rice_night_pots` (default 1 + 1, set with `set_rice_pots()`): rice used per day = the rice register if typed that day (now 0–6 pots), otherwise meals × the person's pots.
 - `rice_overrides(period_id, member_id, opening_pots, deposit_pots, used_pots, note)`: the manager may type a person's month totals; empty = automatic. `compute_period()` uses them. Money totals are unchanged by this migration (checked before/after).
+
+## 31. Migration 0025 — rice split by meal (`20261129050000_rice_lunch_night.sql`)
+
+`rice_entries.lunch_pots` / `night_pots`: the meal page shows a rice row under each person (filled from their usual pots when a meal is ticked) and stores a day only when it differs from meals × pots; `count` stays the day total.

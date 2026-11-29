@@ -142,6 +142,10 @@ export type MealRow = {
   night: boolean; // রাত + সকালে খেয়েছে (½ মিল)
   guestLunch: number; // দুপুরে কয়জন গেস্ট
   guestNight: number; // রাতে কয়জন গেস্ট
+  potLunch: number; // এই সদস্য দুপুরে সাধারণত কত পট চাল খান
+  potNight: number; // রাত ও সকালে কত পট
+  riceLunch: number; // আজ দুপুরে চাল (পট)
+  riceNight: number; // আজ রাত ও সকালে চাল (পট)
 };
 
 /** Every active boarder with their entry for one day (missing entry = didn't eat, no guests). */
@@ -158,32 +162,54 @@ export async function getMealDay(date: string): Promise<{ rows: MealRow[]; demo:
         night: rand(i * 7 + day) > 0.1,
         guestLunch: 0,
         guestNight: i === 3 ? 1 : 0,
+        potLunch: 1,
+        potNight: 1,
+        riceLunch: 1,
+        riceNight: 1,
       })),
     };
   }
-  const [members, entries, guests] = await Promise.all([
+  const [members, entries, guests, rice] = await Promise.all([
     supabase
       .from("members")
-      .select("id, full_name")
+      .select("id, full_name, rice_lunch_pots, rice_night_pots")
       .eq("member_type", "boarder")
       .lte("joined_on", date)
       .or(`left_on.is.null,left_on.gte.${date}`)
       .order("display_order"),
     supabase.from("meal_entries").select("member_id, lunch, night").eq("meal_date", date),
     supabase.from("guest_meals").select("host_member_id, slot, count").eq("meal_date", date),
+    supabase.from("rice_entries").select("member_id, count, lunch_pots, night_pots").eq("entry_date", date),
   ]);
+  const riceBy = new Map((rice.data ?? []).map((r) => [r.member_id, r]));
   const byMember = new Map((entries.data ?? []).map((e) => [e.member_id, e]));
   const guestCount = (id: string, slot: "lunch" | "night") =>
     Number((guests.data ?? []).find((g) => g.host_member_id === id && g.slot === slot)?.count ?? 0);
   return {
     demo: false,
-    rows: (members.data ?? []).map((m) => ({
-      memberId: m.id,
-      name: m.full_name,
-      lunch: Number(byMember.get(m.id)?.lunch ?? 0) > 0,
-      night: Number(byMember.get(m.id)?.night ?? 0) > 0,
-      guestLunch: guestCount(m.id, "lunch"),
-      guestNight: guestCount(m.id, "night"),
-    })),
+    rows: (members.data ?? []).map((m) => {
+      const lunch = Number(byMember.get(m.id)?.lunch ?? 0) > 0;
+      const night = Number(byMember.get(m.id)?.night ?? 0) > 0;
+      const potLunch = Number(m.rice_lunch_pots ?? 1);
+      const potNight = Number(m.rice_night_pots ?? 1);
+      const r = riceBy.get(m.id);
+      // typed on this day? (older rows only have the total)
+      let riceLunch = lunch ? potLunch : 0;
+      let riceNight = night ? potNight : 0;
+      if (r) {
+        if (r.lunch_pots != null || r.night_pots != null) {
+          riceLunch = Number(r.lunch_pots ?? 0);
+          riceNight = Number(r.night_pots ?? 0);
+        } else {
+          riceNight = Math.min(Number(r.count), riceNight);
+          riceLunch = Number(r.count) - riceNight;
+        }
+      }
+      return {
+        memberId: m.id, name: m.full_name, lunch, night,
+        guestLunch: guestCount(m.id, "lunch"), guestNight: guestCount(m.id, "night"),
+        potLunch, potNight, riceLunch, riceNight,
+      };
+    }),
   };
 }

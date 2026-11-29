@@ -13,7 +13,7 @@ const DAYS: { no: number; label: string; hint: string }[] = [
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ no: n, label: `দিন ${"০১২৩৪৫৬৭"[n]}`, hint: "এই ৭ দিন প্রতি সপ্তাহে এলোমেলো ক্রমে ঘুরে আসে" })),
   { no: 8, label: "ফিক্সড মিল", hint: "মাসের ফিক্সড মিলের দিন (১৪ তারিখ) — এদিন সাপ্তাহিক মেনুর বদলে এটা" },
 ];
-const SLOTS: Record<string, string> = { daily: "প্রতিদিন", breakfast: "সকাল", lunch: "দুপুর", night: "রাত" };
+const SLOTS: Record<string, string> = { daily: "প্রতিদিন", lunch: "দুপুর", night: "রাত", breakfast: "পরদিন সকাল" };
 const money = (n: number) => `৳${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export function MenuEditor({
@@ -100,7 +100,7 @@ export function MenuEditor({
       </div>
       <p className="text-sm text-muted">{info.hint}</p>
 
-      {(day === 0 ? ["daily"] : ["breakfast", "lunch", "night"]).map((slot) => (
+      {(day === 0 ? ["daily"] : ["lunch", "night", "breakfast"]).map((slot) => (
         <div key={slot} className="rounded-2xl bg-canvas/70 p-3">
           {day !== 0 && <p className="mb-2 text-sm font-bold text-navy">{SLOTS[slot]}</p>}
           <ul className="space-y-2">
@@ -112,7 +112,7 @@ export function MenuEditor({
                   </select>
                   {day !== 0 ? (
                     <select value={r.slot} onChange={(e) => edit(r.key, "slot", e.target.value)} className="field" aria-label="বেলা">
-                      <option value="breakfast">সকাল</option><option value="lunch">দুপুর</option><option value="night">রাত</option>
+                      <option value="lunch">দুপুর</option><option value="night">রাত</option><option value="breakfast">পরদিন সকাল</option>
                     </select>
                   ) : <span className="hidden sm:block" />}
                   <input value={r.qty} onChange={(e) => edit(r.key, "qty", e.target.value)} inputMode="decimal" placeholder="পরিমাণ" className="field" aria-label="পরিমাণ" />

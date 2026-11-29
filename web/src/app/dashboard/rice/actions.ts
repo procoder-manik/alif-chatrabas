@@ -23,7 +23,7 @@ export async function saveRiceDay(input: z.input<typeof Day>): Promise<ActionRes
   const supabase = (await createClient())!;
   const { error } = await supabase.from("rice_entries").upsert(
     parsed.data.rows.map((r) => ({
-      member_id: r.memberId, entry_date: parsed.data.date, period_id: period.id, count: r.count,
+      member_id: r.memberId, entry_date: parsed.data.date, period_id: period.id, count: r.count, lunch_pots: null, night_pots: null,
       updated_by: viewer.memberId, updated_at: new Date().toISOString(),
     })),
     { onConflict: "member_id,entry_date" },

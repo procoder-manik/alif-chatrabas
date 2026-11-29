@@ -2270,7 +2270,9 @@ export type Database = {
         Row: {
           count: number
           entry_date: string
+          lunch_pots: number | null
           member_id: string
+          night_pots: number | null
           period_id: string
           updated_at: string
           updated_by: string | null
@@ -2278,7 +2280,9 @@ export type Database = {
         Insert: {
           count: number
           entry_date: string
+          lunch_pots?: number | null
           member_id: string
+          night_pots?: number | null
           period_id: string
           updated_at?: string
           updated_by?: string | null
@@ -2286,7 +2290,9 @@ export type Database = {
         Update: {
           count?: number
           entry_date?: string
+          lunch_pots?: number | null
           member_id?: string
+          night_pots?: number | null
           period_id?: string
           updated_at?: string
           updated_by?: string | null

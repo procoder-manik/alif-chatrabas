@@ -9,7 +9,17 @@ const fmt = (n: number) => (n === 0 ? "০" : n === 0.5 ? "½" : Number.isIntege
 const dayMeals = (r: MealRow) => (r.lunch ? HALF : 0) + (r.night ? HALF : 0);
 const guestMeals = (r: MealRow) => (r.guestLunch + r.guestNight) * HALF;
 const same = (a: MealRow, b: MealRow) =>
-  a.lunch === b.lunch && a.night === b.night && a.guestLunch === b.guestLunch && a.guestNight === b.guestNight;
+  a.lunch === b.lunch && a.night === b.night && a.guestLunch === b.guestLunch && a.guestNight === b.guestNight &&
+  a.riceLunch === b.riceLunch && a.riceNight === b.riceNight;
+const potFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/** Ticking a meal fills that meal's rice with the person's usual pots — unless the rice was already changed by hand. */
+function withRice(r: MealRow, patch: Partial<MealRow>): MealRow {
+  const next = { ...r, ...patch };
+  if ("lunch" in patch && r.riceLunch === (r.lunch ? r.potLunch : 0)) next.riceLunch = next.lunch ? r.potLunch : 0;
+  if ("night" in patch && r.riceNight === (r.night ? r.potNight : 0)) next.riceNight = next.night ? r.potNight : 0;
+  return next;
+}
 
 export function MealSheet({ date, initial, editable }: { date: string; initial: MealRow[]; editable: boolean }) {
   const [saved, setSaved] = useState(initial);
@@ -25,17 +35,18 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
       night: rows.filter((r) => r.night).length,
       guests: rows.reduce((s, r) => s + r.guestLunch + r.guestNight, 0),
       meals: rows.reduce((s, r) => s + dayMeals(r) + guestMeals(r), 0),
+      rice: rows.reduce((s, r) => s + r.riceLunch + r.riceNight, 0),
     }),
     [rows],
   );
   const visible = rows.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   function update(id: string, patch: Partial<MealRow>) {
-    setRows((rs) => rs.map((r) => (r.memberId === id ? { ...r, ...patch } : r)));
+    setRows((rs) => rs.map((r) => (r.memberId === id ? withRice(r, patch) : r)));
     setResult(undefined);
   }
   function setAll(patch: Partial<MealRow>) {
-    setRows((rs) => rs.map((r) => ({ ...r, ...patch })));
+    setRows((rs) => rs.map((r) => withRice(r, patch)));
     setResult(undefined);
   }
   function save() {
@@ -48,10 +59,11 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
 
   return (
     <div className="space-y-5">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="দুপুরে খাবে" value={`${totals.lunch} জন`} />
         <Stat label="রাতে খাবে" value={`${totals.night} জন`} />
         <Stat label="গেস্ট" value={`${totals.guests} জন`} />
+        <Stat label="আজকের চাল" value={`${potFmt(totals.rice)} পট`} />
         <Stat label="আজকের মোট মিল" value={fmt(totals.meals)} strong />
       </dl>
 
@@ -74,7 +86,7 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
             <button type="button" onClick={() => setAll({ night: true })} className="chip">
               সবাই রাতে
             </button>
-            <button type="button" onClick={() => setAll({ lunch: false, night: false, guestLunch: 0, guestNight: 0 })} className="chip">
+            <button type="button" onClick={() => setAll({ lunch: false, night: false, guestLunch: 0, guestNight: 0, riceLunch: 0, riceNight: 0 })} className="chip">
               সব মুছুন
             </button>
           </>
@@ -113,6 +125,11 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
                 <Stepper label="গেস্ট দুপুর" value={r.guestLunch} disabled={!editable} onChange={(v) => update(r.memberId, { guestLunch: v })} name={r.name} />
                 <Stepper label="গেস্ট রাত" value={r.guestNight} disabled={!editable} onChange={(v) => update(r.memberId, { guestNight: v })} name={r.name} />
               </div>
+              <div className="col-span-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber/5 px-2 py-1.5 md:order-last md:col-span-6">
+                <span className="text-sm font-semibold text-amber-800">চাল</span>
+                <RiceStepper label="দুপুর" value={r.riceLunch} usual={r.lunch ? r.potLunch : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceLunch: v })} name={r.name} />
+                <RiceStepper label="রাত ও সকাল" value={r.riceNight} usual={r.night ? r.potNight : 0} disabled={!editable} onChange={(v) => update(r.memberId, { riceNight: v })} name={r.name} />
+              </div>
             </li>
           );
         })}
@@ -134,7 +151,7 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
           </p>
         </div>
       )}
-      <p className="text-sm text-muted">দুপুর = ½ মিল, রাত ও সকাল = ½ মিল, দিনে সর্বোচ্চ ১ মিল। প্রতি গেস্ট প্রতি বেলায় ½ মিল।</p>
+      <p className="text-sm text-muted">দুপুর = ½ মিল, রাত ও সকাল = ½ মিল, দিনে সর্বোচ্চ ১ মিল। প্রতি গেস্ট প্রতি বেলায় ½ মিল। মিল টিক দিলে চাল নিজে থেকে বসে (প্রত্যেকের নিজের পট — ‘চাল’ পাতা থেকে বদলানো যায়); কেউ বেশি-কম খেলে শুধু তার সংখ্যা বদলান।</p>
     </div>
   );
 }
@@ -192,6 +209,24 @@ function Stepper(props: { label: string; value: number; disabled: boolean; onCha
       <button type="button" disabled={props.disabled || props.value >= 20} onClick={() => set(props.value + 1)} aria-label={`${props.name}: ${props.label} বাড়ান`} className="size-9 rounded-md text-lg font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
         +
       </button>
+    </div>
+  );
+}
+
+function RiceStepper(props: { label: string; value: number; usual: number; disabled: boolean; onChange: (v: number) => void; name: string }) {
+  const set = (v: number) => props.onChange(Math.max(0, Math.min(5, Math.round(v * 2) / 2)));
+  const off = props.value !== props.usual;
+  return (
+    <div className={`flex h-9 items-center gap-1 rounded-lg border px-1 ${off ? "border-amber/60 bg-amber/10" : "border-rule bg-paper"}`}>
+      <span className="pl-1 text-xs text-muted">{props.label}</span>
+      <button type="button" disabled={props.disabled || props.value <= 0} onClick={() => set(props.value - 0.5)} aria-label={`${props.name}: ${props.label} চাল কমান`} className="size-7 rounded-md font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
+        −
+      </button>
+      <span className="w-8 text-center font-bold tabular-nums text-ink" aria-live="polite">{potFmt(props.value)}</span>
+      <button type="button" disabled={props.disabled || props.value >= 5} onClick={() => set(props.value + 0.5)} aria-label={`${props.name}: ${props.label} চাল বাড়ান`} className="size-7 rounded-md font-bold text-ink hover:bg-ink/10 disabled:opacity-30">
+        +
+      </button>
+      <span className="pr-1 text-xs text-muted">পট</span>
     </div>
   );
 }
