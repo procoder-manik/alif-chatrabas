@@ -11,6 +11,7 @@ import { getActiveMembers, getMarketDays, getTrashedDays, MARKET_STATUS } from "
 import { canWrite, getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { createMarketDay, generateSchedule } from "./actions";
+import { MemberMarketView } from "../my-duty-views";
 import { ApproveButton, EditDayButton, TrashActions, TrashButton, UnapproveButton } from "./market-buttons";
 
 export const metadata: Metadata = { title: "বাজার" };
@@ -38,6 +39,22 @@ async function MarketContent({ searchParams }: { searchParams: Promise<{ m?: str
   const toApprove = days.filter((d) => d.status === "done");
   const writable = canWrite(viewer, period);
   const manager = isManager(viewer);
+
+  // Ordinary members: only their own market days, and counts (no amounts) for everyone
+  if (!manager) {
+    const mine = days
+      .filter((d) => d.status !== "cancelled" && d.shoppers.some((s) => s.memberId === viewer.memberId && s.status !== "reassigned" && s.status !== "cancelled"))
+      .map((d) => ({
+        id: d.id, date: d.date, status: d.status, amount: d.actual,
+        with: d.shoppers.filter((s) => s.memberId !== viewer.memberId && (s.status === "assigned" || s.status === "done")).map((s) => s.name),
+      }));
+    return (
+      <div className="space-y-6">
+        {header}
+        <MemberMarketView days={mine} counts={perPerson.map((p) => ({ name: p.name, total: p.total, done: p.done }))} today={today} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -24,6 +24,8 @@ async function SheetContent({ params }: { params: Promise<{ id: string }> }) {
   const period = await getCurrentPeriod(day.date);
 
   const isShopper = day.shoppers.some((s) => s.memberId === viewer.memberId && s.status === "assigned");
+  // ordinary members open only their own market days (others' amounts are on the website's expense page)
+  if (!isManager(viewer) && !viewer.demo && !day.shoppers.some((s) => s.memberId === viewer.memberId)) notFound();
   const managerCan = canWrite(viewer, period) && (day.status === "planned" || day.status === "done");
   const editable = managerCan || (isShopper && day.status === "planned");
   const canComplete = day.status === "planned" && editable;

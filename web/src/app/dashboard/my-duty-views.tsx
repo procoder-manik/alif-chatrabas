@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { CalendarClock, CheckCircle2, ShoppingBasket, Sparkles, TriangleAlert } from "lucide-react";
+import { Badge, Card, Empty, Stat, StatGrid } from "@/components/ui";
+import { dateBn, taka } from "@/lib/format";
+
+/* What an ordinary member sees on the market and toilet pages: only their own turns,
+   plus how many market days each person has (counts, never amounts). */
+
+export type MyMarketDay = { id: string; date: string; status: string; amount: number | null; with: string[] };
+
+export function MemberMarketView({ days, counts, today }: { days: MyMarketDay[]; counts: { name: string; total: number; done: number }[]; today: string }) {
+  const done = days.filter((d) => d.status === "done" || d.status === "approved");
+  const upcoming = days.filter((d) => d.status === "planned" && d.date >= today);
+  const late = days.filter((d) => d.status === "planned" && d.date < today);
+  return (
+    <>
+      <StatGrid>
+        <Stat label="এ মাসে আমার বাজার" value={`${days.length} টি`} icon={ShoppingBasket} tone="strong" />
+        <Stat label="করেছি" value={`${done.length} টি`} icon={CheckCircle2} tone="credit" />
+        <Stat label="সামনে" value={`${upcoming.length} টি`} icon={CalendarClock} />
+        <Stat label="এখনো করিনি" value={`${late.length} টি`} icon={TriangleAlert} tone={late.length ? "due" : "plain"} hint={late.length ? "তারিখ পেরিয়ে গেছে" : undefined} />
+      </StatGrid>
+
+      <Card title="আমার বাজারের দিন" description="এ মাসে কোন কোন তারিখে আপনার বাজার — সম্পন্ন করা বা তারিখ বদলের আবেদন ‘আমার হিসাব’ থেকে" flush>
+        {days.length ? (
+          <ul className="divide-y divide-line">
+            {days.map((d) => (
+              <li key={d.id} className={`flex flex-wrap items-center gap-3 px-5 py-3 text-sm ${d.date === today ? "bg-amber/5" : ""}`}>
+                <span className="flex size-9 items-center justify-center rounded-lg bg-navy/5 text-navy"><ShoppingBasket className="size-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-navy">{dateBn(d.date, true)}</span>
+                  {d.with.length > 0 && <span className="block text-xs text-muted">{d.with.join(", ")}-এর সঙ্গে</span>}
+                </span>
+                <span className="text-right">
+                  {d.status === "approved" ? <Badge tone="ok">সম্পন্ন</Badge>
+                    : d.status === "done" ? <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>
+                    : d.date === today ? <Badge tone="ink">আজ</Badge>
+                    : d.date < today ? <Badge tone="due">এখনো করেননি</Badge>
+                    : <Badge tone="muted">সামনে</Badge>}
+                  {d.amount != null && d.amount > 0 && <span className="mt-1 block font-semibold tabular-nums text-navy">{taka(d.amount)}</span>}
+                  {d.status === "planned" && d.date >= today && (
+                    <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">কী কিনতে হবে</Link>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="p-5"><Empty icon={ShoppingBasket} title="এ মাসে আপনার কোনো বাজার নেই" /></div>
+        )}
+      </Card>
+
+      <Card title="কে কয়টা বাজার করছেন" description="এ মাসে প্রত্যেকের বাজারের সংখ্যা (করেছেন / মোট) — কত টাকার তা ওয়েবসাইটের ‘খরচ’ পাতায়">
+        <ul className="flex flex-wrap gap-2">
+          {counts.map((p) => (
+            <li key={p.name} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-sm">
+              <span className="font-semibold text-navy">{p.name}</span> <span className="tabular-nums text-muted">{p.done}/{p.total}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
+export type MyToiletTurn = { id: string; date: string; toilet: string; status: string; approved: boolean };
+
+export function MemberToiletView({ turns, today }: { turns: MyToiletTurn[]; today: string }) {
+  const late = turns.filter((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
+  const next = turns.find((d) => d.status === "assigned" && d.date >= today);
+  return (
+    <>
+      <StatGrid cols={3}>
+        <Stat label="পরের পালা" value={next ? dateBn(next.date) : "নেই"} icon={Sparkles} tone="strong" hint={next ? `টয়লেট ${next.toilet.slice(2)}` : undefined} />
+        <Stat label="করেছি" value={`${turns.filter((d) => d.status === "done").length} টি`} icon={CheckCircle2} tone="credit" />
+        <Stat label="এখনো করিনি" value={`${late.length} টি`} icon={TriangleAlert} tone={late.length ? "due" : "plain"} />
+      </StatGrid>
+
+      <Card title="আমার টয়লেট পরিষ্কারের পালা" description="সম্পন্ন জানানো বা মিস হলে নতুন তারিখের আবেদন ‘আমার হিসাব’ থেকে" flush>
+        {turns.length ? (
+          <ul className="divide-y divide-line">
+            {turns.map((d) => {
+              const behind = d.status === "missed" || (d.status === "assigned" && d.date < today);
+              return (
+                <li key={d.id} className={`flex flex-wrap items-center gap-3 px-5 py-3 text-sm ${behind ? "bg-danger/5" : d === next ? "bg-emerald/5" : ""}`}>
+                  <span className={`flex size-9 items-center justify-center rounded-lg ${behind ? "bg-danger/10 text-danger" : "bg-navy/5 text-navy"}`}><Sparkles className="size-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-navy">{dateBn(d.date, true)}</span>
+                    <span className="block text-xs text-muted">টয়লেট {d.toilet.slice(2)}</span>
+                  </span>
+                  {d.status === "done" ? (d.approved ? <Badge tone="ok">সম্পন্ন</Badge> : <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>)
+                    : behind ? <span className="text-right"><Badge tone="due">{dateBn(d.date)} তারিখে ছিল — এখনো করেননি</Badge></span>
+                    : d.date === today ? <Badge tone="ink">আজ</Badge>
+                    : <Badge tone="muted">সামনে</Badge>}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="p-5"><Empty icon={Sparkles} title="এ মাসে ও সামনে আপনার কোনো পালা নেই" /></div>
+        )}
+        {late.length > 0 && (
+          <p className="border-t border-line px-5 py-3 text-sm">
+            <Link href="/dashboard/me" className="font-semibold text-emerald-600 underline underline-offset-4">আমার হিসাব</Link> থেকে সম্পন্ন জানান বা নতুন তারিখের আবেদন করুন — অনুমোদন পেলে জরিমানা হবে না।
+          </p>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, todayBD } from "@/lib/format";
 import { generateCleaning } from "./actions";
 import { CleaningDecision, DutyActions } from "./duty-buttons";
+import { MemberToiletView } from "../my-duty-views";
 import { PrintActions } from "@/components/print-actions";
 import { PrintSheet } from "@/components/print-sheet";
 
@@ -65,6 +66,21 @@ async function CleaningContent({ searchParams }: { searchParams: Promise<{ m?: s
   });
   const nextDate = weeks.find((w) => w >= today);
   const lastDate = weeks[weeks.length - 1];
+
+  // Ordinary members: only their own turns (this month and the coming weeks)
+  if (!manager) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="টয়লেট পরিষ্কার" subtitle={`${monthBn(month)} ${year} — আমার পালা`}>
+          <MonthNav year={year} month={month} basePath="/dashboard/cleaning" />
+        </PageHeader>
+        <MemberToiletView
+          turns={duties.filter((d) => d.memberId === viewer.memberId).map((d) => ({ id: d.id, date: d.date, toilet: d.toilet, status: d.status, approved: d.approved }))}
+          today={today}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
