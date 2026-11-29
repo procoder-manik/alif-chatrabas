@@ -41,7 +41,7 @@ export function MealTotals({ rows, periodId, days, editable }: { rows: MealTotal
                 হাতে বসানো: {r.ownAdj !== 0 && `মিল ${r.ownAdj > 0 ? "+" : ""}${f(r.ownAdj)}`}{r.ownAdj !== 0 && r.guestAdj !== 0 && ", "}{r.guestAdj !== 0 && `গেস্ট ${r.guestAdj > 0 ? "+" : ""}${f(r.guestAdj)}`}
               </p>
             )}
-            {r.billable > r.own && <p className="mt-1 text-xs text-muted">হিসাবে ধরা হবে {f(r.billable)} মিল (ন্যূনতম)</p>}
+            {r.billable > r.own && <p className="mt-1 text-xs font-medium text-credit">হিসাবে ধরা হচ্ছে {f(r.billable)} মিল (ন্যূনতম)</p>}
           </li>
         ))}
       </ul>

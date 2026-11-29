@@ -28,12 +28,19 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
   // month so far, per member (own and guest apart, hand fixes included)
   let totals: MealTotal[] = [];
   let days = 31;
+  let info: { mealDays: number; min: number; active: boolean; totalMeals: number; rate: number } | null = null;
   if (period) {
     const supabase = await createClient();
-    const [sheet, adj] = await Promise.all([
+    const [sheet, adj, md] = await Promise.all([
       getPeriodSheet(period),
       supabase ? supabase.from("meal_adjustments").select("member_id, own_meals, guest_meals").eq("period_id", period.id) : Promise.resolve({ data: [] as { member_id: string; own_meals: number; guest_meals: number }[] }),
+      supabase ? supabase.rpc("period_meal_days", { p_period: period.id }) : Promise.resolve({ data: [] as { meal_days: number; min_meals: number; min_active: boolean }[] }),
     ]);
+    const d0 = md.data?.[0];
+    info = {
+      mealDays: Number(d0?.meal_days ?? 0), min: Number(d0?.min_meals ?? 14), active: Boolean(d0?.min_active),
+      totalMeals: sheet.totalMeals, rate: sheet.mealRate,
+    };
     const adjBy = new Map((adj.data ?? []).map((a) => [a.member_id, a]));
     days = Math.round((Date.parse(period.endsOn) - Date.parse(period.startsOn)) / 86_400_000) + 1;
     totals = sheet.members.map((x) => ({
@@ -84,6 +91,27 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
           <p className="mb-4 mt-1 text-sm text-muted">
             প্রতিদিনের খাতা থেকে নিজে থেকে গোনা — নিজের মিল ও গেস্ট মিল আলাদা।{editable && " কোনো দিন বাদ পড়লে কার্ডের ✏️ চেপে সঠিক মোট বসান; মাসের হিসাব ও মিল রেট নিজে থেকে বদলাবে।"}
           </p>
+          {info && (
+            <div className="mb-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-card border border-rule bg-sheet px-4 py-3">
+                <p className="text-sm text-muted">মিল চলেছে</p>
+                <p className="display text-2xl font-bold tabular-nums text-ink">{info.mealDays} দিন</p>
+                <p className={`mt-0.5 text-xs ${info.active ? "text-credit" : "text-muted"}`}>
+                  {info.active ? `ন্যূনতম ${info.min} মিল চালু — কম খেলেও ${info.min} ধরা হচ্ছে` : `${info.min} দিন মিল চললে সবার ন্যূনতম ${info.min} মিল ধরা হবে (আর ${Math.max(info.min - info.mealDays, 0)} দিন)`}
+                </p>
+              </div>
+              <div className="rounded-card border border-rule bg-sheet px-4 py-3">
+                <p className="text-sm text-muted">মোট মিল (হিসাবে)</p>
+                <p className="display text-2xl font-bold tabular-nums text-ink">{Number.isInteger(info.totalMeals) ? info.totalMeals : info.totalMeals.toFixed(1)}</p>
+                <p className="mt-0.5 text-xs text-muted">সবার নিজের মিল (বা ন্যূনতম) + গেস্ট মিল</p>
+              </div>
+              <div className="rounded-card border border-ink bg-ink px-4 py-3 text-white">
+                <p className="text-sm text-white/75">মিল রেট</p>
+                <p className="display text-2xl font-bold tabular-nums">৳{info.rate.toFixed(2)}</p>
+                <p className="mt-0.5 text-xs text-white/75">মোট বাজার ÷ মোট মিল</p>
+              </div>
+            </div>
+          )}
           <MealTotals rows={totals} periodId={period.id} days={days} editable={editable} />
         </section>
       )}

@@ -3239,6 +3239,14 @@ export type Database = {
           message_bn: string
         }[]
       }
+      period_meal_days: {
+        Args: { p_period: string }
+        Returns: {
+          meal_days: number
+          min_active: boolean
+          min_meals: number
+        }[]
+      }
       public_cleaning_schedule: {
         Args: never
         Returns: {
