@@ -94,10 +94,10 @@ async function MealsPageContent({ searchParams }: { searchParams: Promise<{ date
           {info && (
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-card border border-rule bg-sheet px-4 py-3">
-                <p className="text-sm text-muted">মিল চলেছে</p>
+                <p className="text-sm text-muted">মিল চলেছে (বাজারের দিন)</p>
                 <p className="display text-2xl font-bold tabular-nums text-ink">{info.mealDays} দিন</p>
                 <p className={`mt-0.5 text-xs ${info.active ? "text-credit" : "text-muted"}`}>
-                  {info.active ? `ন্যূনতম ${info.min} মিল চালু — কম খেলেও ${info.min} ধরা হচ্ছে` : `${info.min} দিন মিল চললে সবার ন্যূনতম ${info.min} মিল ধরা হবে (আর ${Math.max(info.min - info.mealDays, 0)} দিন)`}
+                  {info.active ? `ন্যূনতম ${info.min} মিল চালু — কম খেলেও ${info.min} ধরা হচ্ছে` : `${info.min} দিন বাজার হলে সবার ন্যূনতম ${info.min} মিল ধরা হবে (আর ${Math.max(info.min - info.mealDays, 0)} দিন)`}
                 </p>
               </div>
               <div className="rounded-card border border-rule bg-sheet px-4 py-3">
