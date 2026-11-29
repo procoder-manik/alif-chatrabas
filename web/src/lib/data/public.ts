@@ -37,6 +37,7 @@ export type MemberCard = {
   bloodGroup: string | null;
   homeAddress: string | null;
   joinedOn: string | null;
+  leftOn?: string | null;
   /** members-only: rent late or older months unpaid */
   rentDue?: boolean;
   /** members-only: toilet turns passed without being done */
@@ -161,11 +162,15 @@ export async function getMemberCards(): Promise<{ demo: boolean; signedIn: boole
   // The member list is for verified members only: a login that an admin has not linked to a profile sees nothing.
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) return { demo: false, signedIn: false, members: [] };
-  const [{ data }, { data: flags }] = await Promise.all([supabase.rpc("member_directory"), supabase.rpc("member_flags")]);
+  const [{ data }, { data: flags }, { data: gone }] = await Promise.all([
+    supabase.rpc("member_directory"), supabase.rpc("member_flags"),
+    supabase.from("members").select("id, left_on").eq("status", "past"),
+  ]);
   const flagBy = new Map((flags ?? []).map((f) => [f.member_id, f]));
+  const leftBy = new Map((gone ?? []).map((g) => [g.id, g.left_on]));
   return {
     demo: false, signedIn: true, verified: Boolean(data?.length),
-    members: (data ?? []).map((m) => ({ ...toCard(m), rentDue: flagBy.get(m.id)?.rent_due ?? false, cleaningDue: flagBy.get(m.id)?.cleaning_due ?? 0 })),
+    members: (data ?? []).map((m) => ({ ...toCard(m), rentDue: flagBy.get(m.id)?.rent_due ?? false, cleaningDue: flagBy.get(m.id)?.cleaning_due ?? 0, leftOn: leftBy.get(m.id) ?? null })),
   };
 }
 

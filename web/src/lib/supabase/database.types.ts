@@ -2978,6 +2978,7 @@ export type Database = {
         }[]
       }
       member_approvers: { Args: never; Returns: string[] }
+      member_delete: { Args: { p_member: string }; Returns: undefined }
       member_directory: {
         Args: never
         Returns: {
@@ -3012,6 +3013,11 @@ export type Database = {
           rent_due: boolean
         }[]
       }
+      member_leave: {
+        Args: { p_left_on: string; p_member: string }
+        Returns: number
+      }
+      member_rejoin: { Args: { p_member: string }; Returns: undefined }
       menu_day_for: { Args: { p_date: string }; Returns: number }
       menu_for_date: {
         Args: { p_date: string }

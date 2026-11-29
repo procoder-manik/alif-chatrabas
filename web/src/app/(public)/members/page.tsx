@@ -71,7 +71,18 @@ async function MembersPageContent() {
           </div>
         </section>
 
-        {verified && past.length > 0 && <Group title="প্রাক্তন সদস্য" count={past.length}><MemberGrid members={past} signedIn={signedIn} muted /></Group>}
+        {verified && past.length > 0 && (
+          <Group title="প্রাক্তন সদস্য" count={past.length}>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {[...past].sort((a, b) => (b.leftOn ?? "").localeCompare(a.leftOn ?? "")).map((m) => (
+                <li key={m.id} className="rounded-xl bg-white px-4 py-3 ring-1 ring-line">
+                  <p className="font-semibold text-ink">{m.name}</p>
+                  <p className="text-sm text-ink-soft">{m.joinedOn ? dateBn(m.joinedOn) : "?"} – {m.leftOn ? dateBn(m.leftOn) : "?"}</p>
+                </li>
+              ))}
+            </ul>
+          </Group>
+        )}
       </div>
     </main>
   );

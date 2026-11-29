@@ -10,6 +10,8 @@ import { publicUrl } from "@/lib/media";
 import { LinkDecision } from "./link-buttons";
 import { AccountButtons } from "./account-buttons";
 import { ContactsEditor, type ContactRow } from "./contacts-editor";
+import { AddMemberButton, MemberRowActions, type MemberEdit } from "./member-manage";
+import { dateBn, todayBD } from "@/lib/format";
 
 const ROLE_ASK: Record<string, string> = { meal_manager: "মিল ম্যানেজার", monitor: "মেস মনিটর", online_manager: "অনলাইন ম্যানেজার", dev_manager: "ডেভেলপমেন্ট ম্যানেজার" };
 
@@ -29,8 +31,8 @@ async function MembersContent() {
   const [{ data: members }, { data: requests }, priv, { data: contacts }] = await Promise.all([
     supabase
       .from("members")
-      .select("id, full_name, member_type, status, photo_path, institution, education, phone, blood_group, home_address, user_id, display_order")
-      .order("display_order"),
+      .select("id, full_name, member_type, status, photo_path, institution, education, phone, blood_group, home_address, user_id, display_order, email, joined_on, left_on, rent_amount, rice_lunch_pots, rice_night_pots")
+      .order("joined_on", { ascending: false }),
     supabase
       .from("member_link_requests")
       .select("id, email, note, requested_role, created_at, members!member_link_requests_member_id_fkey(full_name)")
@@ -48,11 +50,67 @@ async function MembersContent() {
   const active = list.filter((m) => m.status === "active");
   const withLogin = active.filter((m) => m.user_id).length;
   const withPhoto = active.filter((m) => m.photo_path).length;
+  const past = list.filter((m) => m.status !== "active").sort((a, b) => (b.left_on ?? "").localeCompare(a.left_on ?? ""));
+  const manage = isTop(viewer);
+  const today = todayBD();
+  const edit = (m: (typeof list)[number]): MemberEdit => ({
+    id: m.id, full_name: m.full_name, phone: m.phone, email: m.email, institution: m.institution, education: m.education,
+    blood_group: m.blood_group, home_address: m.home_address, joined_on: m.joined_on, rent_amount: m.rent_amount == null ? null : Number(m.rent_amount),
+    rice_lunch_pots: m.rice_lunch_pots == null ? null : Number(m.rice_lunch_pots), rice_night_pots: m.rice_night_pots == null ? null : Number(m.rice_night_pots),
+  });
+  const table = (rows: typeof list, isPast: boolean) => (
+    <div className="scroll-x">
+      <table className="stack data-table min-w-[48rem]">
+        <thead>
+          <tr>
+            <th>সদস্য</th><th>পড়াশোনা</th><th>মোবাইল</th><th>রক্ত</th><th>{isPast ? "সময়কাল" : "বাড়ি"}</th><th>লগইন</th>{admin && <th>NID</th>}{manage && <th />}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((m) => (
+            <tr key={m.id} className={isPast ? "opacity-70" : undefined}>
+              <th scope="row" className="text-left">
+                <span className="flex items-center gap-3">
+                  <Avatar name={m.full_name} src={publicUrl("avatars", m.photo_path, 320)} size="sm" />
+                  <span>
+                    <span className="block font-semibold text-navy">{m.full_name}</span>
+                    <span className="block text-xs font-normal text-muted">{TYPE_BN[m.member_type] ?? m.member_type} · যোগদান {dateBn(m.joined_on)}</span>
+                  </span>
+                </span>
+              </th>
+              <td data-label="পড়াশোনা" className="text-sm">{m.institution ?? <span className="text-muted">—</span>}{m.education && <span className="block text-xs text-muted">{m.education}</span>}</td>
+              <td data-label="মোবাইল" className="tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted">—</span>}</td>
+              <td data-label="রক্ত">{m.blood_group ? <span className="inline-flex items-center gap-1 font-semibold text-danger"><Droplet className="size-3.5" />{m.blood_group}</span> : <span className="text-muted">—</span>}</td>
+              {isPast ? (
+                <td data-label="সময়কাল" className="text-sm">{dateBn(m.joined_on)} – {m.left_on ? dateBn(m.left_on) : "?"}</td>
+              ) : (
+                <td data-label="বাড়ি" className="text-sm">{m.home_address ?? <span className="text-muted">—</span>}</td>
+              )}
+              <td data-label="লগইন">{m.user_id ? <Badge tone="ok">যুক্ত</Badge> : <Badge tone="muted">যুক্ত নয়</Badge>}</td>
+              {admin && (
+                <td data-label="NID">
+                  {nidBy.get(m.id) ? (
+                    <a href={nidBy.get(m.id)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
+                      <IdCard className="size-4" /> দেখুন
+                    </a>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+              )}
+              {manage && <td className="text-right"><MemberRowActions m={edit(m)} past={isPast} today={today} /></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader title="সদস্য" subtitle="সদস্য তালিকা, লগইন যুক্ত করার অনুরোধ ও প্রোফাইলের অবস্থা">
         <Link href="/members" className="btn-outline"><Users className="size-4" /> ওয়েবসাইটের সদস্য পাতা</Link>
+        {manage && <AddMemberButton today={today} />}
       </PageHeader>
 
       <StatGrid>
@@ -88,48 +146,16 @@ async function MembersContent() {
         </Card>
       )}
 
-      <Card title="সব সদস্য" flush>
-        <div className="scroll-x">
-          <table className="stack data-table min-w-[48rem]">
-            <thead>
-              <tr>
-                <th>সদস্য</th><th>পড়াশোনা</th><th>মোবাইল</th><th>রক্ত</th><th>বাড়ি</th><th>লগইন</th>{admin && <th>NID</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((m) => (
-                <tr key={m.id} className={m.status === "active" ? undefined : "opacity-60"}>
-                  <th scope="row" className="text-left">
-                    <span className="flex items-center gap-3">
-                      <Avatar name={m.full_name} src={publicUrl("avatars", m.photo_path, 320)} size="sm" />
-                      <span>
-                        <span className="block font-semibold text-navy">{m.full_name}</span>
-                        <span className="block text-xs font-normal text-muted">{TYPE_BN[m.member_type] ?? m.member_type}{m.status !== "active" && " · প্রাক্তন"}</span>
-                      </span>
-                    </span>
-                  </th>
-                  <td data-label="পড়াশোনা" className="text-sm">{m.institution ?? <span className="text-muted">—</span>}{m.education && <span className="block text-xs text-muted">{m.education}</span>}</td>
-                  <td data-label="মোবাইল" className="tabular-nums">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : <span className="text-muted">—</span>}</td>
-                  <td data-label="রক্ত">{m.blood_group ? <span className="inline-flex items-center gap-1 font-semibold text-danger"><Droplet className="size-3.5" />{m.blood_group}</span> : <span className="text-muted">—</span>}</td>
-                  <td data-label="বাড়ি" className="text-sm">{m.home_address ?? <span className="text-muted">—</span>}</td>
-                  <td data-label="লগইন">{m.user_id ? <Badge tone="ok">যুক্ত</Badge> : <Badge tone="muted">যুক্ত নয়</Badge>}</td>
-                  {admin && (
-                    <td data-label="NID">
-                      {nidBy.get(m.id) ? (
-                        <a href={nidBy.get(m.id)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
-                          <IdCard className="size-4" /> দেখুন
-                        </a>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <Card title={`বর্তমান সদস্য (${active.length})`} description={manage ? "নতুনরা উপরে। ‘মেস ছেড়েছেন’ দিলে পুরোনো হিসাব থাকে, সামনের দায়িত্ব খালি হয়।" : "নতুনরা উপরে"} flush>
+        {table(active, false)}
       </Card>
+
+      {past.length > 0 && (
+        <details className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+          <summary className="cursor-pointer px-5 py-4 font-semibold text-navy">প্রাক্তন সদস্য ({past.length})</summary>
+          {table(past, true)}
+        </details>
+      )}
 
       {isTop(viewer) && (
         <Card
