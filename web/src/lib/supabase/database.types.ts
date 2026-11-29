@@ -1364,6 +1364,55 @@ export type Database = {
           },
         ]
       }
+      meal_hold_overrides: {
+        Row: {
+          allow_meal: boolean
+          allow_rice: boolean
+          member_id: string
+          period_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          allow_meal?: boolean
+          allow_rice?: boolean
+          member_id: string
+          period_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          allow_meal?: boolean
+          allow_rice?: boolean
+          member_id?: string
+          period_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_hold_overrides_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_hold_overrides_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "billing_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_hold_overrides_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_charges: {
         Row: {
           amount: number
@@ -1927,6 +1976,7 @@ export type Database = {
           meeting_days_before_end: number
           min_billable_meals: number
           min_stay_months: number
+          money_owed_limit: number
           name_bn: string
           name_en: string
           phone: string | null
@@ -1934,6 +1984,7 @@ export type Database = {
           rent_due_day: number
           rent_fine_auto: boolean
           rent_tracking_from: string
+          rice_owed_limit: number
           room_rent_enabled: boolean
           show_allah_names: boolean
           slot_meal_value: number
@@ -1966,6 +2017,7 @@ export type Database = {
           meeting_days_before_end?: number
           min_billable_meals?: number
           min_stay_months?: number
+          money_owed_limit?: number
           name_bn?: string
           name_en?: string
           phone?: string | null
@@ -1973,6 +2025,7 @@ export type Database = {
           rent_due_day?: number
           rent_fine_auto?: boolean
           rent_tracking_from?: string
+          rice_owed_limit?: number
           room_rent_enabled?: boolean
           show_allah_names?: boolean
           slot_meal_value?: number
@@ -2005,6 +2058,7 @@ export type Database = {
           meeting_days_before_end?: number
           min_billable_meals?: number
           min_stay_months?: number
+          money_owed_limit?: number
           name_bn?: string
           name_en?: string
           phone?: string | null
@@ -2012,6 +2066,7 @@ export type Database = {
           rent_due_day?: number
           rent_fine_auto?: boolean
           rent_tracking_from?: string
+          rice_owed_limit?: number
           room_rent_enabled?: boolean
           show_allah_names?: boolean
           slot_meal_value?: number
@@ -3013,6 +3068,19 @@ export type Database = {
           rent_due: boolean
         }[]
       }
+      member_holds: {
+        Args: { p_period: string }
+        Returns: {
+          allow_meal: boolean
+          allow_rice: boolean
+          full_name: string
+          meal_held: boolean
+          member_id: string
+          money_due: number
+          rice_due: number
+          rice_held: boolean
+        }[]
+      }
       member_leave: {
         Args: { p_left_on: string; p_member: string }
         Returns: number
@@ -3327,6 +3395,15 @@ export type Database = {
         Returns: undefined
       }
       set_loader_names: { Args: { p_on: boolean }; Returns: undefined }
+      set_meal_hold_override: {
+        Args: {
+          p_allow_meal: boolean
+          p_allow_rice: boolean
+          p_member: string
+          p_period: string
+        }
+        Returns: undefined
+      }
       set_meal_manager: {
         Args: { p_member: string; p_period: string }
         Returns: undefined

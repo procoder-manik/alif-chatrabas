@@ -67,6 +67,21 @@ const Person = z.object({
   note: z.string().trim().max(200).optional(),
 });
 
+const Pots = z.object({ member_id: z.uuid(), lunch: z.coerce.number().min(0).max(5), night: z.coerce.number().min(0).max(5) });
+
+/** Pots per meal for one person (rice totals come from the deposits page and the meal sheet). */
+export async function saveRicePots(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.demo || !isManager(viewer)) return { error: "শুধু ম্যানেজার।" };
+  const parsed = Pots.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "সঠিক সংখ্যা দিন (পট)।" };
+  const supabase = (await createClient())!;
+  const { error } = await supabase.rpc("set_rice_pots", { p_member: parsed.data.member_id, p_lunch: parsed.data.lunch, p_night: parsed.data.night });
+  if (error) return { error: error.message.includes("not allowed") ? "শুধু অ্যাডমিন, মনিটর বা ম্যানেজার।" : error.message };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "সংরক্ষিত হয়েছে" };
+}
+
 /** One person's rice: pots per meal (used from now on) and, if needed, this month's totals typed by hand. */
 export async function saveRicePerson(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await getViewer();

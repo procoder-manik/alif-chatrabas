@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import type { MealRow } from "@/lib/data/dashboard";
-import { saveMeals, type SaveResult } from "./actions";
+import { allowHeld, saveMeals, type SaveResult } from "./actions";
 
 const HALF = 0.5;
 const fmt = (n: number) => (n === 0 ? "০" : n === 0.5 ? "½" : Number.isInteger(n) ? String(n) : `${Math.floor(n)}½`);
@@ -16,8 +16,10 @@ const potFmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 /** Ticking a meal fills that meal's rice with the person's usual pots — unless the rice was already changed by hand. */
 function withRice(r: MealRow, patch: Partial<MealRow>): MealRow {
   const next = { ...r, ...patch };
-  if ("lunch" in patch && r.riceLunch === (r.lunch ? r.potLunch : 0)) next.riceLunch = next.lunch ? r.potLunch : 0;
-  if ("night" in patch && r.riceNight === (r.night ? r.potNight : 0)) next.riceNight = next.night ? r.potNight : 0;
+  const pl = r.hold?.rice ? 0 : r.potLunch;
+  const pn = r.hold?.rice ? 0 : r.potNight;
+  if ("lunch" in patch && r.riceLunch === (r.lunch ? pl : 0)) next.riceLunch = next.lunch ? pl : 0;
+  if ("night" in patch && r.riceNight === (r.night ? pn : 0)) next.riceNight = next.night ? pn : 0;
   return next;
 }
 
@@ -48,6 +50,18 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
   function setAll(patch: Partial<MealRow>) {
     setRows((rs) => rs.map((r) => withRice(r, patch)));
     setResult(undefined);
+  }
+  function allow(r: MealRow, kind: "meal" | "rice") {
+    if (!r.hold) return;
+    start(async () => {
+      const res = await allowHeld(r.hold!.periodId, r.memberId, kind, true);
+      setResult(res);
+      if (res.ok) {
+        const fix = (x: MealRow) => (x.memberId === r.memberId && x.hold ? { ...x, hold: { ...x.hold, [kind]: false } } : x);
+        setRows((rs) => rs.map(fix));
+        setSaved((rs) => rs.map(fix));
+      }
+    });
   }
   function save() {
     start(async () => {
@@ -113,7 +127,21 @@ export function MealSheet({ date, initial, editable }: { date: string; initial: 
                 <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink/10 font-bold text-ink">
                   {r.name.slice(0, 1)}
                 </span>
-                <span className="font-semibold">{r.name}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{r.name}</span>
+                  {r.hold?.meal && (
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-danger">
+                      মিল বন্ধ — ৳{Math.round(r.hold.money)} বাকি
+                      {editable && <button type="button" onClick={() => allow(r, "meal")} disabled={pending} className="rounded-full border border-danger/40 px-2 py-0.5 hover:bg-danger/10">চালু করুন</button>}
+                    </span>
+                  )}
+                  {!r.hold?.meal && r.hold?.rice && (
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-amber-800">
+                      চাল বন্ধ — {potFmt(r.hold.rice_due)} পট বাকি
+                      {editable && <button type="button" onClick={() => allow(r, "rice")} disabled={pending} className="rounded-full border border-amber-700/40 px-2 py-0.5 hover:bg-amber/10">চাল দিন</button>}
+                    </span>
+                  )}
+                </span>
               </div>
               <span className="text-right font-bold tabular-nums text-ink md:order-last">{fmt(dayMeals(r) + guestMeals(r))}</span>
 

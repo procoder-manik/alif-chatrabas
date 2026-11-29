@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentPeriod, getViewer } from "@/lib/data/viewer";
+import { todayBD } from "@/lib/format";
 
 const Guests = z.number().int().min(0, "গেস্ট সংখ্যা ০-এর কম হতে পারে না").max(20, "এক বেলায় সর্বোচ্চ ২০ জন গেস্ট");
 const Pots = z.number().min(0, "চাল ০-এর কম হতে পারে না").max(5, "এক বেলায় সর্বোচ্চ ৫ পট").multipleOf(0.5);
@@ -40,6 +41,32 @@ export async function saveMeals(input: z.input<typeof Input>): Promise<SaveResul
   }
 
   const supabase = (await createClient())!;
+  const held: string[] = [];
+  if (parsed.data.date >= todayBD()) {
+    const [{ data: holds }, { data: before }, { data: names }] = await Promise.all([
+      supabase.rpc("member_holds", { p_period: period.id }),
+      supabase.from("meal_entries").select("member_id, lunch, night").eq("meal_date", parsed.data.date),
+      supabase.from("members").select("id, full_name"),
+    ]);
+    const was = new Map((before ?? []).map((b) => [b.member_id, b]));
+    const nameBy = new Map((names ?? []).map((n) => [n.id, n.full_name]));
+    for (const h of holds ?? []) {
+      const r = parsed.data.rows.find((x) => x.memberId === h.member_id);
+      if (!r) continue;
+      const w = was.get(h.member_id);
+      const newLunch = r.lunch && !(Number(w?.lunch ?? 0) > 0);
+      const newNight = r.night && !(Number(w?.night ?? 0) > 0);
+      if (h.meal_held && (newLunch || newNight)) {
+        if (newLunch) { r.lunch = false; r.riceLunch = 0; }
+        if (newNight) { r.night = false; r.riceNight = 0; }
+        held.push(`${nameBy.get(h.member_id) ?? ""} (মিল বন্ধ)`);
+      } else if (h.rice_held && ((newLunch && r.riceLunch > 0) || (newNight && r.riceNight > 0))) {
+        if (newLunch) r.riceLunch = 0;
+        if (newNight) r.riceNight = 0;
+        held.push(`${nameBy.get(h.member_id) ?? ""} (চাল বন্ধ)`);
+      }
+    }
+  }
   const { error } = await supabase.rpc("save_meal_day", {
     p_date: parsed.data.date,
     p_rows: parsed.data.rows.map((r) => ({
@@ -80,5 +107,24 @@ export async function saveMeals(input: z.input<typeof Input>): Promise<SaveResul
 
   revalidatePath("/dashboard", "layout");
   revalidatePath("/");
-  return { ok: true, message: "মিল ও চাল সংরক্ষিত হয়েছে" };
+  return {
+    ok: true,
+    message: held.length ? `সংরক্ষিত — তবে বাকির কারণে আটকানো: ${held.join(", ")}। চালাতে নামের পাশে ‘চালু করুন’ চাপুন।` : "মিল ও চাল সংরক্ষিত হয়েছে",
+  };
+}
+
+/** Manager lets a held member eat (or get rice) for the rest of this month anyway. */
+export async function allowHeld(periodId: string, memberId: string, kind: "meal" | "rice", allow: boolean): Promise<SaveResult> {
+  const viewer = await getViewer();
+  if (viewer.demo) return { ok: false, message: "ডেমো মোড।" };
+  const supabase = (await createClient())!;
+  const { data: cur } = await supabase.from("meal_hold_overrides").select("allow_meal, allow_rice").eq("period_id", periodId).eq("member_id", memberId).maybeSingle();
+  const { error } = await supabase.rpc("set_meal_hold_override", {
+    p_period: periodId, p_member: memberId,
+    p_allow_meal: kind === "meal" ? allow : cur?.allow_meal ?? false,
+    p_allow_rice: kind === "rice" ? allow : cur?.allow_rice ?? false,
+  });
+  if (error) return { ok: false, message: error.code === "42501" ? "এই অনুমতি আপনার নেই।" : error.message };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true, message: kind === "meal" ? "এ মাসে মিল চালু রাখা হলো" : "এ মাসে চাল চালু রাখা হলো" };
 }

@@ -159,6 +159,8 @@ export type MealRow = {
   potNight: number; // রাত ও সকালে কত পট
   riceLunch: number; // আজ দুপুরে চাল (পট)
   riceNight: number; // আজ রাত ও সকালে চাল (পট)
+  /** money or rice owed past the limit (from member_holds) */
+  hold?: { periodId: string; meal: boolean; rice: boolean; money: number; rice_due: number; allowMeal: boolean; allowRice: boolean };
 };
 
 /** Every active boarder with their entry for one day (missing entry = didn't eat, no guests). */
@@ -194,6 +196,9 @@ export async function getMealDay(date: string): Promise<{ rows: MealRow[]; demo:
     supabase.from("guest_meals").select("host_member_id, slot, count").eq("meal_date", date),
     supabase.from("rice_entries").select("member_id, count, lunch_pots, night_pots").eq("entry_date", date),
   ]);
+  const { data: per } = await supabase.from("billing_periods").select("id").lte("starts_on", date).gte("ends_on", date).maybeSingle();
+  const { data: holds } = per ? await supabase.rpc("member_holds", { p_period: per.id }) : { data: null };
+  const holdBy = new Map((holds ?? []).map((h) => [h.member_id, h]));
   const riceBy = new Map((rice.data ?? []).map((r) => [r.member_id, r]));
   const byMember = new Map((entries.data ?? []).map((e) => [e.member_id, e]));
   const guestCount = (id: string, slot: "lunch" | "night") =>
@@ -222,6 +227,12 @@ export async function getMealDay(date: string): Promise<{ rows: MealRow[]; demo:
         memberId: m.id, name: m.full_name, lunch, night,
         guestLunch: guestCount(m.id, "lunch"), guestNight: guestCount(m.id, "night"),
         potLunch, potNight, riceLunch, riceNight,
+        hold: (() => {
+          const h = holdBy.get(m.id);
+          return h && per
+            ? { periodId: per.id, meal: h.meal_held, rice: h.rice_held, money: Number(h.money_due), rice_due: Number(h.rice_due), allowMeal: h.allow_meal, allowRice: h.allow_rice }
+            : undefined;
+        })(),
       };
     }),
   };

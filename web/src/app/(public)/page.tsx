@@ -7,6 +7,7 @@ import {
 import { BillCopyButton } from "@/components/bill-copy";
 import { Loading } from "@/components/loading";
 import { RentBoard } from "./rent-board";
+import { FineBoard } from "./fine-board";
 import { ToiletSchedule } from "./toilet-schedule";
 import { DemoBanner } from "@/components/site-header";
 import { GALLERY_CATEGORIES, getPublicAlbums } from "@/lib/data/gallery";
@@ -123,6 +124,9 @@ async function HomePageContent() {
       {/* ---------- Room rent (members only; empty for visitors) ---------- */}
       <Suspense fallback={null}>
         <RentBoard />
+      </Suspense>
+      <Suspense fallback={null}>
+        <FineBoard />
       </Suspense>
 
       {/* ---------- Month + electricity ---------- */}

@@ -110,5 +110,29 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
       href: "/dashboard/me",
     });
   }
+  // Money / rice owed past the limit, and this month's fines (they go away with the month)
+  if (period) {
+    const [{ data: holds }, { data: fines }] = await Promise.all([
+      supabase.rpc("member_holds", { p_period: period.id }),
+      supabase.from("fines").select("amount, reason").eq("period_id", period.id).eq("member_id", viewer.memberId).is("voided_at", null),
+    ]);
+    const me = (holds ?? []).find((h) => h.member_id === viewer.memberId);
+    if (me?.meal_held) {
+      out.unshift({ title: "আপনার মিল বন্ধ", detail: `মিলের টাকা ${taka(Number(me.money_due))} বাকি — জমা দিলে আবার মিল চলবে`, href: "/dashboard/me" });
+    }
+    if (me?.rice_held) {
+      out.unshift({ title: "আপনার মিলে চাল বন্ধ", detail: `চাল ${Number(me.rice_due)} পট বাকি — চাল জমা না দিলে মিলে চাল দেওয়া হবে না`, href: "/dashboard/me" });
+    } else if (me && Number(me.rice_due) > 0) {
+      out.push({ title: "চাল বাকি পড়েছে", detail: `${Number(me.rice_due)} পট বাকি — ২০ পটের বেশি হলে মিলে চাল বন্ধ হবে`, href: "/dashboard/me" });
+    }
+    for (const f of fines ?? []) {
+      out.push({ title: `আপনাকে ${taka(Number(f.amount))} জরিমানা করা হয়েছে`, detail: f.reason.replace(/^স্বয়ংক্রিয়: /, ""), href: "/dashboard/me" });
+    }
+    const canMeals = viewer.roles.some((r) => r === "admin" || r === "monitor" || r === "meal_manager");
+    const heldN = (holds ?? []).filter((h) => h.meal_held || h.rice_held).length;
+    if (canMeals && heldN) {
+      out.push({ title: `${heldN} জনের মিল বা চাল বন্ধ`, detail: "বাকির কারণে — মিলের খাতায় নামের পাশে দেখুন, চাইলে চালু করতে পারবেন", href: "/dashboard/meals" });
+    }
+  }
   return out;
 }
