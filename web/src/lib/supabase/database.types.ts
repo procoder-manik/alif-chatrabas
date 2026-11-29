@@ -545,6 +545,73 @@ export type Database = {
           },
         ]
       }
+      duty_makeup_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          duty_id: string
+          id: string
+          kind: string
+          member_id: string
+          missed_on: string
+          note: string | null
+          replacement_id: string | null
+          requested_date: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          duty_id: string
+          id?: string
+          kind: string
+          member_id: string
+          missed_on: string
+          note?: string | null
+          replacement_id?: string | null
+          requested_date: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          duty_id?: string
+          id?: string
+          kind?: string
+          member_id?: string
+          missed_on?: string
+          note?: string | null
+          replacement_id?: string | null
+          requested_date?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duty_makeup_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_makeup_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duty_makeup_requests_replacement_id_fkey"
+            columns: ["replacement_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_outbox: {
         Row: {
           attempts: number
@@ -1960,6 +2027,7 @@ export type Database = {
           deposit_due_day_2: number
           development_fee: number
           feast_day_of_month: number
+          fine_after_20th: number
           fine_late_deposit: number
           fine_late_rent: number
           fine_missed_cleaning: number
@@ -2001,6 +2069,7 @@ export type Database = {
           deposit_due_day_2?: number
           development_fee?: number
           feast_day_of_month?: number
+          fine_after_20th?: number
           fine_late_deposit?: number
           fine_late_rent?: number
           fine_missed_cleaning?: number
@@ -2042,6 +2111,7 @@ export type Database = {
           deposit_due_day_2?: number
           development_fee?: number
           feast_day_of_month?: number
+          fine_after_20th?: number
           fine_late_deposit?: number
           fine_late_rent?: number
           fine_missed_cleaning?: number
@@ -2922,6 +2992,10 @@ export type Database = {
         Args: { p_approve: boolean; p_duty: string }
         Returns: undefined
       }
+      decide_duty_makeup: {
+        Args: { p_approve: boolean; p_request: string }
+        Returns: undefined
+      }
       decide_member_link: {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
@@ -3358,6 +3432,16 @@ export type Database = {
       report_cleaning_done: {
         Args: { p_done_on?: string; p_duty: string; p_toilet?: number }
         Returns: undefined
+      }
+      request_duty_makeup: {
+        Args: {
+          p_date: string
+          p_duty: string
+          p_kind: string
+          p_note?: string
+          p_replacement?: string
+        }
+        Returns: string
       }
       request_member_link: {
         Args: { p_member: string; p_note?: string; p_role?: string }

@@ -63,6 +63,8 @@ export async function getMyReminders(viewer: Viewer): Promise<Reminder[]> {
     if (mWait?.length) out.push({ title: `${mWait.length}টি বাজার অনুমোদনের অপেক্ষায়`, detail: "বাজারকারী সম্পন্ন করেছেন — দেখে অনুমোদন দিন বা ফেরত পাঠান", href: mWait.length === 1 ? `/dashboard/market/${mWait[0].id}` : "/dashboard/market" });
     if (cWait?.length) out.push({ title: `${cWait.length}টি টয়লেট পরিষ্কার অনুমোদনের অপেক্ষায়`, detail: "সদস্যরা সম্পন্ন জানিয়েছেন — দেখে অনুমোদন দিন", href: "/dashboard/cleaning" });
     if (mLate?.length) out.push({ title: `${mLate.length}টি বাজার এখনো সম্পন্ন হয়নি`, detail: "তারিখ পেরিয়ে গেছে, কিন্তু বাজারকারী বা ম্যানেজার কিছু লেখেননি", href: "/dashboard/market" });
+    const { data: mkWait } = await supabase.from("duty_makeup_requests").select("id").eq("status", "pending");
+    if (mkWait?.length) out.push({ title: `${mkWait.length}টি দায়িত্বের তারিখ বদলের আবেদন`, detail: "বাজার বা টয়লেট অন্য তারিখে করার আবেদন — অনুমোদন দিলে জরিমানা হবে না", href: "/dashboard/fines" });
     if (cLate?.length) out.push({ title: `${cLate.length}টি টয়লেট পরিষ্কার চিহ্নিত হয়নি`, detail: "তারিখ পেরিয়ে গেছে — সম্পন্ন, মিস বা বদলি চিহ্নিত করুন", href: "/dashboard/cleaning" });
   }
 

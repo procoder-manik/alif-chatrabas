@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dateBn, monthBn, taka, todayBD } from "@/lib/format";
 import { addManualFine, voidFine } from "./actions";
 import { Proposals, type Proposal } from "./proposals";
+import { MakeupDecision } from "../me/makeup";
 import { PrintActions } from "@/components/print-actions";
 import { PrintSheet } from "@/components/print-sheet";
 
@@ -34,6 +35,7 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
   let proposals: Proposal[] = [];
   let members: { id: string; name: string }[] = [];
   let meetingFine = 100;
+  let makeups: { id: string; name: string; kind: string; missed: string; wanted: string; note: string | null; replacement: string | null }[] = [];
   let fines: { id: string; date: string; name: string; reason: string; amount: number; rule: string | null; voided: boolean; voidReason: string | null }[] = [];
   if (supabase) {
     const [cand, mem, settings, list] = await Promise.all([
@@ -46,6 +48,16 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
         .eq("period_id", period.id)
         .order("fine_date", { ascending: false }),
     ]);
+    const { data: mk } = await supabase
+      .from("duty_makeup_requests")
+      .select("id, kind, missed_on, requested_date, note, members!duty_makeup_requests_member_id_fkey(full_name), sub:members!duty_makeup_requests_replacement_id_fkey(full_name)")
+      .eq("status", "pending")
+      .order("created_at");
+    makeups = (mk ?? []).map((x) => ({
+      id: x.id, kind: x.kind, missed: x.missed_on, wanted: x.requested_date, note: x.note,
+      replacement: (x.sub as unknown as { full_name: string } | null)?.full_name ?? null,
+      name: (x.members as unknown as { full_name: string } | null)?.full_name ?? "",
+    }));
     proposals = (cand.data ?? []).map((c) => ({
       periodId: period.id, memberId: c.member_id, name: c.full_name, rule: c.rule_code, refDate: c.ref_date,
       amount: Number(c.amount), reason: c.reason_bn,
@@ -65,6 +77,23 @@ async function FinesContent({ searchParams }: { searchParams: Promise<{ m?: stri
   return (
     <div className="space-y-6">
       {header}
+
+      {makeups.length > 0 && (
+        <Card title={`দায়িত্বের তারিখ বদলের আবেদন (${makeups.length})`} description="মিস হওয়া বা সামনের দায়িত্ব অন্য তারিখে করার আবেদন — অনুমোদন দিলে দায়িত্ব সেই তারিখে যায় এবং এর জরিমানা হয় না (দেওয়া থাকলে উঠে যায়)" flush>
+          <ul className="divide-y divide-line">
+            {makeups.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-navy">{x.name} — {x.kind === "cleaning" ? "টয়লেট পরিষ্কার" : "বাজার"}</p>
+                  <p className="text-sm text-slate">{x.missed < today ? "মিস" : "নির্ধারিত"}: {dateBn(x.missed)}{x.replacement && <> (সেদিন করবেন: <b>{x.replacement}</b>)</>} → নিজে করবেন: <b>{dateBn(x.wanted, true)}</b></p>
+                  {x.note && <p className="text-sm text-muted">“{x.note}”</p>}
+                </div>
+                {isManager(viewer) ? <MakeupDecision id={x.id} /> : <Badge tone="warn">অপেক্ষায়</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <StatGrid cols={3}>
         <Stat label="এ মাসে মোট জরিমানা" value={taka(live.reduce((s, f) => s + f.amount, 0))} icon={Gavel} tone="strong" hint={`${live.length} টি`} />

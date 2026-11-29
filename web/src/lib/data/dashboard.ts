@@ -91,6 +91,8 @@ export type MyDuty = {
   id?: string;
   /** toilet id (cleaning) */
   toiletId?: number;
+  /** market_shoppers.id (market) */
+  shopperId?: string;
 };
 
 /** Upcoming toilet duties, and every market day of this month for the member (done ones included). */
@@ -116,7 +118,7 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
       .limit(12),
     supabase
       .from("market_shoppers")
-      .select("status, market_days!inner(id, market_date, status, deleted_at, market_shoppers(member_id, status, members!market_shoppers_member_id_fkey(full_name)))")
+      .select("id, status, market_days!inner(id, market_date, status, deleted_at, market_shoppers(member_id, status, members!market_shoppers_member_id_fkey(full_name)))")
       .eq("member_id", memberId)
       .in("status", ["assigned", "done", "missed"])
       .gte("market_days.market_date", monthStart)
@@ -142,7 +144,7 @@ export async function getMyDuties(memberId: string): Promise<MyDuty[]> {
         .map((s) => s.members?.full_name)
         .filter(Boolean);
       const status = day.status === "approved" ? "approved" : day.status === "done" ? "waiting" : m.status === "missed" ? "missed" : "assigned";
-      return { kind: "market" as const, id: day.id, date: day.market_date, detail: others.length ? `${others.join(", ")}-এর সঙ্গে` : "", status };
+      return { kind: "market" as const, id: day.id, shopperId: m.id as string, date: day.market_date, detail: others.length ? `${others.join(", ")}-এর সঙ্গে` : "", status };
     }),
   ];
   return duties.sort((a, b) => a.date.localeCompare(b.date));

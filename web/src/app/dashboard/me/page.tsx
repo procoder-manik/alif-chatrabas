@@ -10,6 +10,7 @@ import { getViewer, isManager, resolveMonth } from "@/lib/data/viewer";
 import { dateBn, monthBn, qty, taka, todayBD } from "@/lib/format";
 import { MyRent } from "./my-rent";
 import { MyCleaningActions, MyMarketActions } from "./duty-actions";
+import { MakeupButton } from "./makeup";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "আমার হিসাব" };
@@ -25,11 +26,21 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
   if (!period) return <div className="space-y-6">{header}<Notice>এই মাস এখনো খোলা হয়নি।</Notice></div>;
 
   const supabase = await createClient();
-  const [sheet, duties, toiletRows] = await Promise.all([
+  const [sheet, duties, toiletRows, myFines, myMakeups, mates] = await Promise.all([
     getPeriodSheet(period),
     getMyDuties(viewer.memberId),
     supabase ? supabase.from("toilets").select("id, code").eq("is_active", true).order("code") : Promise.resolve({ data: [] as { id: number; code: string }[] }),
+    supabase && !viewer.demo
+      ? supabase.from("fines").select("id, fine_date, amount, reason, voided_at, void_reason").eq("period_id", period.id).eq("member_id", viewer.memberId).order("fine_date")
+      : Promise.resolve({ data: [] as { id: string; fine_date: string; amount: number; reason: string; voided_at: string | null; void_reason: string | null }[] }),
+    supabase && !viewer.demo
+      ? supabase.from("duty_makeup_requests").select("duty_id, status, requested_date").eq("member_id", viewer.memberId).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { duty_id: string; status: string; requested_date: string }[] }),
+    supabase ? supabase.from("members").select("id, full_name").eq("member_type", "boarder").eq("status", "active").order("full_name") : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
   ]);
+  const others = (mates.data ?? []).filter((x) => x.id !== viewer.memberId).map((x) => ({ id: x.id, name: x.full_name }));
+  const makeupBy = new Map<string, { status: string; requested_date: string }>();
+  for (const x of myMakeups.data ?? []) if (!makeupBy.has(x.duty_id)) makeupBy.set(x.duty_id, x);
   const toilets = (toiletRows.data ?? []).map((t) => ({ id: t.id, label: `টয়লেট ${t.code.slice(2)}` }));
   const today = todayBD();
   const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
@@ -50,9 +61,61 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
     ...(me.fines > 0 ? [["জরিমানা", me.fines, "−"] as [string, number, "−"]] : []),
   ];
 
+  const missed = duties.filter((d) => d.status === "missed" || (d.status === "assigned" && d.date < today));
+  const missedKey = (d: (typeof duties)[number]) => (d.kind === "market" ? d.shopperId : d.id) ?? "";
+
   return (
     <div className="space-y-6">
       {header}
+
+      {missed.length > 0 && (
+        <Card
+          title={`মিস হওয়া দায়িত্ব: টয়লেট ${missed.filter((d) => d.kind === "cleaning").length}টি, বাজার ${missed.filter((d) => d.kind === "market").length}টি`}
+          description="কোনো কারণে করতে না পারলে নতুন তারিখে করার আবেদন করুন — ম্যানেজার অনুমোদন দিলে জরিমানা হবে না"
+          flush
+        >
+          <ul className="divide-y divide-line">
+            {missed.map((d) => {
+              const req = makeupBy.get(missedKey(d));
+              return (
+                <li key={`${d.kind}-${missedKey(d)}`} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-danger/10 text-danger">
+                    {d.kind === "market" ? <ShoppingBasket className="size-4" /> : <Sparkles className="size-4" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-navy">{d.kind === "market" ? "বাজার" : `টয়লেট পরিষ্কার — ${d.detail}`}</span>
+                    <span className="block text-xs text-danger">{dateBn(d.date, true)} — মিস</span>
+                  </span>
+                  {req?.status === "pending" ? (
+                    <Badge tone="warn">{dateBn(req.requested_date)} তারিখের আবেদন অপেক্ষায়</Badge>
+                  ) : missedKey(d) ? (
+                    <span className="flex flex-col items-end gap-1">
+                      {req?.status === "rejected" && <span className="text-xs text-danger">আগের আবেদন বাতিল হয়েছে</span>}
+                      <MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} />
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {(myFines.data ?? []).length > 0 && (
+        <Card title={`আমার জরিমানা (${monthBn(month)})`} description="এই টাকা মাসের হিসাবে আপনার খরচের সঙ্গে যোগ হয়" flush>
+          <ul className="divide-y divide-line">
+            {(myFines.data ?? []).map((f) => (
+              <li key={f.id} className={`flex items-start gap-3 px-5 py-3 text-sm ${f.voided_at ? "opacity-60" : ""}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-navy">{f.reason.replace(/^স্বয়ংক্রিয়: /, "")}</span>
+                  <span className="block text-xs text-muted">{dateBn(f.fine_date)}{f.voided_at && ` — উঠিয়ে নেওয়া হয়েছে${f.void_reason ? `: ${f.void_reason}` : ""}`}</span>
+                </span>
+                <span className={`font-bold tabular-nums ${f.voided_at ? "text-muted line-through" : "text-danger"}`}>{taka(Number(f.amount))}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <section className={`panel flex flex-wrap items-center justify-between gap-4 p-6 ${status.tone === "due" ? "border-danger/30" : status.tone === "credit" ? "border-emerald/30" : ""}`}>
         <div>
@@ -132,6 +195,11 @@ async function MyAccountContent({ searchParams }: { searchParams: Promise<{ m?: 
                       )}
                       {d.kind === "cleaning" && d.id && (d.status === "assigned" || d.status === "missed") && d.date <= today && (
                         <MyCleaningActions id={d.id} label={`${dateBn(d.date, true)}, ${d.detail}`} toiletId={d.toiletId ?? 1} toilets={toilets} today={today} minDate={d.date < weekAgo ? d.date : weekAgo} />
+                      )}
+                      {d.status === "assigned" && d.date >= today && missedKey(d) && (
+                        makeupBy.get(missedKey(d))?.status === "pending"
+                          ? <span className="mt-1 block"><Badge tone="warn">বদলের আবেদন অপেক্ষায়</Badge></span>
+                          : <span className="mt-1 block"><MakeupButton kind={d.kind} dutyId={missedKey(d)} label={`${d.kind === "market" ? "বাজার" : d.detail}, ${dateBn(d.date, true)}`} today={today} members={others} upcoming /></span>
                       )}
                       {d.kind === "market" && d.id && d.status === "assigned" && d.date > today && (
                         <Link href={`/dashboard/market/${d.id}`} className="mt-1 block text-xs font-semibold text-emerald-600 underline underline-offset-4">

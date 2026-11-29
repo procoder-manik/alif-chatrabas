@@ -402,23 +402,35 @@ function NotificationList({ items }: { items: ShellNotification[] }) {
       <button type="button" onClick={() => setOpen((o) => !o)} className="btn-ghost relative px-2.5" aria-label={`বিজ্ঞপ্তি (${items.length})`} aria-expanded={open}>
         <Bell className="size-5" />
         {items.length > 0 && (
-          <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-danger text-[0.6rem] font-bold text-white">
-            {items.length}
+          <span className="absolute right-0.5 top-0.5 flex h-[1.1rem] min-w-[1.1rem] items-center justify-center rounded-full bg-danger px-1 text-[0.65rem] font-bold leading-none text-white ring-2 ring-surface">
+            {items.length > 9 ? "৯+" : items.length}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
-          <p className="border-b border-line px-4 py-3 text-sm font-semibold text-navy">বিজ্ঞপ্তি</p>
+        /* Phones: a full-width sheet under the header (works whether `fixed` is measured from the screen or from the
+           blurred header). Wider screens: a dropdown under the bell. */
+        <div
+          role="dialog"
+          aria-label="বিজ্ঞপ্তি"
+          className="fixed inset-x-2 top-[3.75rem] z-50 flex max-h-[calc(100vh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[32rem] sm:w-96"
+        >
+          <p className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3 text-base font-bold text-navy">
+            বিজ্ঞপ্তি
+            {items.length > 0 && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{items.length}টি</span>}
+          </p>
           {items.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-muted">নতুন কিছু নেই</p>
+            <p className="px-4 py-8 text-center text-sm text-muted">নতুন কিছু নেই</p>
           ) : (
-            <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+            <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain">
               {items.map((n, i) => (
                 <li key={i}>
-                  <Link href={n.href} onClick={() => setOpen(false)} className="block px-4 py-3 hover:bg-canvas">
-                    <span className="block text-sm font-medium text-navy">{n.title}</span>
-                    <span className="block text-xs text-muted">{n.detail}</span>
+                  <Link href={n.href} onClick={() => setOpen(false)} className="flex gap-3 px-4 py-3.5 hover:bg-canvas active:bg-canvas">
+                    <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-danger" />
+                    <span className="min-w-0">
+                      <span className="block text-[0.95rem] font-semibold leading-snug text-navy">{n.title}</span>
+                      <span className="mt-0.5 block break-words text-sm leading-snug text-slate">{n.detail}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
