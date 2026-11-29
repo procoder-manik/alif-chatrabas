@@ -88,7 +88,7 @@ export function EmailSettings({ status, log, myEmail }: { status: EmailStatus; l
                 <Badge tone={STATE[r.state]?.tone ?? "ink"}>{STATE[r.state]?.label ?? r.state}</Badge>
                 <span className="font-medium text-navy">{KIND[r.kind] ?? r.kind}</span>
                 <span className="min-w-0 flex-1 truncate text-slate">{r.to_email}</span>
-                <span className="text-xs text-muted">{new Date(r.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                <span className="text-xs text-muted">{new Date(r.created_at).toLocaleString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
                 {r.error && r.state !== "sent" && (
                   <span title={r.error} className="basis-full text-xs text-danger">{explain(r.error)}{r.attempts > 1 ? ` (চেষ্টা ${r.attempts} বার)` : ""}</span>
                 )}

@@ -86,7 +86,7 @@ async function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           <p className="text-center text-xs text-muted">
-            কম্পিউটারে তৈরি রসিদ — সই লাগবে না। লেখা হয়েছে {new Date(p.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}।
+            কম্পিউটারে তৈরি রসিদ — সই লাগবে না। লেখা হয়েছে {new Date(p.created_at).toLocaleString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}।
           </p>
         </div>
       </article>

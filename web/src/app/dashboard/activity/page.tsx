@@ -27,7 +27,7 @@ const SKIP = new Set(["updated_at", "created_at", "id"]);
 const FILTERS = ["meal_entries", "market_days", "deposits", "shared_expenses", "fines", "members", "role_assignments", "rent_payments", "cleaning_duties", "billing_periods"];
 
 const show = (v: unknown) => (v == null || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v).slice(0, 40) : String(v).slice(0, 40));
-const when = (iso: string) => new Date(iso).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Which fields changed (UPDATE), or a short description of the row (INSERT/DELETE). */
 function summary(action: string, oldD: Record<string, unknown> | null, newD: Record<string, unknown> | null) {

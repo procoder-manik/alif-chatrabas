@@ -73,7 +73,7 @@ async function InvoiceContent({ params }: { params: Promise<{ id: string }> }) {
         <dl className="grid grid-cols-2 gap-4 border-b border-line py-6 text-sm sm:grid-cols-4">
           <div><dt className="text-muted">সদস্য</dt><dd className="font-semibold text-navy">{name}</dd></div>
           <div><dt className="text-muted">মাস</dt><dd className="font-semibold text-navy">{monthBn(p.month)} {p.year}</dd></div>
-          <div><dt className="text-muted">তৈরি</dt><dd className="font-semibold text-navy">{new Date(data.generated_at).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka" })}</dd></div>
+          <div><dt className="text-muted">তৈরি</dt><dd className="font-semibold text-navy">{new Date(data.generated_at).toLocaleDateString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka" })}</dd></div>
           <div><dt className="text-muted">তৈরি করেছেন</dt><dd className="font-semibold text-navy">{by}</dd></div>
         </dl>
         {data.revision_reason && <p className="border-b border-line py-3 text-sm text-slate">সংশোধনের কারণ: {data.revision_reason}</p>}

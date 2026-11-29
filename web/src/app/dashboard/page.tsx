@@ -156,7 +156,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<{ m?: s
                       <span className="text-slate">{describeActivity(a)}</span>
                     </span>
                     <time className="text-xs text-muted" dateTime={a.at}>
-                      {new Date(a.at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                      {new Date(a.at).toLocaleString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                     </time>
                   </li>
                 ))}

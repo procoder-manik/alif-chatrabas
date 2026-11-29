@@ -18,7 +18,7 @@ const ROLE_ASK: Record<string, string> = { meal_manager: "মিল ম্যা
 export const metadata: Metadata = { title: "সদস্য" };
 
 const TYPE_BN: Record<string, string> = { boarder: "বোর্ডার", cook: "রাঁধুনি", staff: "কর্মী" };
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 
 async function MembersContent() {
   const viewer = await getViewer();

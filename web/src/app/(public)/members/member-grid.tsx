@@ -24,7 +24,7 @@ export function roleLine(m: MemberCard) {
   return parts.length ? parts.join(" · ") : m.status === "past" ? "প্রাক্তন সদস্য" : "সাধারণ সদস্য";
 }
 
-const joined = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("bn-BD", { month: "long", year: "numeric" });
+const joined = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("bn-BD-u-nu-latn", { month: "long", year: "numeric" });
 
 function Photo({ m, className }: { m: MemberCard; className: string }) {
   const src = publicUrl("avatars", m.photo, 320);

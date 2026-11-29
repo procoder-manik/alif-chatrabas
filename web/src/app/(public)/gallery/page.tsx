@@ -8,7 +8,7 @@ import { publicUrl } from "@/lib/media";
 
 export const metadata: Metadata = { title: "গ্যালারি" };
 
-const dateLong = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+const dateLong = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("bn-BD-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
 
 async function GalleryContent({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const [{ c }, albums] = await Promise.all([searchParams, getPublicAlbums()]);

@@ -49,7 +49,7 @@ export async function ClosePanel({ period, viewer, mealManagerId }: { period: Pe
               <ul className="mt-1 space-y-1 text-sm text-slate">
                 {versions.map((v) => (
                   <li key={v.version}>
-                    v{v.version} — {new Date(v.generated_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}
+                    v{v.version} — {new Date(v.generated_at).toLocaleString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}
                     {v.is_current && <Badge tone="ok">বর্তমান</Badge>} {v.reason && <span className="text-muted">({v.reason})</span>}
                   </li>
                 ))}

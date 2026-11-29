@@ -6,9 +6,10 @@ import { Modal } from "@/components/modal";
 import { ActionForm, Submit } from "@/components/forms";
 import { ActionButton } from "@/components/action-button";
 import { decideMakeup, requestMakeup } from "./makeup-actions";
+import { dateBn } from "@/lib/format";
 
-const bnDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("bn-BD", { timeZone: "UTC", day: "numeric", month: "long", weekday: "short" });
+// same style as the rest of the app ("5 ডিসেম্বর, শনিবার"): Bangla ১ and ৭ look alike on phones
+const bnDate = (iso: string) => dateBn(iso, true);
 
 /**
  * Ask to hand a turn to someone else and/or do it oneself on another date. Works for a missed turn

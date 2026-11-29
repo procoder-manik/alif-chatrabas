@@ -19,7 +19,7 @@ const PRIORITY: Record<string, { label: string; tone: "muted" | "ink" | "warn" |
   urgent: { label: "জরুরি", tone: "due" },
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "long" });
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("bn-BD-u-nu-latn", { timeZone: "Asia/Dhaka", day: "numeric", month: "long" });
 
 async function NoticesContent() {
   const viewer = await getViewer();
